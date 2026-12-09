@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from lcbkg.contracts import RECORD_TYPES, SCHEMA_VERSION, vocab
 
 DICTIONARY_RELPATH = Path("docs/semantics/data-dictionary.md")
+SHAPES_RELPATH = Path("ontologies/shapes") / f"lcbkg-{SCHEMA_VERSION}.shapes.ttl"
 
 
 def schema_relpath(name: str) -> Path:
@@ -131,6 +132,9 @@ def expected_files() -> dict[Path, str]:
     """All generated artifacts keyed by repository-relative path."""
     files = {schema_relpath(n): _dump_json(json_schema(n, m)) for n, m in RECORD_TYPES.items()}
     files[DICTIONARY_RELPATH] = data_dictionary()
+    from lcbkg.validate.shacl import shapes_turtle  # local import: avoids an import cycle
+
+    files[SHAPES_RELPATH] = shapes_turtle()
     return files
 
 

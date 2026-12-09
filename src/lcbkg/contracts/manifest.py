@@ -6,7 +6,7 @@ import datetime as dt
 
 from pydantic import Field, field_validator
 
-from lcbkg.contracts.base import CanonicalModel, Curie, NonEmptyStr, SchemaVersion
+from lcbkg.contracts.base import CanonicalModel, Curie, NonEmptyStr, SchemaVersion, invariant_error
 from lcbkg.contracts.vocab import Redistribution
 
 
@@ -53,7 +53,9 @@ class SourceManifest(CanonicalModel):
     @classmethod
     def _timezone_aware(cls, value: dt.datetime) -> dt.datetime:
         if value.tzinfo is None or value.utcoffset() is None:
-            raise ValueError("retrieval_timestamp must be timezone-aware")
+            raise invariant_error(
+                "timestamp_not_timezone_aware", "retrieval_timestamp must be timezone-aware"
+            )
         return value
 
     @field_validator("files")
@@ -61,5 +63,7 @@ class SourceManifest(CanonicalModel):
     def _unique_paths(cls, value: tuple[FileChecksum, ...]) -> tuple[FileChecksum, ...]:
         paths = [f.path for f in value]
         if len(set(paths)) != len(paths):
-            raise ValueError("file paths must be unique within a manifest")
+            raise invariant_error(
+                "duplicate_manifest_path", "file paths must be unique within a manifest"
+            )
         return value

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic_core import PydanticCustomError
 
 from lcbkg.contracts.vocab import EVIDENCE_REQUIRED_STATUSES, EpistemicStatus
 
@@ -13,19 +14,32 @@ SCHEMA_VERSION = "0.1.0"
 
 SchemaVersion = Literal["0.1.0"]
 
-#: Compact URI ``prefix:local_id``. This is a syntactic check only: strings such as
+#: Compact URI ``prefix:local_id``. Syntactic check only (IRI-unsafe characters such as
+#: ``<>"{}|\\^`` and whitespace are rejected); strings such as
 #: ``http://x.org/a`` also match. Prefix validity against a pinned registry is checked in
 #: validation (S1-01). The ``example`` prefix is reserved for illustrations.
+#: Characters that cannot appear unescaped in an IRI are excluded from local ids.
+CURIE_PATTERN = r"^[A-Za-z][A-Za-z0-9_.\-]*:[^\s<>\"{}|\\^`]+$"
+
 Curie = Annotated[
     str,
     Field(
-        pattern=r"^[A-Za-z][A-Za-z0-9_.\-]*:[^\s]+$",
+        pattern=CURIE_PATTERN,
         description="Compact URI (prefix:local_id).",
         examples=["NCBITaxon:9606", "GO:0005737"],
     ),
 ]
 
 NonEmptyStr = Annotated[str, Field(min_length=1)]
+
+
+def invariant_error(code: str, message: str) -> PydanticCustomError:
+    """Build a contract violation whose pydantic error ``type`` is the stable ``code``.
+
+    Codes are part of the data contract (quarantine reason codes); never rename them
+    without a schema version bump.
+    """
+    return PydanticCustomError(code, message.replace("{", "{{").replace("}", "}}"))
 
 
 class CanonicalModel(BaseModel):
@@ -40,6 +54,17 @@ class CanonicalModel(BaseModel):
         allow_inf_nan=False,
     )
 
+    @model_validator(mode="after")
+    def _no_duplicate_list_values(self) -> CanonicalModel:
+        # Lists are sets semantically (order and multiplicity are not preserved in RDF).
+        for name in type(self).model_fields:
+            value = getattr(self, name)
+            if isinstance(value, tuple) and len(value) > 1:
+                keys = [v.model_dump_json() if isinstance(v, BaseModel) else repr(v) for v in value]
+                if len(set(keys)) != len(keys):
+                    raise invariant_error("duplicate_value", f"{name} must not contain duplicates")
+        return self
+
 
 def require_evidence_for_status(
     status: EpistemicStatus,
@@ -53,13 +78,21 @@ def require_evidence_for_status(
             inference record, non-inferred items carry one, or evidence ids repeat.
     """
     if status in EVIDENCE_REQUIRED_STATUSES and not evidence_ids:
-        raise ValueError(f"epistemic_status '{status.value}' requires at least one evidence_id")
+        raise invariant_error(
+            "evidence_required",
+            f"epistemic_status '{status.value}' requires at least one evidence_id",
+        )
     if status is EpistemicStatus.INFERRED and not has_inference:
-        raise ValueError("epistemic_status 'inferred' requires an inference record")
+        raise invariant_error(
+            "inference_required", "epistemic_status 'inferred' requires an inference record"
+        )
     if status is not EpistemicStatus.INFERRED and has_inference:
-        raise ValueError("inference record is only allowed for epistemic_status 'inferred'")
+        raise invariant_error(
+            "inference_not_allowed",
+            "inference record is only allowed for epistemic_status 'inferred'",
+        )
     if len(set(evidence_ids)) != len(evidence_ids):
-        raise ValueError("evidence_ids must not contain duplicates")
+        raise invariant_error("duplicate_evidence_id", "evidence_ids must not contain duplicates")
 
 
 class InferenceRecord(BaseModel):
@@ -75,7 +108,7 @@ class InferenceRecord(BaseModel):
     @model_validator(mode="after")
     def _unique_premises(self) -> InferenceRecord:
         if len(set(self.premise_ids)) != len(self.premise_ids):
-            raise ValueError("premise_ids must not contain duplicates")
+            raise invariant_error("duplicate_premise", "premise_ids must not contain duplicates")
         return self
 
 

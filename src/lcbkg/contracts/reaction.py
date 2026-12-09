@@ -10,6 +10,7 @@ from lcbkg.contracts.base import (
     Curie,
     InferenceRecord,
     SchemaVersion,
+    invariant_error,
     require_evidence_for_status,
 )
 from lcbkg.contracts.vocab import (
@@ -33,7 +34,10 @@ class Participant(CanonicalModel):
     @model_validator(mode="after")
     def _coefficient_only_for_stoichiometric_roles(self) -> Participant:
         if self.stoichiometry is not None and self.role not in STOICHIOMETRIC_ROLES:
-            raise ValueError(f"role '{self.role.value}' cannot carry a stoichiometric coefficient")
+            raise invariant_error(
+                "coefficient_on_non_stoichiometric_role",
+                f"role '{self.role.value}' cannot carry a stoichiometric coefficient",
+            )
         return self
 
 
@@ -64,7 +68,7 @@ class ReactionEvent(CanonicalModel):
             self.epistemic_status, self.evidence_ids, self.inference is not None
         )
         if self.inference and self.event_id in self.inference.premise_ids:
-            raise ValueError("an inferred event cannot be its own premise")
+            raise invariant_error("self_premise", "an inferred event cannot be its own premise")
         return self
 
     @model_validator(mode="after")
@@ -73,21 +77,31 @@ class ReactionEvent(CanonicalModel):
             return self
         roles = {p.role for p in self.participants}
         if not {ParticipantRole.REACTANT, ParticipantRole.PRODUCT} <= roles:
-            raise ValueError("balance_status 'balanced' requires reactants and products")
+            raise invariant_error(
+                "balanced_one_sided", "balance_status 'balanced' requires reactants and products"
+            )
         stoich = [p for p in self.participants if p.role in STOICHIOMETRIC_ROLES]
         if any(p.stoichiometry is None for p in stoich):
-            raise ValueError("balance_status 'balanced' requires all coefficients known")
+            raise invariant_error(
+                "balanced_unknown_coefficient",
+                "balance_status 'balanced' requires all coefficients known",
+            )
         return self
 
     @model_validator(mode="after")
     def _modification_site_only_for_modifications(self) -> ReactionEvent:
         if self.modification_site is not None and self.event_type is not EventType.MODIFICATION:
-            raise ValueError("modification_site is only allowed for modification events")
+            raise invariant_error(
+                "modification_site_on_non_modification",
+                "modification_site is only allowed for modification events",
+            )
         return self
 
     @model_validator(mode="after")
     def _no_duplicate_participant_roles(self) -> ReactionEvent:
         keys = [(p.entity_id, p.role, p.compartment_id) for p in self.participants]
         if len(set(keys)) != len(keys):
-            raise ValueError("duplicate (entity_id, role, compartment_id) participant")
+            raise invariant_error(
+                "duplicate_participant", "duplicate (entity_id, role, compartment_id) participant"
+            )
         return self

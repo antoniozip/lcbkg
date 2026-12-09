@@ -10,6 +10,7 @@ from lcbkg.contracts.base import (
     NonEmptyStr,
     SchemaVersion,
     SourceRecordRef,
+    invariant_error,
 )
 from lcbkg.contracts.vocab import MappingMethod, MappingRelation
 
@@ -39,32 +40,51 @@ class MappingRecord(CanonicalModel):
     def _object_matches_relation(self) -> MappingRecord:
         if self.relation is MappingRelation.UNRESOLVED:
             if self.object_id is not None:
-                raise ValueError("unresolved mapping must not have object_id; use candidate_ids")
+                raise invariant_error(
+                    "unresolved_mapping_has_object",
+                    "unresolved mapping must not have object_id; use candidate_ids",
+                )
             if self.subject_id in self.candidate_ids:
-                raise ValueError("candidate_ids must not contain subject_id")
+                raise invariant_error(
+                    "candidate_is_subject", "candidate_ids must not contain subject_id"
+                )
             if len(set(self.candidate_ids)) != len(self.candidate_ids):
-                raise ValueError("candidate_ids must not contain duplicates")
+                raise invariant_error(
+                    "duplicate_candidate", "candidate_ids must not contain duplicates"
+                )
         else:
             if self.object_id is None:
-                raise ValueError(f"relation '{self.relation.value}' requires object_id")
+                raise invariant_error(
+                    "mapping_object_required",
+                    f"relation '{self.relation.value}' requires object_id",
+                )
             if self.candidate_ids:
-                raise ValueError("candidate_ids are only allowed for unresolved mappings")
+                raise invariant_error(
+                    "candidates_on_resolved_mapping",
+                    "candidate_ids are only allowed for unresolved mappings",
+                )
             if self.object_id == self.subject_id:
-                raise ValueError("subject_id and object_id must differ")
+                raise invariant_error("self_mapping", "subject_id and object_id must differ")
         return self
 
     @model_validator(mode="after")
     def _provenance_requirements(self) -> MappingRecord:
         if self.method is MappingMethod.SOURCE_XREF and self.source is None:
-            raise ValueError("method 'source_xref' requires source")
+            raise invariant_error(
+                "source_xref_without_source", "method 'source_xref' requires source"
+            )
         justified = bool(self.justification and self.justification.strip())
         if self.relation is MappingRelation.EXACT and self.source is None and not justified:
-            raise ValueError("exact mapping requires source or justification")
+            raise invariant_error(
+                "exact_mapping_without_provenance", "exact mapping requires source or justification"
+            )
         return self
 
     @model_validator(mode="after")
     def _lexical_never_exact(self) -> MappingRecord:
         # Display-name similarity alone never establishes identity (AGENTS.md 2).
         if self.method is MappingMethod.LEXICAL_MATCH and self.relation is MappingRelation.EXACT:
-            raise ValueError("lexical_match cannot produce an 'exact' identity mapping")
+            raise invariant_error(
+                "lexical_exact_mapping", "lexical_match cannot produce an 'exact' identity mapping"
+            )
         return self

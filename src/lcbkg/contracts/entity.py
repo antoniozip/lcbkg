@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from pydantic import Field, model_validator
 
-from lcbkg.contracts.base import CanonicalModel, Curie, SchemaVersion, SourceRecordRef
+from lcbkg.contracts.base import (
+    CanonicalModel,
+    Curie,
+    SchemaVersion,
+    SourceRecordRef,
+    invariant_error,
+)
 from lcbkg.contracts.vocab import SPECIES_QUALIFIED_TYPES, EntityType, OntologicalLevel
 
 
@@ -35,11 +41,11 @@ class Entity(CanonicalModel):
     def _species_qualified_types_need_taxon(self) -> Entity:
         if self.entity_type in SPECIES_QUALIFIED_TYPES and self.taxon_id is None:
             msg = f"entity_type '{self.entity_type.value}' is species-qualified; taxon_id required"
-            raise ValueError(msg)
+            raise invariant_error("taxon_required", msg)
         return self
 
     @model_validator(mode="after")
     def _xrefs_exclude_self(self) -> Entity:
         if self.entity_id in self.xrefs:
-            raise ValueError("xrefs must not contain the entity's own entity_id")
+            raise invariant_error("self_xref", "xrefs must not contain the entity's own entity_id")
         return self

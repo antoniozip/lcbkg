@@ -11,6 +11,7 @@ from lcbkg.contracts.base import (
     Curie,
     InferenceRecord,
     SchemaVersion,
+    invariant_error,
     require_evidence_for_status,
 )
 from lcbkg.contracts.vocab import Directness, EpistemicStatus, VariableKind
@@ -56,7 +57,7 @@ class Qualifiers(CanonicalModel):
     def _sign_must_be_int(cls, value: object) -> object:
         # Reject booleans and strings that lax validation would coerce to +/-1.
         if value is not None and (isinstance(value, bool) or not isinstance(value, int)):
-            raise ValueError("sign must be the integer 1, -1 or null")
+            raise invariant_error("sign_not_integer", "sign must be the integer 1, -1 or null")
         return value
 
 
@@ -87,5 +88,5 @@ class Assertion(CanonicalModel):
     @model_validator(mode="after")
     def _no_self_premise(self) -> Assertion:
         if self.inference and self.assertion_id in self.inference.premise_ids:
-            raise ValueError("an inferred assertion cannot be its own premise")
+            raise invariant_error("self_premise", "an inferred assertion cannot be its own premise")
         return self

@@ -1,0 +1,136 @@
+"""Prefix registry: CURIE validation, expansion and contraction (ADR 0002).
+
+Sources: a pinned Bioregistry extract (``ontologies/prefixes/bioregistry_subset.json``)
+plus project-local prefixes (``ontologies/prefixes/local_prefixes.json``). CURIEs must use
+the registry's preferred prefix exactly; synonyms and case variants are reported, not
+silently rewritten (normalization is an adapter responsibility).
+"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+_IRI_UNSAFE = re.compile(r'[\s<>"{}|\\^`]')
+
+#: Default location of the registry files in a source checkout.
+DEFAULT_DIR = Path(__file__).resolve().parents[3] / "ontologies" / "prefixes"
+
+
+@dataclass(frozen=True)
+class PrefixInfo:
+    """One registered prefix."""
+
+    prefix: str
+    uri_prefix: str
+    pattern: str | None
+    synonyms: tuple[str, ...]
+    release_allowed: bool
+    origin: str
+
+
+@dataclass(frozen=True)
+class CurieIssue:
+    """A CURIE problem with a stable reason code."""
+
+    code: str
+    curie: str
+    message: str
+
+
+class PrefixRegistry:
+    """Immutable lookup of registered prefixes."""
+
+    def __init__(self, entries: list[PrefixInfo], *, version: str) -> None:
+        self.version = version
+        self._by_prefix = {e.prefix: e for e in entries}
+        if len(self._by_prefix) != len(entries):
+            raise ValueError("duplicate prefix in registry")
+        uris = sorted(e.uri_prefix for e in entries)
+        if len(set(uris)) != len(uris):
+            raise ValueError("duplicate uri_prefix in registry")
+        for shorter, longer in itertools.pairwise(uris):
+            if longer.startswith(shorter):
+                raise ValueError(f"nested uri_prefix makes contraction ambiguous: {longer}")
+        self._aliases: dict[str, str] = {}
+        for entry in entries:
+            for alias in (entry.prefix, *entry.synonyms):
+                self._aliases.setdefault(alias.lower(), entry.prefix)
+        # Longest URI prefix first so contraction picks the most specific namespace.
+        self._by_uri = sorted(entries, key=lambda e: len(e.uri_prefix), reverse=True)
+
+    @classmethod
+    def load(cls, directory: Path = DEFAULT_DIR) -> PrefixRegistry:
+        """Load the Bioregistry subset and local prefixes from ``directory``."""
+        try:
+            bio = json.loads((directory / "bioregistry_subset.json").read_text("utf-8"))
+            local = json.loads((directory / "local_prefixes.json").read_text("utf-8"))
+        except FileNotFoundError as exc:
+            raise FileNotFoundError(f"prefix registry files not found in {directory}") from exc
+        entries = [
+            PrefixInfo(
+                prefix=row["prefix"],
+                uri_prefix=row["uri_prefix"],
+                pattern=row["pattern"],
+                synonyms=tuple(row["synonyms"]),
+                release_allowed=True,
+                origin="bioregistry",
+            )
+            for row in bio["prefixes"]
+        ]
+        entries += [
+            PrefixInfo(
+                prefix=row["prefix"],
+                uri_prefix=row["uri_prefix"],
+                pattern=row["pattern"],
+                synonyms=(),
+                release_allowed=row["release_allowed"],
+                origin="local",
+            )
+            for row in local["prefixes"]
+        ]
+        return cls(entries, version=f"bioregistry-{bio['bioregistry_version']}+local")
+
+    def get(self, prefix: str) -> PrefixInfo | None:
+        """Return the entry for an exact preferred prefix."""
+        return self._by_prefix.get(prefix)
+
+    def check(self, curie: str, *, release: bool = False) -> CurieIssue | None:
+        """Validate a CURIE; return ``None`` if acceptable."""
+        prefix, sep, local_id = curie.partition(":")
+        if not sep:
+            return CurieIssue("curie_malformed", curie, "missing ':'")
+        if not local_id or _IRI_UNSAFE.search(local_id):
+            return CurieIssue("curie_malformed", curie, "empty or IRI-unsafe local id")
+        entry = self._by_prefix.get(prefix)
+        if entry is None:
+            canonical = self._aliases.get(prefix.lower())
+            if canonical is not None:
+                msg = f"prefix '{prefix}' is not the preferred form; use '{canonical}'"
+                return CurieIssue("noncanonical_prefix", curie, msg)
+            return CurieIssue("unknown_prefix", curie, f"prefix '{prefix}' is not registered")
+        if entry.pattern and re.fullmatch(entry.pattern, local_id) is None:
+            msg = f"local id '{local_id}' does not match {entry.pattern}"
+            return CurieIssue("local_id_pattern_mismatch", curie, msg)
+        if release and not entry.release_allowed:
+            msg = f"prefix '{prefix}' is not allowed in releases"
+            return CurieIssue("prefix_not_releasable", curie, msg)
+        return None
+
+    def expand(self, curie: str) -> str:
+        """Expand a CURIE with a registered preferred prefix to an IRI."""
+        prefix, _, local_id = curie.partition(":")
+        entry = self._by_prefix.get(prefix)
+        if entry is None:
+            raise KeyError(f"unregistered prefix: {prefix}")
+        return entry.uri_prefix + local_id
+
+    def contract(self, iri: str) -> str:
+        """Contract an IRI to a CURIE using the most specific URI prefix."""
+        for entry in self._by_uri:
+            if iri.startswith(entry.uri_prefix):
+                return f"{entry.prefix}:{iri[len(entry.uri_prefix) :]}"
+        raise KeyError(f"no registered URI prefix for {iri}")

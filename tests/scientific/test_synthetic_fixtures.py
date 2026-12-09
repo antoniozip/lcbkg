@@ -268,6 +268,7 @@ def test_invalid_case_is_rejected(case: dict[str, Any]) -> None:
     with pytest.raises(ValidationError) as exc:
         model.model_validate(case["record"])
     assert case["expected_error"] in str(exc.value)
+    assert case["reason_code"] in {e["type"] for e in exc.value.errors()}
 
 
 def test_invalid_case_ids_are_unique() -> None:

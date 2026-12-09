@@ -1,6 +1,6 @@
 # LCB-KG — Large Cellular Biology Knowledge Graph
 
-**Status:** pre-alpha. Phase 0 (specification and scaffold). Data contracts v0.1.0 exist (`S0-02`); no biological data or graph functionality exists yet.
+**Status:** pre-alpha. Phase 1 (semantic MVP) in progress: data contracts v0.1.0, synthetic fixtures, validation, RDF conversion and SHACL exist. No biological data has been ingested and no query functionality exists yet.
 
 LCB-KG aims to build a contextualized, evidence-aware semantic graph of eukaryotic cellular biology, with reproducible projections into mechanistic models. See:
 
@@ -19,9 +19,12 @@ uv run ruff check .           # lint
 uv run ruff format --check .  # formatting
 uv run mypy                   # strict type check of src/lcbkg
 uv run lcbkg --version        # CLI version
-uv run lcbkg schema export    # regenerate schemas/ and docs/semantics/data-dictionary.md
+uv run lcbkg schema export    # regenerate schemas/, SHACL shapes and the data dictionary
 uv run lcbkg schema export --check  # fail if generated files are stale (run in CI)
+uv run lcbkg validate --input tests/fixtures/synthetic_v0_1 --shacl   # validate a dataset directory
 ```
+
+`lcbkg validate` loads `entities.jsonl`, `evidence.jsonl`, `assertions.jsonl`, `reactions.jsonl`, `mappings.jsonl`, `assumptions.jsonl` and `manifests.jsonl` from a directory, quarantines invalid records with stable reason codes (`--quarantine out.jsonl`), prints counts as JSON and exits 1 if anything was quarantined. `--release` additionally rejects `example:` identifiers and synthetic evidence; `--shacl` also validates the RDF projection.
 
 Data contracts live in `src/lcbkg/contracts/` (Pydantic v2, source of truth). JSON Schemas in `schemas/0.1.0/` and the [data dictionary](docs/semantics/data-dictionary.md) are generated from them; never edit generated files by hand.
 
@@ -32,8 +35,9 @@ Test markers: `integration` (opt-in, may require network or snapshots), `scienti
 ```text
 configs/      build profiles, source releases, query policies (empty)
 schemas/      generated JSON Schemas per schema version
-ontologies/   local extension, mappings, SHACL (S1-01)
-src/lcbkg/    package; subpackages are empty placeholders for PLAN.md section 3.3
+ontologies/   pinned prefix registry, generated SHACL shapes
+scripts/      one-off, network-using maintenance scripts (not run by tests)
+src/lcbkg/    package: contracts, normalize (ids), validate, store (rdf); other subpackages are placeholders
 data/         generated data, git-ignored except manifests
 tests/        unit, integration, scientific, regression, fixtures
 docs/         adr, sources, semantics, benchmarks, models

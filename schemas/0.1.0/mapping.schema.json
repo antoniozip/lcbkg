@@ -82,7 +82,7 @@
           "NCBITaxon:9606",
           "GO:0005737"
         ],
-        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
         "type": "string"
       },
       "title": "Candidate Ids",
@@ -106,7 +106,7 @@
         "NCBITaxon:9606",
         "GO:0005737"
       ],
-      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
       "title": "Mapping Id",
       "type": "string"
     },
@@ -126,7 +126,7 @@
             "NCBITaxon:9606",
             "GO:0005737"
           ],
-          "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
           "type": "string"
         },
         {
@@ -161,7 +161,7 @@
         "NCBITaxon:9606",
         "GO:0005737"
       ],
-      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
       "title": "Subject Id",
       "type": "string"
     }

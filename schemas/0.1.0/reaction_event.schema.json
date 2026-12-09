@@ -22,7 +22,7 @@
                 "NCBITaxon:9606",
                 "GO:0005737"
               ],
-              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
               "type": "string"
             },
             {
@@ -40,7 +40,7 @@
                 "NCBITaxon:9606",
                 "GO:0005737"
               ],
-              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
               "type": "string"
             },
             {
@@ -58,7 +58,7 @@
                 "NCBITaxon:9606",
                 "GO:0005737"
               ],
-              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
               "type": "string"
             },
             {
@@ -76,7 +76,7 @@
                 "NCBITaxon:9606",
                 "GO:0005737"
               ],
-              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
               "type": "string"
             },
             {
@@ -94,7 +94,7 @@
                 "NCBITaxon:9606",
                 "GO:0005737"
               ],
-              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
               "type": "string"
             },
             {
@@ -125,7 +125,7 @@
                 "NCBITaxon:9606",
                 "GO:0005737"
               ],
-              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
               "type": "string"
             },
             {
@@ -173,7 +173,7 @@
               "NCBITaxon:9606",
               "GO:0005737"
             ],
-            "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
             "type": "string"
           },
           "minItems": 1,
@@ -206,7 +206,7 @@
                 "NCBITaxon:9606",
                 "GO:0005737"
               ],
-              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
               "type": "string"
             },
             {
@@ -222,7 +222,7 @@
             "NCBITaxon:9606",
             "GO:0005737"
           ],
-          "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
           "title": "Entity Id",
           "type": "string"
         },
@@ -299,7 +299,7 @@
         "NCBITaxon:9606",
         "GO:0005737"
       ],
-      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
       "title": "Event Id",
       "type": "string"
     },
@@ -314,7 +314,7 @@
           "NCBITaxon:9606",
           "GO:0005737"
         ],
-        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
         "type": "string"
       },
       "title": "Evidence Ids",

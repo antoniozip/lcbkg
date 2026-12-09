@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lcbkg"
+version = "0.0.1"
+description = "Large Cellular Biology Knowledge Graph: contextualized, evidence-aware cellular knowledge with reproducible model projections."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "TBD (see docs/adr/0004-source-licensing-and-snapshot-policy.md)" }
+# Runtime dependencies are added per task with an ADR-backed justification.
+# S0-02 is expected to introduce the data-contract library (see ADR 0001).
+dependencies = []
+
+[project.scripts]
+lcbkg = "lcbkg.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lcbkg"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: opt-in tests that may require network or large local snapshots",
+    "scientific: scientific competency and negative-control tests",
+    "slow: heavier simulation or benchmark tests",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src/lcbkg"]

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Generated data: raw snapshots and derived artifacts are not tracked.
+# Lightweight manifests may be force-added explicitly once the manifest policy (ADR 0004) is accepted.
+data/raw/*
+data/normalized/*
+data/releases/*
+!data/**/.gitkeep
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+temp/

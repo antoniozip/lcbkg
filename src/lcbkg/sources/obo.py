@@ -1,9 +1,18 @@
 """Streaming OBO 1.4 flat-file parser (ADR 0008).
 
-Scope: the tag-value syntax used by GO and RO releases. Each tag value is split into
-its value, an optional trailing modifier block (``{...}``) and an optional ``!`` comment,
-honouring quoted strings and backslash escapes. Problems inside a stanza are attached to
-that stanza (for quarantine by adapters); only an unreadable header is fatal.
+Scope: the tag-value syntax used by GO and RO releases.
+
+* A line ``tag: value {modifiers} ! comment`` is split into value, trailing modifier
+  block and comment. ``!`` starts a comment unless escaped (``\\!``) or inside a quoted
+  string; per the OBO 1.4 spec an unescaped ``!`` in an unquoted IRI therefore ends the
+  value (reported in ``TagValue.comment``, never silently discarded).
+* Quoted strings are recognised only for tags whose values contain them
+  (:data:`QUOTED_TAGS`); in free text such as ``comment:`` a ``"`` is literal.
+* A trailing ``{...}`` is a modifier block only if it holds ``key=value`` pairs;
+  otherwise it is part of the value.
+* Stanza headers may carry a trailing ``!`` comment. Problems inside a stanza (bad
+  lines, empty values, several ``id`` tags, unknown stanza types) are attached to that
+  stanza for quarantine; only an unreadable header line is fatal.
 """
 
 from __future__ import annotations
@@ -14,9 +23,15 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-STANZA_RE = re.compile(r"^\[(?P<kind>[A-Za-z]+)\]\s*$")
+STANZA_RE = re.compile(r"^\[(?P<kind>[^\]]+)\]\s*(?:!.*)?$")
 TAG_RE = re.compile(r"^(?P<tag>[A-Za-z_][A-Za-z0-9_-]*):(?P<rest>.*)$")
+MODIFIER_RE = re.compile(r"^\s*[A-Za-z_][A-Za-z0-9_:-]*\s*=")
 KNOWN_STANZAS = frozenset({"Term", "Typedef", "Instance"})
+
+#: Tags whose values may contain quoted strings (definitions, synonyms, annotations).
+QUOTED_TAGS = frozenset(
+    {"def", "synonym", "property_value", "xref", "subsetdef", "synonymtypedef", "remark"}
+)
 
 _ESCAPES = {
     "n": "\n",
@@ -37,7 +52,7 @@ _ESCAPES = {
 
 
 class OboSyntaxError(ValueError):
-    """A fatal parse error (e.g. unreadable header)."""
+    """A fatal parse error (an unreadable header line)."""
 
     def __init__(self, line_no: int, message: str) -> None:
         super().__init__(f"line {line_no}: {message}")
@@ -53,6 +68,15 @@ class TagValue:
     modifiers: str | None
     comment: str | None
     line_no: int
+
+
+@dataclass(frozen=True)
+class DbXref:
+    """One entry of a dbxref list: identifier, optional description and modifiers."""
+
+    id: str
+    description: str | None = None
+    modifiers: str | None = None
 
 
 @dataclass
@@ -91,65 +115,75 @@ class OboDocument:
         return next((t.value for t in self.header if t.tag == tag), None)
 
 
-def split_tag_value(rest: str) -> tuple[str, str | None, str | None]:
-    """Split a raw value into ``(value, modifiers, comment)`` (quote/escape aware).
+def _scan(text: str, quoted: bool, stop: str) -> int | None:
+    """Index of the first unescaped ``stop`` char outside quotes (if ``quoted``).
 
     Raises:
-        ValueError: on an unterminated quoted string.
+        ValueError: on an unterminated quoted string (only when ``quoted``).
     """
-    in_quotes = False
-    escaped = False
-    comment_at: int | None = None
-    for index, char in enumerate(rest):
+    in_quotes = escaped = False
+    for index, char in enumerate(text):
         if escaped:
             escaped = False
         elif char == "\\":
             escaped = True
-        elif char == '"':
+        elif char == '"' and quoted:
             in_quotes = not in_quotes
-        elif char == "!" and not in_quotes:
-            comment_at = index
-            break
+        elif char in stop and not in_quotes:
+            return index
     if in_quotes:
         raise ValueError("unterminated quoted string")
-    body = rest if comment_at is None else rest[:comment_at]
-    comment = None if comment_at is None else rest[comment_at + 1 :].strip() or None
-    body = body.strip()
-    modifiers = None
-    if body.endswith("}"):
-        start = _modifier_start(body)
-        if start is not None:
-            modifiers = body[start + 1 : -1].strip()
-            body = body[:start].rstrip()
-    return body, modifiers, comment
+    return None
 
 
-def _modifier_start(body: str) -> int | None:
-    in_quotes = False
-    escaped = False
+def _trailing_modifiers(body: str, quoted: bool) -> tuple[str, str | None]:
+    if not body.endswith("}") or body.endswith("\\}"):
+        return body, None
     start: int | None = None
-    for index, char in enumerate(body):
+    in_quotes = escaped = False
+    for index, char in enumerate(body[:-1]):
         if escaped:
             escaped = False
         elif char == "\\":
             escaped = True
-        elif char == '"':
+        elif char == '"' and quoted:
             in_quotes = not in_quotes
         elif char == "{" and not in_quotes:
             start = index
-    return start
+    if start is None:
+        return body, None
+    inner = body[start + 1 : -1]
+    if not MODIFIER_RE.match(inner):
+        return body, None
+    return body[:start].rstrip(), inner.strip()
+
+
+def split_tag_value(rest: str, *, quoted: bool = True) -> tuple[str, str | None, str | None]:
+    """Split a raw value into ``(value, modifiers, comment)``.
+
+    Raises:
+        ValueError: on an unterminated quoted string (only when ``quoted``).
+    """
+    comment_at = _scan(rest, quoted, "!")
+    body = rest if comment_at is None else rest[:comment_at]
+    comment = None if comment_at is None else rest[comment_at + 1 :].strip() or None
+    value, modifiers = _trailing_modifiers(body.strip(), quoted)
+    return value, modifiers, comment
 
 
 def unescape(text: str) -> str:
-    """Resolve OBO backslash escapes."""
+    """Resolve OBO backslash escapes; unknown escapes keep their backslash."""
     out: list[str] = []
-    chars = iter(text)
-    for char in chars:
-        if char == "\\":
-            nxt = next(chars, "")
-            out.append(_ESCAPES.get(nxt, nxt))
-        else:
-            out.append(char)
+    index = 0
+    while index < len(text):
+        char = text[index]
+        if char == "\\" and index + 1 < len(text):
+            nxt = text[index + 1]
+            out.append(_ESCAPES.get(nxt, "\\" + nxt))
+            index += 2
+            continue
+        out.append(char)
+        index += 1
     return "".join(out)
 
 
@@ -161,58 +195,80 @@ def parse_quoted(value: str) -> tuple[str, str]:
     """
     if not value.startswith('"'):
         raise ValueError("expected a quoted string")
-    escaped = False
-    for index in range(1, len(value)):
-        char = value[index]
+    end = _scan(value[1:], False, '"')
+    if end is None:
+        raise ValueError("unterminated quoted string")
+    return unescape(value[1 : end + 1]), value[end + 2 :].strip()
+
+
+def _split_items(inner: str) -> list[str]:
+    items: list[str] = []
+    current: list[str] = []
+    in_quotes = escaped = False
+    depth = 0
+    for char in inner:
         if escaped:
             escaped = False
         elif char == "\\":
             escaped = True
         elif char == '"':
-            return unescape(value[1:index]), value[index + 1 :].strip()
-    raise ValueError("unterminated quoted string")
+            in_quotes = not in_quotes
+        elif not in_quotes and char == "{":
+            depth += 1
+        elif not in_quotes and char == "}":
+            depth = max(0, depth - 1)
+        elif char == "," and not in_quotes and depth == 0:
+            items.append("".join(current))
+            current = []
+            continue
+        current.append(char)
+    if in_quotes:
+        raise ValueError("unterminated quoted string in dbxref list")
+    items.append("".join(current))
+    return [item.strip() for item in items if item.strip()]
 
 
-def parse_dbxrefs(text: str) -> list[str]:
-    """Parse a ``[a, b "desc", c]`` dbxref list into identifiers (descriptions dropped).
+def _parse_dbxref(item: str) -> DbXref:
+    body, modifiers = _trailing_modifiers(item, True)
+    quote = _scan(body, False, '"')
+    if quote is None:
+        return DbXref(unescape(body.strip()), None, modifiers)
+    description, rest = parse_quoted(body[quote:])
+    if rest:
+        raise ValueError(f"unexpected text after dbxref description: {rest!r}")
+    return DbXref(unescape(body[:quote].strip()), description, modifiers)
+
+
+def parse_dbxrefs(text: str) -> list[DbXref]:
+    """Parse a ``[a, b "desc", c {k=v}]`` dbxref list, keeping descriptions/modifiers.
 
     Raises:
-        ValueError: if the list is not bracketed.
+        ValueError: if the list is not bracketed or an entry is malformed.
     """
     text = text.strip()
     if not (text.startswith("[") and text.endswith("]")):
         raise ValueError("expected a bracketed dbxref list")
-    inner = text[1:-1].strip()
-    if not inner:
-        return []
-    items: list[str] = []
-    current: list[str] = []
-    in_quotes = escaped = False
-    for char in inner:
-        if escaped:
-            current.append(char)
-            escaped = False
-        elif char == "\\":
-            current.append(char)
-            escaped = True
-        elif char == '"':
-            in_quotes = not in_quotes
-            current.append(char)
-        elif char == "," and not in_quotes:
-            items.append("".join(current))
-            current = []
-        else:
-            current.append(char)
-    items.append("".join(current))
-    return [unescape(item.strip().split(' "', 1)[0].strip()) for item in items if item.strip()]
+    xrefs = [_parse_dbxref(item) for item in _split_items(text[1:-1])]
+    if any(not x.id for x in xrefs):
+        raise ValueError("empty dbxref identifier")
+    return xrefs
 
 
 def _tag_value(line: str, line_no: int) -> TagValue:
     match = TAG_RE.match(line)
     if match is None:
         raise ValueError("expected 'tag: value'")
-    value, modifiers, comment = split_tag_value(match.group("rest"))
-    return TagValue(match.group("tag"), value, modifiers, comment, line_no)
+    tag = match.group("tag")
+    value, modifiers, comment = split_tag_value(match.group("rest"), quoted=tag in QUOTED_TAGS)
+    if not value:
+        raise ValueError(f"empty value for tag '{tag}'")
+    return TagValue(tag, value, modifiers, comment, line_no)
+
+
+def _finish(stanza: Stanza) -> Stanza:
+    if len(stanza.values("id")) > 1:
+        stanza.errors.append(f"line {stanza.line_no}: stanza has multiple 'id' tags")
+    return stanza
 
 
 def _iter_stanzas(
@@ -227,18 +283,19 @@ def _iter_stanzas(
         header = STANZA_RE.match(line)
         if header:
             if current is not None:
-                yield current
+                yield _finish(current)
             current = Stanza(kind=header.group("kind"), line_no=line_no)
             if current.kind not in KNOWN_STANZAS:
                 current.errors.append(f"line {line_no}: unknown stanza type [{current.kind}]")
             continue
-        assert current is not None
+        if current is None:  # unreachable: parse_lines hands over at a stanza header
+            raise OboSyntaxError(line_no, "tag outside any stanza")
         try:
             current.tags.append(_tag_value(line, line_no))
         except ValueError as exc:
             current.errors.append(f"line {line_no}: {exc}")
     if current is not None:
-        yield current
+        yield _finish(current)
 
 
 def _chain(
@@ -269,6 +326,11 @@ def parse_lines(lines: Iterator[str]) -> OboDocument:
         except ValueError as exc:
             raise OboSyntaxError(line_no, f"header: {exc}") from exc
     return OboDocument(header=header, stanzas=_iter_stanzas(numbered, first_stanza))
+
+
+def parse_text(text: str) -> OboDocument:
+    """Parse OBO from an in-memory string (used with hash-verified bytes)."""
+    return parse_lines(iter(text.splitlines(keepends=True)))
 
 
 @contextmanager

@@ -134,6 +134,7 @@ Describes an immutable source snapshot consumed by an adapter.
 | `schema_version` | `'0.1.0'` | yes |  |
 | `resource` | `string` | yes |  |
 | `release` | `string \| null` | no |  |
+| `declared_version` | `string \| null` | no | Version string declared inside the snapshot itself (e.g. OBO 'data-version'), when it differs in kind from the release identifier. |
 | `snapshot_id` | `string` | yes |  |
 | `retrieval_timestamp` | `date-time` | yes |  |
 | `urls` | `list[string]` | yes |  |

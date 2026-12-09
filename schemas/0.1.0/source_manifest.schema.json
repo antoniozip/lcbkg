@@ -124,6 +124,19 @@
       "default": null,
       "title": "Citation"
     },
+    "declared_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Version string declared inside the snapshot itself (e.g. OBO 'data-version'), when it differs in kind from the release identifier.",
+      "title": "Declared Version"
+    },
     "files": {
       "items": {
         "$ref": "#/$defs/FileChecksum"

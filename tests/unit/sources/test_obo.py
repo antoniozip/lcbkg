@@ -83,7 +83,8 @@ def test_bang_inside_quotes_is_not_a_comment() -> None:
     assert definition is not None
     text, rest = parse_quoted(definition)
     assert text == 'Alpha "quoted" text with ! bang inside.'
-    assert parse_dbxrefs(rest) == ["EX:curator", "PMID:1"]
+    assert [x.id for x in parse_dbxrefs(rest)] == ["EX:curator", "PMID:1"]
+    assert parse_dbxrefs(rest)[1].description == "a, b"
 
 
 def test_split_tag_value_rejects_unterminated_quote() -> None:
@@ -93,7 +94,15 @@ def test_split_tag_value_rejects_unterminated_quote() -> None:
 
 @pytest.mark.parametrize(
     ("raw", "expected"),
-    [("a\\nb", "a\nb"), ("a\\Wb", "a b"), ("x\\:y", "x:y"), ("q\\\\", "q\\"), ("\\{\\}", "{}")],
+    [
+        ("a\\nb", "a\nb"),
+        ("a\\Wb", "a b"),
+        ("x\\:y", "x:y"),
+        ("q\\\\", "q\\"),
+        ("\\{\\}", "{}"),
+        ("keep\\d", "keep\\d"),  # unknown escape keeps its backslash
+        ("tail\\", "tail\\"),  # trailing backslash kept
+    ],
 )
 def test_unescape(raw: str, expected: str) -> None:
     assert unescape(raw) == expected
@@ -101,13 +110,21 @@ def test_unescape(raw: str, expected: str) -> None:
 
 def test_dbxrefs_edge_cases() -> None:
     assert parse_dbxrefs("[]") == []
-    assert parse_dbxrefs('[A:1, B:2 "desc, with comma", C:3]') == ["A:1", "B:2", "C:3"]
+    xrefs = parse_dbxrefs('[A:1, B:2 "desc, with comma", C:3 {source="x"}, D:4"nospace"]')
+    assert [(x.id, x.description, x.modifiers) for x in xrefs] == [
+        ("A:1", None, None),
+        ("B:2", "desc, with comma", None),
+        ("C:3", None, 'source="x"'),
+        ("D:4", "nospace", None),
+    ]
     with pytest.raises(ValueError):
         parse_dbxrefs("A:1")
+    with pytest.raises(ValueError):
+        parse_dbxrefs('[A:1 "open]')
 
 
 def test_malformed_stanza_lines_are_recorded_not_dropped() -> None:
-    text = SAMPLE + '\n[Term]\nid: EX:0000009\nthis line has no tag\nname: "open quote\n'
+    text = SAMPLE + '\n[Term]\nid: EX:0000009\nthis line has no tag\ndef: "open quote\n'
     _, stanzas = _parse(text)
     bad = stanzas[-1]
     assert bad.id == "EX:0000009"
@@ -139,3 +156,61 @@ def test_file_helpers(tmp_path: Path) -> None:
     assert len(stanzas) == 3 and header
     with open_obo(path) as doc:
         assert sum(1 for _ in doc.stanzas) == 3
+
+
+# --- review follow-ups (S2-01a code review) ------------------------------------
+
+
+def test_stanza_header_with_comment_starts_new_stanza() -> None:
+    _, stanzas = _parse("format-version: 1.2\n\n[Term]\nid: A:1\n\n[Term] ! two\nid: B:1\n")
+    assert [s.id for s in stanzas] == ["A:1", "B:1"]
+    assert all(not s.errors for s in stanzas)
+
+
+def test_multiple_ids_flagged() -> None:
+    _, stanzas = _parse("format-version: 1.2\n[Term]\nid: A:1\nid: A:2\n")
+    assert any("multiple 'id'" in e for e in stanzas[0].errors)
+
+
+def test_lone_quote_in_free_text_is_literal() -> None:
+    _, stanzas = _parse('format-version: 1.2\n[Term]\nid: A:1\ncomment: He said "hi there\n')
+    assert stanzas[0].errors == []
+    assert stanzas[0].first("comment") == 'He said "hi there'
+
+
+def test_braces_in_free_text_are_not_modifiers() -> None:
+    value, modifiers, _ = split_tag_value(" text ending in {braces}", quoted=False)
+    assert (value, modifiers) == ("text ending in {braces}", None)
+    value, modifiers, _ = split_tag_value(' text. {xref="PMID:1"}', quoted=False)
+    assert (value, modifiers) == ("text.", 'xref="PMID:1"')
+
+
+def test_bang_in_unquoted_iri_follows_spec_and_is_reported() -> None:
+    value, _, comment = split_tag_value(" http://x.org/a!b", quoted=True)
+    assert (value, comment) == ("http://x.org/a", "b")  # OBO 1.4: unescaped ! ends value
+    value, _, comment = split_tag_value(" http://x.org/a\\!b", quoted=True)
+    assert (unescape(value), comment) == ("http://x.org/a!b", None)
+
+
+def test_escaped_brace_is_not_a_modifier() -> None:
+    value, modifiers, _ = split_tag_value(" a \\{k=v\\}", quoted=False)
+    assert modifiers is None and unescape(value) == "a {k=v}"
+
+
+def test_empty_value_is_an_error() -> None:
+    _, stanzas = _parse("format-version: 1.2\n[Term]\nid: A:1\nname:\n")
+    assert any("empty value" in e for e in stanzas[0].errors)
+
+
+def test_header_only_file_has_no_stanzas() -> None:
+    header, stanzas = _parse("format-version: 1.2\nontology: x\n")
+    assert len(header) == 2 and stanzas == []
+
+
+def test_stanzas_cannot_be_consumed_after_close(tmp_path: Path) -> None:
+    path = tmp_path / "x.obo"
+    path.write_text(SAMPLE, encoding="utf-8")
+    with open_obo(path) as doc:
+        stanzas = doc.stanzas
+    with pytest.raises(ValueError):
+        next(stanzas)

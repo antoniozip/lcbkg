@@ -34,13 +34,16 @@ def test_pinned_snapshot_parses_cleanly(name: str, min_terms: int) -> None:
             pytest.skip(f"{config.resource} snapshot not present")
         raise
     kinds: Counter[str] = Counter()
+    ids: Counter[str] = Counter()
     errors = 0
     with open_obo(path) as doc:
         assert doc.header_value("data-version") == config.data_version
         for stanza in doc.stanzas:
             kinds[stanza.kind] += 1
             errors += len(stanza.errors)
+            ids[f"{stanza.kind}:{stanza.id}"] += 1
     assert errors == 0
+    assert max(ids.values()) == 1  # identifiers unique per stanza kind
     assert kinds["Term"] >= min_terms
     assert kinds["Typedef"] > 0
     manifest = build_manifest(config, RAW, "snapshot/integration")

@@ -37,6 +37,11 @@ class SourceManifest(CanonicalModel):
     schema_version: SchemaVersion
     resource: NonEmptyStr
     release: str | None = None
+    declared_version: str | None = Field(
+        default=None,
+        description="Version string declared inside the snapshot itself (e.g. OBO "
+        "'data-version'), when it differs in kind from the release identifier.",
+    )
     snapshot_id: NonEmptyStr
     retrieval_timestamp: dt.datetime
     urls: tuple[NonEmptyStr, ...] = Field(min_length=1)

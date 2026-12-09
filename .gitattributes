@@ -1,0 +1,3 @@
+# Keep fixture bytes stable: manifests record their SHA-256.
+*.jsonl text eol=lf
+*.json text eol=lf

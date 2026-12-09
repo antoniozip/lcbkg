@@ -1,0 +1,90 @@
+"""Predicate definitions and registry (AGENTS.md 6; PLAN.md 2.3).
+
+Every predicate used by a query or projection must be defined here with explicit
+semantics. Nothing is inferred from a predicate's name. ``symmetric``/``transitive`` are
+recorded properties only; no inference uses them in schema 0.1.0.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, model_validator
+
+from lcbkg.contracts.base import (
+    CanonicalModel,
+    Curie,
+    NonEmptyStr,
+    SchemaVersion,
+    invariant_error,
+)
+from lcbkg.contracts.io import read_jsonl
+from lcbkg.contracts.vocab import EntityType, MappingRelation, PredicateFamily, ReviewStatus
+
+
+class PredicateMapping(CanonicalModel):
+    """Mapping of a project predicate to an external relation (e.g. a RO term)."""
+
+    relation: MappingRelation
+    target_id: Curie
+
+
+class PredicateDefinition(CanonicalModel):
+    """Semantics of one predicate."""
+
+    schema_version: SchemaVersion
+    predicate_id: Curie
+    label: NonEmptyStr
+    definition: NonEmptyStr
+    family: PredicateFamily
+    causal_sign: Literal[-1, 1] | None = Field(
+        default=None,
+        description="Intrinsic sign of a causal predicate (+1 positive, -1 negative); null "
+        "when the sign is carried only by assertion qualifiers.",
+    )
+    domain_types: tuple[EntityType, ...] = Field(
+        min_length=1, description="Allowed subject entity types."
+    )
+    range_types: tuple[EntityType, ...] = Field(
+        min_length=1, description="Allowed object entity types."
+    )
+    symmetric: bool = False
+    transitive: bool = False
+    mappings: tuple[PredicateMapping, ...] = ()
+    examples: tuple[str, ...] = ()
+    counterexamples: tuple[str, ...] = ()
+    review_status: ReviewStatus = ReviewStatus.UNREVIEWED
+
+    @model_validator(mode="after")
+    def _sign_only_for_causal(self) -> PredicateDefinition:
+        if self.causal_sign is not None and self.family is not PredicateFamily.CAUSAL:
+            raise invariant_error(
+                "sign_on_noncausal_predicate", "causal_sign is only allowed for causal predicates"
+            )
+        if self.family is PredicateFamily.CAUSAL and self.symmetric:
+            raise invariant_error("symmetric_causal_predicate", "causal predicates are directed")
+        return self
+
+
+class PredicateRegistry:
+    """Lookup of predicate definitions by identifier."""
+
+    def __init__(self, definitions: list[PredicateDefinition]) -> None:
+        self._by_id: dict[str, PredicateDefinition] = {}
+        for definition in definitions:
+            if definition.predicate_id in self._by_id:
+                raise ValueError(f"duplicate predicate definition: {definition.predicate_id}")
+            self._by_id[definition.predicate_id] = definition
+
+    @classmethod
+    def load(cls, path: Path) -> PredicateRegistry:
+        """Load definitions from a JSONL file (fails on the first invalid line)."""
+        return cls(read_jsonl(path, PredicateDefinition))
+
+    def get(self, predicate_id: str) -> PredicateDefinition | None:
+        """Definition of a predicate, or ``None`` if undefined."""
+        return self._by_id.get(predicate_id)
+
+    def __len__(self) -> int:
+        return len(self._by_id)

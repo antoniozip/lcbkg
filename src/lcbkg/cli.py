@@ -1,8 +1,8 @@
 """Command-line entry point.
 
-Implemented: ``--version``, ``schema export``, ``validate``, ``build`` and
-``store verify``. The other subcommands proposed in AGENTS.md section 11 (query,
-project, model) are added by later tasks.
+Implemented: ``--version``, ``schema export``, ``validate``, ``build``, ``store verify``
+and ``query lookup|paths``. ``project`` and ``model`` (AGENTS.md section 11) are added by
+later tasks.
 """
 
 from __future__ import annotations
@@ -59,6 +59,10 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Exit 1 unless the manifest is release_ready.",
     )
+
+    from lcbkg.query.commands import add_query_parser
+
+    add_query_parser(sub)
 
     store = sub.add_parser("store", help="Canonical store utilities.")
     store_sub = store.add_subparsers(dest="store_command", required=True)
@@ -158,6 +162,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _validate(args)
     if args.command == "build":
         return _build(args)
+    if args.command == "query":
+        from lcbkg.query.commands import run_query
+
+        return run_query(args)
     if args.command == "store" and args.store_command == "verify":
         return _store_verify(args.path)
     parser.print_help()

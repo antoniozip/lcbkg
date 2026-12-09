@@ -1,6 +1,6 @@
 # LCB-KG — Large Cellular Biology Knowledge Graph
 
-**Status:** pre-alpha. Phase 1 (semantic MVP) in progress: data contracts v0.1.0, synthetic fixtures, validation, RDF conversion and SHACL exist. No biological data has been ingested and no query functionality exists yet.
+**Status:** pre-alpha. Phase 1 (semantic MVP): data contracts v0.1.0, synthetic fixtures, validation, RDF/SHACL, a deterministic canonical store, entity lookup, context-aware causal projection and path queries exist. No biological data has been ingested; all examples run on synthetic fixtures.
 
 LCB-KG aims to build a contextualized, evidence-aware semantic graph of eukaryotic cellular biology, with reproducible projections into mechanistic models. See:
 
@@ -24,7 +24,13 @@ uv run lcbkg schema export --check  # fail if generated files are stale (run in 
 uv run lcbkg validate --input tests/fixtures/synthetic_v0_1 --shacl   # validate a dataset directory
 uv run lcbkg build --config configs/synthetic.toml --output data/releases/synthetic   # canonical store
 uv run lcbkg store verify data/releases/synthetic   # check store files against build_manifest.json
+uv run lcbkg query lookup --input tests/fixtures/synthetic_v0_1 KIN1    # all matches, flagged ambiguous
+uv run lcbkg query paths --input tests/fixtures/synthetic_v0_1 \
+    --predicates tests/fixtures/synthetic_v0_1/predicates.jsonl \
+    --source SENSOR --target example:process-output --taxon NCBITaxon:9606 --show-exclusions
 ```
+
+`lcbkg query paths` builds a strict signed causal projection (causal-family predicates only, no negated findings, resolvable sign, known affected variable, compatible context, curated/observed status) and returns bounded simple paths with assertion and evidence ids, conflicts and per-assertion exclusion reasons. `--permissive`, `--include-inferred`, `--include-hypotheses` and `--direct-only` change the policy; see ADR 0005. `--input` accepts a dataset directory (validated first) or a canonical store (verified first).
 
 `lcbkg validate` loads `entities.jsonl`, `evidence.jsonl`, `assertions.jsonl`, `reactions.jsonl`, `mappings.jsonl`, `assumptions.jsonl` and `manifests.jsonl` from a directory, quarantines invalid records with stable reason codes (`--quarantine out.jsonl`), prints counts as JSON and exits 1 if anything was quarantined. `--release` additionally rejects `example:` identifiers and synthetic evidence; `--shacl` also validates the RDF projection.
 

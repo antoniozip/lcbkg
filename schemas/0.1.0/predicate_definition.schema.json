@@ -1,0 +1,218 @@
+{
+  "$defs": {
+    "EntityType": {
+      "description": "Biological or contextual entity class (PLAN.md 2.2).\n\nGene, transcript, protein, protein form, complex and molecular activity are deliberately\ndistinct and must never be merged by shared symbol.",
+      "enum": [
+        "gene",
+        "transcript",
+        "rna",
+        "variant",
+        "protein",
+        "protein_isoform",
+        "proteoform",
+        "protein_complex",
+        "chemical_entity",
+        "molecular_activity",
+        "reaction",
+        "transport_event",
+        "binding_event",
+        "modification_event",
+        "cellular_component",
+        "biological_process",
+        "physiological_property",
+        "taxon",
+        "cell_type",
+        "anatomical_entity",
+        "developmental_stage",
+        "cell_state",
+        "intervention",
+        "phenotype",
+        "disease"
+      ],
+      "title": "EntityType",
+      "type": "string"
+    },
+    "MappingRelation": {
+      "description": "Identifier mapping relation; maps onto SKOS match predicates except ``unresolved``.",
+      "enum": [
+        "exact",
+        "close",
+        "broad",
+        "narrow",
+        "unresolved"
+      ],
+      "title": "MappingRelation",
+      "type": "string"
+    },
+    "PredicateFamily": {
+      "description": "Relation families (PLAN.md 2.3). Only ``causal`` may enter causal projections.",
+      "enum": [
+        "taxonomy_structure",
+        "localization_expression",
+        "genetic",
+        "physical",
+        "biochemical",
+        "causal",
+        "functional",
+        "observational",
+        "evidence"
+      ],
+      "title": "PredicateFamily",
+      "type": "string"
+    },
+    "PredicateMapping": {
+      "additionalProperties": false,
+      "description": "Mapping of a project predicate to an external relation (e.g. a RO term).",
+      "properties": {
+        "relation": {
+          "$ref": "#/$defs/MappingRelation"
+        },
+        "target_id": {
+          "description": "Compact URI (prefix:local_id).",
+          "examples": [
+            "NCBITaxon:9606",
+            "GO:0005737"
+          ],
+          "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+          "title": "Target Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "relation",
+        "target_id"
+      ],
+      "title": "PredicateMapping",
+      "type": "object"
+    },
+    "ReviewStatus": {
+      "description": "Project-level review state of an evidence record or assumption.",
+      "enum": [
+        "unreviewed",
+        "source_curated",
+        "project_reviewed",
+        "rejected"
+      ],
+      "title": "ReviewStatus",
+      "type": "string"
+    }
+  },
+  "$id": "urn:lcbkg:schema:0.1.0:predicate_definition",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Semantics of one predicate.",
+  "properties": {
+    "causal_sign": {
+      "anyOf": [
+        {
+          "enum": [
+            -1,
+            1
+          ],
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Intrinsic sign of a causal predicate (+1 positive, -1 negative); null when the sign is carried only by assertion qualifiers.",
+      "title": "Causal Sign"
+    },
+    "counterexamples": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Counterexamples",
+      "type": "array"
+    },
+    "definition": {
+      "minLength": 1,
+      "title": "Definition",
+      "type": "string"
+    },
+    "domain_types": {
+      "description": "Allowed subject entity types.",
+      "items": {
+        "$ref": "#/$defs/EntityType"
+      },
+      "minItems": 1,
+      "title": "Domain Types",
+      "type": "array"
+    },
+    "examples": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Examples",
+      "type": "array"
+    },
+    "family": {
+      "$ref": "#/$defs/PredicateFamily"
+    },
+    "label": {
+      "minLength": 1,
+      "title": "Label",
+      "type": "string"
+    },
+    "mappings": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PredicateMapping"
+      },
+      "title": "Mappings",
+      "type": "array"
+    },
+    "predicate_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+      "title": "Predicate Id",
+      "type": "string"
+    },
+    "range_types": {
+      "description": "Allowed object entity types.",
+      "items": {
+        "$ref": "#/$defs/EntityType"
+      },
+      "minItems": 1,
+      "title": "Range Types",
+      "type": "array"
+    },
+    "review_status": {
+      "$ref": "#/$defs/ReviewStatus",
+      "default": "unreviewed"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "symmetric": {
+      "default": false,
+      "title": "Symmetric",
+      "type": "boolean"
+    },
+    "transitive": {
+      "default": false,
+      "title": "Transitive",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "predicate_id",
+    "label",
+    "definition",
+    "family",
+    "domain_types",
+    "range_types"
+  ],
+  "title": "PredicateDefinition",
+  "type": "object"
+}

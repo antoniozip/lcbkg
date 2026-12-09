@@ -1,0 +1,269 @@
+{
+  "bioregistry_version": "0.16.1",
+  "prefixes": [
+    {
+      "bioregistry_prefix": "chebi",
+      "license": "CC-BY-4.0",
+      "name": "Chemical Entities of Biological Interest",
+      "pattern": "^\\d+$",
+      "prefix": "CHEBI",
+      "synonyms": [
+        "CHEBI",
+        "CHEBIID",
+        "ChEBI",
+        "chebio"
+      ],
+      "uri_prefix": "http://purl.obolibrary.org/obo/CHEBI_"
+    },
+    {
+      "bioregistry_prefix": "cl",
+      "license": "CC-BY-4.0",
+      "name": "Cell Ontology",
+      "pattern": "^\\d{7}$",
+      "prefix": "CL",
+      "synonyms": [],
+      "uri_prefix": "http://purl.obolibrary.org/obo/CL_"
+    },
+    {
+      "bioregistry_prefix": "complexportal",
+      "license": "CC0-1.0",
+      "name": "Complex Portal",
+      "pattern": "^CPX-[0-9]+$",
+      "prefix": "complexportal",
+      "synonyms": [
+        "ComplexPortal"
+      ],
+      "uri_prefix": "https://www.ebi.ac.uk/complexportal/complex/"
+    },
+    {
+      "bioregistry_prefix": "doi",
+      "license": "CC-BY-4.0",
+      "name": "Digital Object Identifier",
+      "pattern": "^10.\\d{2,9}/.*$",
+      "prefix": "doi",
+      "synonyms": [],
+      "uri_prefix": "https://doi.org/"
+    },
+    {
+      "bioregistry_prefix": "eco",
+      "license": "CC0-1.0",
+      "name": "Evidence and Conclusion Ontology",
+      "pattern": "^\\d{7}$",
+      "prefix": "ECO",
+      "synonyms": [],
+      "uri_prefix": "http://purl.obolibrary.org/obo/ECO_"
+    },
+    {
+      "bioregistry_prefix": "ensembl",
+      "license": "http://www.ebi.ac.uk/Information/termsofuse.html",
+      "name": "Ensembl Gene",
+      "pattern": "^((ENS[FPTG]\\d{11}(\\.\\d+)?)|(FB\\w{2}\\d{7})|(Y[A-Z]{2}\\d{3}[a-zA-Z](\\-[A-Z])?)|([A-Z_a-z0-9]+(\\.)?(t)?(\\d+)?([a-z])?))$",
+      "prefix": "ensembl",
+      "synonyms": [
+        "Ensembl"
+      ],
+      "uri_prefix": "https://www.ensembl.org/id/"
+    },
+    {
+      "bioregistry_prefix": "go",
+      "license": "CC-BY-4.0",
+      "name": "Gene Ontology",
+      "pattern": "^\\d{7}$",
+      "prefix": "GO",
+      "synonyms": [
+        "gobp",
+        "gobpid",
+        "gocc",
+        "goccid",
+        "gomf",
+        "gomfid"
+      ],
+      "uri_prefix": "http://purl.obolibrary.org/obo/GO_"
+    },
+    {
+      "bioregistry_prefix": "hp",
+      "license": "hpo",
+      "name": "Human Phenotype Ontology",
+      "pattern": "^\\d{7}$",
+      "prefix": "HP",
+      "synonyms": [
+        "hpo"
+      ],
+      "uri_prefix": "http://purl.obolibrary.org/obo/HP_"
+    },
+    {
+      "bioregistry_prefix": "mod",
+      "license": "CC-BY-4.0",
+      "name": "PSI-MOD Protein Modifications Ontology",
+      "pattern": "^\\d{5}$",
+      "prefix": "MOD",
+      "synonyms": [
+        "PSI-MOD"
+      ],
+      "uri_prefix": "http://purl.obolibrary.org/obo/MOD_"
+    },
+    {
+      "bioregistry_prefix": "mondo",
+      "license": "CC-BY-4.0",
+      "name": "Mondo Disease Ontology",
+      "pattern": "^\\d{7}$",
+      "prefix": "MONDO",
+      "synonyms": [],
+      "uri_prefix": "http://purl.obolibrary.org/obo/MONDO_"
+    },
+    {
+      "bioregistry_prefix": "ncbigene",
+      "license": null,
+      "name": "NCBI Gene",
+      "pattern": "^\\d+$",
+      "prefix": "NCBIGene",
+      "synonyms": [
+        "EGID",
+        "EntrezGene",
+        "GeneID",
+        "NCBIGene",
+        "NCBI_GeneID",
+        "entrez",
+        "entrez gene/locuslink",
+        "nihgeneid"
+      ],
+      "uri_prefix": "https://www.ncbi.nlm.nih.gov/gene/"
+    },
+    {
+      "bioregistry_prefix": "ncbitaxon",
+      "license": "CC0-1.0",
+      "name": "NCBI Taxonomy",
+      "pattern": "^(\\d+)|([a-zA-Z_]+)$",
+      "prefix": "NCBITaxon",
+      "synonyms": [
+        "NCBI Taxonomy",
+        "NCBITaxon",
+        "NCBITaxonomyID",
+        "NCBI_Taxon_ID",
+        "NCBI_taxid",
+        "TAX",
+        "TaxonomyID",
+        "ncbiTaxUID",
+        "taxid",
+        "taxon",
+        "taxonomy",
+        "uniprot.taxonomy"
+      ],
+      "uri_prefix": "http://purl.obolibrary.org/obo/NCBITaxon_"
+    },
+    {
+      "bioregistry_prefix": "obi",
+      "license": "CC-BY-4.0",
+      "name": "Ontology for Biomedical Investigations",
+      "pattern": "^\\d{7}$",
+      "prefix": "OBI",
+      "synonyms": [],
+      "uri_prefix": "http://purl.obolibrary.org/obo/OBI_"
+    },
+    {
+      "bioregistry_prefix": "pr",
+      "license": "CC-BY-4.0",
+      "name": "Protein Ontology",
+      "pattern": "^(?:\\d{9}|[OPQ][0-9][A-Z0-9]{3}[0-9](?:-\\d+)?|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2}(?:-\\d+)?)$",
+      "prefix": "PR",
+      "synonyms": [
+        "PR",
+        "PRO"
+      ],
+      "uri_prefix": "http://purl.obolibrary.org/obo/PR_"
+    },
+    {
+      "bioregistry_prefix": "pubmed",
+      "license": null,
+      "name": "PubMed",
+      "pattern": "^\\d+$",
+      "prefix": "pubmed",
+      "synonyms": [
+        "MEDLINE",
+        "PMID",
+        "PubMed",
+        "PubMed ID",
+        "pmid"
+      ],
+      "uri_prefix": "https://bioregistry.io/pubmed:"
+    },
+    {
+      "bioregistry_prefix": "reactome",
+      "license": "CC0-1.0",
+      "name": "Reactome",
+      "pattern": "^R-[A-Z]{3}-\\d+(-\\d+)?(\\.\\d+)?$",
+      "prefix": "reactome",
+      "synonyms": [
+        "RE",
+        "REACT",
+        "Reactome",
+        "reactome.pathway"
+      ],
+      "uri_prefix": "https://reactome.org/content/detail/"
+    },
+    {
+      "bioregistry_prefix": "rhea",
+      "license": "CC-BY-4.0",
+      "name": "Rhea reaction",
+      "pattern": "^\\d{5}$",
+      "prefix": "rhea",
+      "synonyms": [
+        "RHEA"
+      ],
+      "uri_prefix": "https://www.rhea-db.org/rhea/"
+    },
+    {
+      "bioregistry_prefix": "ro",
+      "license": "CC0-1.0",
+      "name": "Relation Ontology",
+      "pattern": "^(HOM)?\\d{7}$",
+      "prefix": "RO",
+      "synonyms": [
+        "RO_proposed_relation",
+        "obo_rel",
+        "oborel"
+      ],
+      "uri_prefix": "http://purl.obolibrary.org/obo/RO_"
+    },
+    {
+      "bioregistry_prefix": "signor",
+      "license": "CC-BY-NC-4.0",
+      "name": "Signaling Network Open Resource",
+      "pattern": "^SIGNOR\\-[A-Z]+\\d+$",
+      "prefix": "signor",
+      "synonyms": [
+        "SIGNOR"
+      ],
+      "uri_prefix": "https://signor.uniroma2.it/relation_result.php?id="
+    },
+    {
+      "bioregistry_prefix": "uberon",
+      "license": "CC-BY-3.0",
+      "name": "Uber Anatomy Ontology",
+      "pattern": "^\\d+$",
+      "prefix": "UBERON",
+      "synonyms": [
+        "UBERON",
+        "Uber-anatomy ontology",
+        "Uberon"
+      ],
+      "uri_prefix": "http://purl.obolibrary.org/obo/UBERON_"
+    },
+    {
+      "bioregistry_prefix": "uniprot",
+      "license": "CC-BY-4.0",
+      "name": "UniProt Protein",
+      "pattern": "^([OPQ]\\d[A-Z0-9]{3}\\d|[A-NR-Z]\\d([A-Z][A-Z0-9]{2}\\d){1,2})$",
+      "prefix": "uniprot",
+      "synonyms": [
+        "SwissProt",
+        "UP",
+        "UniProt",
+        "UniProtKB",
+        "Uniprot ID",
+        "uniprot/swiss-prot"
+      ],
+      "uri_prefix": "http://purl.uniprot.org/uniprot/"
+    }
+  ]
+}

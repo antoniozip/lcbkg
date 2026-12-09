@@ -1,7 +1,7 @@
 """Command-line entry point.
 
-Implemented: ``--version`` and ``schema export``. The other subcommands proposed in
-AGENTS.md section 11 (validate, build, query, project, model) are added by later tasks.
+Implemented: ``--version``, ``schema export`` and ``validate``. The other subcommands
+proposed in AGENTS.md section 11 (build, query, project, model) are added by later tasks.
 """
 
 from __future__ import annotations
@@ -35,7 +35,54 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument(
         "--check", action="store_true", help="Fail if generated files are stale; write nothing."
     )
+
+    validate = sub.add_parser(
+        "validate", help="Validate a dataset directory of JSONL records (exit 1 if any rejected)."
+    )
+    validate.add_argument("--input", type=Path, required=True, help="Dataset directory.")
+    validate.add_argument(
+        "--release",
+        action="store_true",
+        help="Release mode: reject 'example:' identifiers and synthetic evidence.",
+    )
+    validate.add_argument("--shacl", action="store_true", help="Also run SHACL validation.")
+    validate.add_argument(
+        "--quarantine", type=Path, help="Write quarantined records as JSONL to this path."
+    )
     return parser
+
+
+def _validate(args: argparse.Namespace) -> int:
+    import json
+
+    from lcbkg.validate.checks import ValidationPolicy, validate_dataset
+    from lcbkg.validate.dataset import load_dataset
+    from lcbkg.validate.prefixes import PrefixRegistry
+
+    if not args.input.is_dir():
+        sys.stderr.write(f"not a directory: {args.input}\n")
+        return 2
+    registry = PrefixRegistry.load()
+    dataset, quarantine = load_dataset(args.input)
+    report = validate_dataset(
+        dataset, registry, ValidationPolicy(release=args.release), prior_quarantine=quarantine
+    )
+    summary: dict[str, object] = {"prefix_registry": registry.version, **report.summary()}
+    summary["warnings"] = report.warnings
+    if args.shacl:
+        from lcbkg.store.rdf import to_graph
+        from lcbkg.validate.shacl import shacl_validate
+
+        conforms, text = shacl_validate(to_graph(report.accepted, registry))
+        summary["shacl_conforms"] = conforms
+        if not conforms:
+            sys.stderr.write(text)
+    if args.quarantine:
+        lines = (q.model_dump_json() + "\n" for q in report.quarantined)
+        args.quarantine.write_text("".join(lines), encoding="utf-8")
+    sys.stdout.write(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    failed = bool(report.quarantined) or summary.get("shacl_conforms") is False
+    return 1 if failed else 0
 
 
 def _schema_export(root: Path, check: bool) -> int:
@@ -58,6 +105,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "schema" and args.schema_command == "export":
         return _schema_export(args.root, args.check)
+    if args.command == "validate":
+        return _validate(args)
     parser.print_help()
     return 0
 

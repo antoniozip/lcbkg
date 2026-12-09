@@ -11,8 +11,11 @@ requires-python = ">=3.11"
 license = { text = "TBD (see docs/adr/0004-source-licensing-and-snapshot-policy.md)" }
 # Runtime dependencies are added per task with an ADR-backed justification.
 # pydantic: canonical data contracts (ADR 0001, S0-02).
+# rdflib, pyshacl: RDF exchange representation and SHACL validation (ADR 0003, S1-01).
 dependencies = [
     "pydantic>=2.9",
+    "pyshacl>=0.30",
+    "rdflib>=7.1",
 ]
 
 [project.scripts]

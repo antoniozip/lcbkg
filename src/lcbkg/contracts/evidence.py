@@ -13,6 +13,7 @@ from lcbkg.contracts.base import (
     NonEmptyStr,
     SchemaVersion,
     SourceRecordRef,
+    invariant_error,
 )
 from lcbkg.contracts.vocab import ExtractionMethod, ReviewStatus, UncertaintyKind
 
@@ -40,13 +41,22 @@ class Uncertainty(CanonicalModel):
         interval = self.kind in {UncertaintyKind.RANGE, UncertaintyKind.CONFIDENCE_INTERVAL_95}
         if interval:
             if self.lower is None or self.upper is None:
-                raise ValueError(f"uncertainty kind '{self.kind.value}' requires lower and upper")
+                raise invariant_error(
+                    "uncertainty_bounds_missing",
+                    f"uncertainty kind '{self.kind.value}' requires lower and upper",
+                )
             if self.lower > self.upper:
-                raise ValueError("uncertainty lower bound exceeds upper bound")
+                raise invariant_error(
+                    "uncertainty_bounds_inverted", "uncertainty lower bound exceeds upper bound"
+                )
         elif self.value is None:
-            raise ValueError(f"uncertainty kind '{self.kind.value}' requires value")
+            raise invariant_error(
+                "uncertainty_value_missing", f"uncertainty kind '{self.kind.value}' requires value"
+            )
         elif self.kind is not UncertaintyKind.OTHER and self.value < 0:
-            raise ValueError(f"uncertainty kind '{self.kind.value}' must be non-negative")
+            raise invariant_error(
+                "uncertainty_negative", f"uncertainty kind '{self.kind.value}' must be non-negative"
+            )
         return self
 
 
@@ -100,5 +110,8 @@ class Evidence(CanonicalModel):
             and self.review_status is ReviewStatus.SOURCE_CURATED
         ):
             method = self.extraction_method.value
-            raise ValueError(f"'{method}' evidence cannot be marked source_curated")
+            raise invariant_error(
+                "uncurated_evidence_marked_source_curated",
+                f"'{method}' evidence cannot be marked source_curated",
+            )
         return self

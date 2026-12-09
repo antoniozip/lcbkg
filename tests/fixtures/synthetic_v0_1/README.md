@@ -26,7 +26,7 @@
 | Class vs instance | `recorded-cell-001` (`ontological_level: instance`) |
 | Model assumptions | `asm-001` illustrative, `asm-002` supported by `as-002` |
 
-`invalid_cases.jsonl` holds negative controls: each line has `case_id`, `record_type`, `expected_error` (message substring), `description` and the invalid `record`. Stable reason codes replace message substrings in S1-01.
+`invalid_cases.jsonl` holds negative controls: each line has `case_id`, `record_type`, `reason_code` (stable quarantine code, S1-01), `expected_error` (message substring), `description` and the invalid `record`.
 
 ## Editing
 

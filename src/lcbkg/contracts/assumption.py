@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pydantic import Field, StrictBool, model_validator
 
-from lcbkg.contracts.base import CanonicalModel, Curie, NonEmptyStr, SchemaVersion
+from lcbkg.contracts.base import CanonicalModel, Curie, NonEmptyStr, SchemaVersion, invariant_error
 from lcbkg.contracts.vocab import AssumptionType, ReviewStatus
 
 
@@ -32,11 +32,17 @@ class ModelAssumption(CanonicalModel):
     @model_validator(mode="after")
     def _review_status_is_project_level(self) -> ModelAssumption:
         if self.review_status is ReviewStatus.SOURCE_CURATED:
-            raise ValueError("assumptions are project-authored; 'source_curated' is not valid")
+            raise invariant_error(
+                "assumption_source_curated",
+                "assumptions are project-authored; 'source_curated' is not valid",
+            )
         return self
 
     @model_validator(mode="after")
     def _non_illustrative_needs_support(self) -> ModelAssumption:
         if not self.is_illustrative and not self.supporting_assertion_ids:
-            raise ValueError("non-illustrative assumptions require supporting_assertion_ids")
+            raise invariant_error(
+                "unsupported_non_illustrative_assumption",
+                "non-illustrative assumptions require supporting_assertion_ids",
+            )
         return self

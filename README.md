@@ -1,6 +1,6 @@
 # LCB-KG — Large Cellular Biology Knowledge Graph
 
-**Status:** pre-alpha. Phase 0 (specification and scaffold), task `S0-01`. No biological data, schemas or graph functionality exist yet.
+**Status:** pre-alpha. Phase 0 (specification and scaffold). Data contracts v0.1.0 exist (`S0-02`); no biological data or graph functionality exists yet.
 
 LCB-KG aims to build a contextualized, evidence-aware semantic graph of eukaryotic cellular biology, with reproducible projections into mechanistic models. See:
 
@@ -18,8 +18,12 @@ uv run pytest -q              # offline tests (no network needed)
 uv run ruff check .           # lint
 uv run ruff format --check .  # formatting
 uv run mypy                   # strict type check of src/lcbkg
-uv run lcbkg --version        # CLI (only --version is implemented)
+uv run lcbkg --version        # CLI version
+uv run lcbkg schema export    # regenerate schemas/ and docs/semantics/data-dictionary.md
+uv run lcbkg schema export --check  # fail if generated files are stale (run in CI)
 ```
+
+Data contracts live in `src/lcbkg/contracts/` (Pydantic v2, source of truth). JSON Schemas in `schemas/0.1.0/` and the [data dictionary](docs/semantics/data-dictionary.md) are generated from them; never edit generated files by hand.
 
 Test markers: `integration` (opt-in, may require network or snapshots), `scientific`, `slow`. CI runs `-m "not integration and not slow"`.
 
@@ -27,7 +31,7 @@ Test markers: `integration` (opt-in, may require network or snapshots), `scienti
 
 ```text
 configs/      build profiles, source releases, query policies (empty)
-schemas/      versioned data contracts (S0-02)
+schemas/      generated JSON Schemas per schema version
 ontologies/   local extension, mappings, SHACL (S1-01)
 src/lcbkg/    package; subpackages are empty placeholders for PLAN.md section 3.3
 data/         generated data, git-ignored except manifests
@@ -35,7 +39,7 @@ tests/        unit, integration, scientific, regression, fixtures
 docs/         adr, sources, semantics, benchmarks, models
 ```
 
-> Note: this working copy lives in a OneDrive-synced folder. `.venv/` is git-ignored but will still be synced by OneDrive. Raw source snapshots in `data/` may be large and should not be placed there until a storage location is decided.
+> Note: this working copy lives in a OneDrive-synced folder. OneDrive sync conflicts corrupted an in-tree virtualenv, so `.venv` is a symlink to `~/.venvs/lcbkg` (outside OneDrive). On a new machine: `uv venv ~/.venvs/lcbkg --python 3.12 && ln -s ~/.venvs/lcbkg .venv && uv sync`. Raw source snapshots should likewise not be placed in `data/` until a storage location is decided (ADR 0004).
 
 ## License
 

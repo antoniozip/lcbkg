@@ -1,0 +1,482 @@
+{
+  "$defs": {
+    "Context": {
+      "additionalProperties": false,
+      "description": "Biological and experimental context. ``None`` means unknown, never universal.",
+      "properties": {
+        "biological_state_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Biological State Id"
+        },
+        "cell_type_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cell Type Id"
+        },
+        "compartment_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compartment Id"
+        },
+        "intervention_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intervention Id"
+        },
+        "taxon_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Taxon Id"
+        },
+        "time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Free-text temporal qualifier as stated by the source. Structured time representation is an open question in ADR 0003.",
+          "title": "Time"
+        },
+        "tissue_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tissue Id"
+        }
+      },
+      "title": "Context",
+      "type": "object"
+    },
+    "ExtractionMethod": {
+      "description": "How an evidence record was produced.",
+      "enum": [
+        "database_import",
+        "manual_curation",
+        "text_mining",
+        "llm_extraction",
+        "model_prediction",
+        "synthetic_fixture"
+      ],
+      "title": "ExtractionMethod",
+      "type": "string"
+    },
+    "QuantitativeMeasurement": {
+      "additionalProperties": false,
+      "description": "A measured quantity exactly as reported; no unit conversion is implied.",
+      "properties": {
+        "method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Method"
+        },
+        "quantity": {
+          "description": "What was measured, as stated by the source.",
+          "minLength": 1,
+          "title": "Quantity",
+          "type": "string"
+        },
+        "sample_size": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sample Size"
+        },
+        "uncertainty": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Uncertainty"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unit as reported (UCUM preferred); null if unreported.",
+          "title": "Unit"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "quantity",
+        "value"
+      ],
+      "title": "QuantitativeMeasurement",
+      "type": "object"
+    },
+    "ReviewStatus": {
+      "description": "Project-level review state of an evidence record or assumption.",
+      "enum": [
+        "unreviewed",
+        "source_curated",
+        "project_reviewed",
+        "rejected"
+      ],
+      "title": "ReviewStatus",
+      "type": "string"
+    },
+    "SourceRecordRef": {
+      "additionalProperties": false,
+      "description": "Pointer to the original upstream record an item was derived from.",
+      "properties": {
+        "raw_record_pointer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Location of the raw record inside the snapshot (file path + line/offset).",
+          "title": "Raw Record Pointer"
+        },
+        "record_id": {
+          "description": "Identifier of the original upstream record.",
+          "minLength": 1,
+          "title": "Record Id",
+          "type": "string"
+        },
+        "source_name": {
+          "description": "Upstream resource name, e.g. 'SIGNOR'.",
+          "minLength": 1,
+          "title": "Source Name",
+          "type": "string"
+        },
+        "source_version": {
+          "description": "Release identifier, or dated content-hashed snapshot id when the source has no official version. Never invented.",
+          "minLength": 1,
+          "title": "Source Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_name",
+        "source_version",
+        "record_id"
+      ],
+      "title": "SourceRecordRef",
+      "type": "object"
+    },
+    "SourceScore": {
+      "additionalProperties": false,
+      "description": "A score reported by the upstream source. Never computed or invented by the project.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "scale_description": {
+          "minLength": 1,
+          "title": "Scale Description",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "scale_description"
+      ],
+      "title": "SourceScore",
+      "type": "object"
+    },
+    "Uncertainty": {
+      "additionalProperties": false,
+      "description": "Reported uncertainty. Ranges/intervals use ``lower``/``upper``; others use ``value``.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/UncertaintyKind"
+        },
+        "lower": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lower"
+        },
+        "upper": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Upper"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Uncertainty",
+      "type": "object"
+    },
+    "UncertaintyKind": {
+      "description": "Kind of reported uncertainty for a quantitative measurement.",
+      "enum": [
+        "standard_deviation",
+        "standard_error",
+        "confidence_interval_95",
+        "range",
+        "other"
+      ],
+      "title": "UncertaintyKind",
+      "type": "string"
+    }
+  },
+  "$id": "urn:lcbkg:schema:0.1.0:evidence",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A traceable piece of support for one or more assertions.\n\nPublication metadata stays empty when the source does not supply it.",
+  "properties": {
+    "context": {
+      "$ref": "#/$defs/Context"
+    },
+    "evidence_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+      "title": "Evidence Id",
+      "type": "string"
+    },
+    "evidence_type_id": {
+      "anyOf": [
+        {
+          "description": "Compact URI (prefix:local_id).",
+          "examples": [
+            "NCBITaxon:9606",
+            "GO:0005737"
+          ],
+          "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Evidence & Conclusion Ontology (ECO) term when available.",
+      "title": "Evidence Type Id"
+    },
+    "experimental_method": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Experimental Method"
+    },
+    "extraction_method": {
+      "$ref": "#/$defs/ExtractionMethod"
+    },
+    "license_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "License Id"
+    },
+    "measurements": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/QuantitativeMeasurement"
+      },
+      "title": "Measurements",
+      "type": "array"
+    },
+    "publication_ids": {
+      "default": [],
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+        "type": "string"
+      },
+      "title": "Publication Ids",
+      "type": "array"
+    },
+    "retrieval_date": {
+      "format": "date",
+      "title": "Retrieval Date",
+      "type": "string"
+    },
+    "review_status": {
+      "$ref": "#/$defs/ReviewStatus",
+      "default": "unreviewed"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceRecordRef"
+    },
+    "source_scores": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SourceScore"
+      },
+      "title": "Source Scores",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "evidence_id",
+    "source",
+    "retrieval_date",
+    "extraction_method"
+  ],
+  "title": "Evidence",
+  "type": "object"
+}

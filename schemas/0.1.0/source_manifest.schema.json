@@ -1,0 +1,226 @@
+{
+  "$defs": {
+    "FileChecksum": {
+      "additionalProperties": false,
+      "description": "A file in a snapshot with its SHA-256 digest.",
+      "properties": {
+        "path": {
+          "description": "Path relative to the snapshot root.",
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "FileChecksum",
+      "type": "object"
+    },
+    "LicenseInfo": {
+      "additionalProperties": false,
+      "description": "Licensing and reuse terms of a source snapshot.",
+      "properties": {
+        "license_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SPDX identifier when one applies.",
+          "title": "License Id"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "redistribution": {
+          "$ref": "#/$defs/Redistribution",
+          "default": "unknown"
+        },
+        "terms_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Terms Url"
+        }
+      },
+      "title": "LicenseInfo",
+      "type": "object"
+    },
+    "Redistribution": {
+      "description": "Redistribution permission of a source snapshot.",
+      "enum": [
+        "permitted",
+        "permitted_with_conditions",
+        "prohibited",
+        "unknown"
+      ],
+      "title": "Redistribution",
+      "type": "string"
+    }
+  },
+  "$id": "urn:lcbkg:schema:0.1.0:source_manifest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Describes an immutable source snapshot consumed by an adapter.\n\n``release`` is the official upstream release and stays null when none exists;\n``snapshot_id`` is always set (the release, or a dated content hash).",
+  "properties": {
+    "access_restrictions": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Access Restrictions"
+    },
+    "adapter_version": {
+      "minLength": 1,
+      "title": "Adapter Version",
+      "type": "string"
+    },
+    "citation": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Citation"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/FileChecksum"
+      },
+      "minItems": 1,
+      "title": "Files",
+      "type": "array"
+    },
+    "license": {
+      "$ref": "#/$defs/LicenseInfo"
+    },
+    "limitations": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "mapping_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mapping Version"
+    },
+    "release": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Release"
+    },
+    "resource": {
+      "minLength": 1,
+      "title": "Resource",
+      "type": "string"
+    },
+    "retrieval_timestamp": {
+      "format": "date-time",
+      "title": "Retrieval Timestamp",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "snapshot_id": {
+      "minLength": 1,
+      "title": "Snapshot Id",
+      "type": "string"
+    },
+    "taxon_coverage": {
+      "default": [],
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+        "type": "string"
+      },
+      "title": "Taxon Coverage",
+      "type": "array"
+    },
+    "urls": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Urls",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "resource",
+    "snapshot_id",
+    "retrieval_timestamp",
+    "urls",
+    "files",
+    "license",
+    "adapter_version"
+  ],
+  "title": "SourceManifest",
+  "type": "object"
+}

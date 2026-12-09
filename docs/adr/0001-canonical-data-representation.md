@@ -41,5 +41,5 @@ Round-trip tests canonical -> RDF -> canonical (G1); identical-input hash test (
 
 ## Open questions
 
-- Data-contract library: Pydantic v2 vs. hand-written JSON Schema + jsonschema validator (decide in S0-02).
+- ~~Data-contract library~~ **Resolved in S0-02:** Pydantic v2 models in `src/lcbkg/contracts/` are the source of truth (frozen, `extra=forbid`). JSON Schema (draft 2020-12) is generated into `schemas/<version>/` with a CI drift check. JSON Schema expresses structure only; cross-field invariants live in the models and, from S1-01, SHACL.
 - Canonical JSON serialization and hashing rules (key order, float formatting, null vs. omitted).

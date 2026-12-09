@@ -1,0 +1,179 @@
+{
+  "$defs": {
+    "MappingMethod": {
+      "description": "How an identifier mapping was obtained.",
+      "enum": [
+        "source_xref",
+        "curated_mapping_set",
+        "manual_curation",
+        "lexical_match"
+      ],
+      "title": "MappingMethod",
+      "type": "string"
+    },
+    "MappingRelation": {
+      "description": "Identifier mapping relation; maps onto SKOS match predicates except ``unresolved``.",
+      "enum": [
+        "exact",
+        "close",
+        "broad",
+        "narrow",
+        "unresolved"
+      ],
+      "title": "MappingRelation",
+      "type": "string"
+    },
+    "SourceRecordRef": {
+      "additionalProperties": false,
+      "description": "Pointer to the original upstream record an item was derived from.",
+      "properties": {
+        "raw_record_pointer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Location of the raw record inside the snapshot (file path + line/offset).",
+          "title": "Raw Record Pointer"
+        },
+        "record_id": {
+          "description": "Identifier of the original upstream record.",
+          "minLength": 1,
+          "title": "Record Id",
+          "type": "string"
+        },
+        "source_name": {
+          "description": "Upstream resource name, e.g. 'SIGNOR'.",
+          "minLength": 1,
+          "title": "Source Name",
+          "type": "string"
+        },
+        "source_version": {
+          "description": "Release identifier, or dated content-hashed snapshot id when the source has no official version. Never invented.",
+          "minLength": 1,
+          "title": "Source Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_name",
+        "source_version",
+        "record_id"
+      ],
+      "title": "SourceRecordRef",
+      "type": "object"
+    }
+  },
+  "$id": "urn:lcbkg:schema:0.1.0:mapping",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A mapping between two identifiers, or an unresolved mapping with candidates.\n\nOnly a justified ``exact`` mapping may be used to merge records, and the original\nidentifiers are always preserved. ``exact`` mappings therefore require a source\nrecord or an explicit justification.",
+  "properties": {
+    "candidate_ids": {
+      "default": [],
+      "description": "Ambiguous candidates, only for 'unresolved' mappings.",
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+        "type": "string"
+      },
+      "title": "Candidate Ids",
+      "type": "array"
+    },
+    "justification": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Justification"
+    },
+    "mapping_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+      "title": "Mapping Id",
+      "type": "string"
+    },
+    "mapping_version": {
+      "minLength": 1,
+      "title": "Mapping Version",
+      "type": "string"
+    },
+    "method": {
+      "$ref": "#/$defs/MappingMethod"
+    },
+    "object_id": {
+      "anyOf": [
+        {
+          "description": "Compact URI (prefix:local_id).",
+          "examples": [
+            "NCBITaxon:9606",
+            "GO:0005737"
+          ],
+          "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Object Id"
+    },
+    "relation": {
+      "$ref": "#/$defs/MappingRelation"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SourceRecordRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "subject_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+      "title": "Subject Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "mapping_id",
+    "subject_id",
+    "relation",
+    "method",
+    "mapping_version"
+  ],
+  "title": "MappingRecord",
+  "type": "object"
+}

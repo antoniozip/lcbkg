@@ -1,0 +1,354 @@
+{
+  "$defs": {
+    "Context": {
+      "additionalProperties": false,
+      "description": "Biological and experimental context. ``None`` means unknown, never universal.",
+      "properties": {
+        "biological_state_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Biological State Id"
+        },
+        "cell_type_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cell Type Id"
+        },
+        "compartment_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compartment Id"
+        },
+        "intervention_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intervention Id"
+        },
+        "taxon_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Taxon Id"
+        },
+        "time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Free-text temporal qualifier as stated by the source. Structured time representation is an open question in ADR 0003.",
+          "title": "Time"
+        },
+        "tissue_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tissue Id"
+        }
+      },
+      "title": "Context",
+      "type": "object"
+    },
+    "Directness": {
+      "description": "Mechanistic directness of a regulatory or interaction claim.",
+      "enum": [
+        "direct",
+        "indirect",
+        "unknown"
+      ],
+      "title": "Directness",
+      "type": "string"
+    },
+    "EpistemicStatus": {
+      "description": "How an assertion entered the graph (PLAN.md 2.4).",
+      "enum": [
+        "observed",
+        "imported_curated",
+        "inferred",
+        "hypothesis"
+      ],
+      "title": "EpistemicStatus",
+      "type": "string"
+    },
+    "InferenceRecord": {
+      "additionalProperties": false,
+      "description": "How a derived assertion or event was inferred.",
+      "properties": {
+        "premise_ids": {
+          "description": "Identifiers of the premise assertions or events.",
+          "items": {
+            "description": "Compact URI (prefix:local_id).",
+            "examples": [
+              "NCBITaxon:9606",
+              "GO:0005737"
+            ],
+            "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Premise Ids",
+          "type": "array"
+        },
+        "rule_id": {
+          "description": "Identifier of the documented inference rule.",
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "premise_ids"
+      ],
+      "title": "InferenceRecord",
+      "type": "object"
+    },
+    "Qualifiers": {
+      "additionalProperties": false,
+      "description": "Assertion qualifiers. Sign, directness and epistemic status are independent fields.\n\n``sign`` is the direction of effect on the affected variable (+1 increase, -1 decrease);\n``None`` means unknown or not applicable. It is not a negated finding: an explicit\n\"no effect\"/\"does not regulate\" result is expressed with ``negated=True``.\n``object_variable`` is optional in schema 0.1.0 because many sources do not state it;\nsee ADR 0003 for the deferred requirement.",
+      "properties": {
+        "directness": {
+          "$ref": "#/$defs/Directness",
+          "default": "unknown"
+        },
+        "epistemic_status": {
+          "$ref": "#/$defs/EpistemicStatus"
+        },
+        "negated": {
+          "default": false,
+          "description": "True for an explicitly reported negative finding.",
+          "title": "Negated",
+          "type": "boolean"
+        },
+        "object_variable": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VariableKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sign": {
+          "anyOf": [
+            {
+              "enum": [
+                -1,
+                1
+              ],
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sign"
+        },
+        "subject_variable": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VariableKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "epistemic_status"
+      ],
+      "title": "Qualifiers",
+      "type": "object"
+    },
+    "VariableKind": {
+      "description": "Which property of an entity a regulatory claim refers to (AGENTS.md 9).",
+      "enum": [
+        "activity",
+        "abundance",
+        "concentration",
+        "localization",
+        "modification_state",
+        "process_rate"
+      ],
+      "title": "VariableKind",
+      "type": "string"
+    }
+  },
+  "$id": "urn:lcbkg:schema:0.1.0:assertion",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "``a = (subject, predicate, object, context, qualifiers, evidence[])``.\n\nThe assertion identifier is distinct from evidence identifiers. Assertions with\ndifferent contexts are different assertions.",
+  "properties": {
+    "assertion_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+      "title": "Assertion Id",
+      "type": "string"
+    },
+    "context": {
+      "$ref": "#/$defs/Context"
+    },
+    "evidence_ids": {
+      "default": [],
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+        "type": "string"
+      },
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "inference": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InferenceRecord"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "object_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+      "title": "Object Id",
+      "type": "string"
+    },
+    "predicate_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+      "title": "Predicate Id",
+      "type": "string"
+    },
+    "qualifiers": {
+      "$ref": "#/$defs/Qualifiers"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "subject_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+      "title": "Subject Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "assertion_id",
+    "subject_id",
+    "predicate_id",
+    "object_id",
+    "qualifiers"
+  ],
+  "title": "Assertion",
+  "type": "object"
+}

@@ -1,0 +1,114 @@
+"""Build configuration and build manifest contracts (PLAN.md 7, 12; gate G2).
+
+``build_manifest.json`` must be byte-identical for identical pinned inputs, configuration
+and code. Wall-clock run metadata is kept out of it (``build_run.json``).
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import Field, model_validator
+
+from lcbkg.contracts.base import CanonicalModel, NonEmptyStr, SchemaVersion, invariant_error
+from lcbkg.contracts.manifest import FileChecksum
+
+
+class BuildConfig(CanonicalModel):
+    """Resolved build configuration. Paths are recorded exactly as configured."""
+
+    input: NonEmptyStr = Field(description="Input dataset directory (JSONL per record type).")
+    release: bool = Field(
+        default=False, description="Release mode: reject example: ids and synthetic evidence."
+    )
+    emit_rdf: bool = Field(default=True, description="Write canonical N-Triples (graph.nt).")
+    shacl: bool = Field(default=True, description="Validate the RDF projection with SHACL.")
+
+
+class SourceSnapshotRef(CanonicalModel):
+    """A source snapshot consumed by the build."""
+
+    resource: NonEmptyStr
+    snapshot_id: NonEmptyStr
+    release: str | None = None
+    manifest_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$", description="Hash of the canonical manifest record."
+    )
+
+
+class PrefixRegistryRef(CanonicalModel):
+    """Pinned prefix registry used for validation and RDF expansion."""
+
+    version: NonEmptyStr
+    files: tuple[FileChecksum, ...] = Field(min_length=1)
+
+
+class CodeVersion(CanonicalModel):
+    """Code and dependency state of the build."""
+
+    package_version: NonEmptyStr
+    git_commit: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
+    git_dirty: bool | None = Field(
+        default=None, description="True if tracked files had uncommitted changes."
+    )
+    lockfile_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
+class RecordCount(CanonicalModel):
+    """Numerator/denominator accounting for one record type."""
+
+    record_type: NonEmptyStr
+    input: int = Field(ge=0)
+    accepted: int = Field(ge=0)
+    quarantined: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _accounting(self) -> RecordCount:
+        if self.input != self.accepted + self.quarantined:
+            raise invariant_error("count_mismatch", "input must equal accepted + quarantined")
+        return self
+
+
+class ReasonCount(CanonicalModel):
+    """Number of quarantined records carrying a reason code."""
+
+    code: NonEmptyStr
+    count: int = Field(ge=1)
+
+
+class BuildManifest(CanonicalModel):
+    """Deterministic description of a canonical store build."""
+
+    schema_version: SchemaVersion
+    build_kind: Literal["lcbkg-canonical-store"] = "lcbkg-canonical-store"
+    content_hash: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="SHA-256 over the canonical JSON list of accepted-record files and their "
+        "hashes. Independent of input order, run time and code revision.",
+    )
+    config: BuildConfig
+    config_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    inputs: tuple[FileChecksum, ...]
+    outputs: tuple[FileChecksum, ...] = Field(min_length=1)
+    source_snapshots: tuple[SourceSnapshotRef, ...] = ()
+    prefix_registry: PrefixRegistryRef
+    code: CodeVersion
+    counts: tuple[RecordCount, ...] = Field(min_length=1)
+    reason_codes: tuple[ReasonCount, ...] = ()
+    warnings: tuple[str, ...] = ()
+    shacl_conforms: bool | None = None
+    release_ready: bool = Field(
+        description="True only for release-mode builds with no quarantine and passing SHACL."
+    )
+
+    @model_validator(mode="after")
+    def _release_ready_is_earned(self) -> BuildManifest:
+        if not self.release_ready:
+            return self
+        quarantined = sum(c.quarantined for c in self.counts)
+        if not self.config.release or quarantined or self.shacl_conforms is not True:
+            raise invariant_error(
+                "release_ready_unearned",
+                "release_ready requires release mode, zero quarantine and SHACL conformance",
+            )
+        return self

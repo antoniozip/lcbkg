@@ -11,6 +11,10 @@ from typing import Any, get_args
 from pydantic import BaseModel
 
 from lcbkg.contracts import RECORD_TYPES, SCHEMA_VERSION, vocab
+from lcbkg.contracts.build import BuildManifest
+
+#: Build artifacts with a published schema (not dataset records).
+ARTIFACT_TYPES: dict[str, type[BaseModel]] = {"build_manifest": BuildManifest}
 
 DICTIONARY_RELPATH = Path("docs/semantics/data-dictionary.md")
 SHAPES_RELPATH = Path("ontologies/shapes") / f"lcbkg-{SCHEMA_VERSION}.shapes.ttl"
@@ -107,9 +111,9 @@ def data_dictionary() -> str:
         "## Record types",
         "",
     ]
-    seen: set[type[BaseModel]] = set(RECORD_TYPES.values())
+    seen: set[type[BaseModel]] = {*RECORD_TYPES.values(), *ARTIFACT_TYPES.values()}
     nested: list[type[BaseModel]] = []
-    for name, model in RECORD_TYPES.items():
+    for name, model in {**RECORD_TYPES, **ARTIFACT_TYPES}.items():
         doc = inspect.cleandoc(model.__doc__ or "")
         out += [f"### `{name}` — {model.__name__}", "", doc, "", *_model_table(model), ""]
         out.append(f"JSON Schema: [`{schema_relpath(name)}`](../../{schema_relpath(name)})")
@@ -130,7 +134,8 @@ def data_dictionary() -> str:
 
 def expected_files() -> dict[Path, str]:
     """All generated artifacts keyed by repository-relative path."""
-    files = {schema_relpath(n): _dump_json(json_schema(n, m)) for n, m in RECORD_TYPES.items()}
+    every = {**RECORD_TYPES, **ARTIFACT_TYPES}
+    files = {schema_relpath(n): _dump_json(json_schema(n, m)) for n, m in every.items()}
     files[DICTIONARY_RELPATH] = data_dictionary()
     from lcbkg.validate.shacl import shapes_turtle  # local import: avoids an import cycle
 

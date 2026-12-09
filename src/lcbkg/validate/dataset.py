@@ -51,9 +51,13 @@ class LoadedRecord:
 
     @property
     def record_id(self) -> str | None:
-        """Identifier of the record, if the type has one."""
+        """Identifier of the record; source manifests use ``resource@snapshot_id``."""
         id_field = ID_FIELDS.get(self.record_type)
-        return getattr(self.record, id_field) if id_field else None
+        if id_field:
+            return str(getattr(self.record, id_field))
+        resource = getattr(self.record, "resource", None)
+        snapshot = getattr(self.record, "snapshot_id", None)
+        return f"{resource}@{snapshot}" if resource and snapshot else None
 
 
 @dataclass
@@ -83,10 +87,21 @@ def _error_codes(exc: ValidationError) -> tuple[tuple[str, ...], tuple[str, ...]
 
 
 def _id_of(record_type: str, raw: Any) -> str | None:
+    if not isinstance(raw, dict):
+        return None
     id_field = ID_FIELDS.get(record_type)
-    if id_field and isinstance(raw, dict) and isinstance(raw.get(id_field), str):
+    if id_field and isinstance(raw.get(id_field), str):
         return str(raw[id_field])
+    if record_type == "source_manifest":
+        resource, snapshot = raw.get("resource"), raw.get("snapshot_id")
+        if isinstance(resource, str) and isinstance(snapshot, str):
+            return f"{resource}@{snapshot}"
     return None
+
+
+def _reject_constant(name: str) -> Any:
+    # NaN/Infinity are not JSON; accepting them would turn into null downstream.
+    raise ValueError(f"non-standard JSON constant {name}")
 
 
 def load_dataset(directory: Path) -> tuple[Dataset, list[Quarantined]]:
@@ -112,14 +127,15 @@ def load_dataset(directory: Path) -> tuple[Dataset, list[Quarantined]]:
                     )
                     continue
                 try:
-                    raw = json.loads(line)
-                except json.JSONDecodeError as exc:
+                    raw = json.loads(line, parse_constant=_reject_constant)
+                except (json.JSONDecodeError, ValueError) as exc:
+                    message = exc.msg if isinstance(exc, json.JSONDecodeError) else str(exc)
                     quarantined.append(
                         Quarantined(
                             record_type=record_type,
                             location=location,
                             reason_codes=("json_invalid",),
-                            messages=(exc.msg,),
+                            messages=(message,),
                         )
                     )
                     continue

@@ -166,7 +166,53 @@ An explicit assumption used when compiling or simulating a model.
 
 JSON Schema: [`schemas/0.1.0/model_assumption.schema.json`](../../schemas/0.1.0/model_assumption.schema.json)
 
+### `build_manifest` — BuildManifest
+
+Deterministic description of a canonical store build.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `schema_version` | `'0.1.0'` | yes |  |
+| `build_kind` | `'lcbkg-canonical-store'` | no |  |
+| `content_hash` | `string` | yes | SHA-256 over the canonical JSON list of accepted-record files and their hashes. Independent of input order, run time and code revision. |
+| `config` | `BuildConfig` | yes |  |
+| `config_sha256` | `string` | yes |  |
+| `inputs` | `list[FileChecksum]` | yes |  |
+| `outputs` | `list[FileChecksum]` | yes |  |
+| `source_snapshots` | `list[SourceSnapshotRef]` | no |  |
+| `prefix_registry` | `PrefixRegistryRef` | yes |  |
+| `code` | `CodeVersion` | yes |  |
+| `counts` | `list[RecordCount]` | yes |  |
+| `reason_codes` | `list[ReasonCount]` | no |  |
+| `warnings` | `list[string]` | no |  |
+| `shacl_conforms` | `boolean \| null` | no |  |
+| `release_ready` | `boolean` | yes | True only for release-mode builds with no quarantine and passing SHACL. |
+
+JSON Schema: [`schemas/0.1.0/build_manifest.schema.json`](../../schemas/0.1.0/build_manifest.schema.json)
+
 ## Nested types
+
+### BuildConfig
+
+Resolved build configuration. Paths are recorded exactly as configured.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `input` | `string` | yes | Input dataset directory (JSONL per record type). |
+| `release` | `boolean` | no | Release mode: reject example: ids and synthetic evidence. |
+| `emit_rdf` | `boolean` | no | Write canonical N-Triples (graph.nt). |
+| `shacl` | `boolean` | no | Validate the RDF projection with SHACL. |
+
+### CodeVersion
+
+Code and dependency state of the build.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `package_version` | `string` | yes |  |
+| `git_commit` | `string \| null` | no |  |
+| `git_dirty` | `boolean \| null` | no | True if tracked files had uncommitted changes. |
+| `lockfile_sha256` | `string \| null` | no |  |
 
 ### Context
 
@@ -223,6 +269,15 @@ A role-qualified participant. A null coefficient or compartment means unknown.
 | `stoichiometry` | `number \| null` | no |  |
 | `compartment_id` | `CURIE \| null` | no |  |
 
+### PrefixRegistryRef
+
+Pinned prefix registry used for validation and RDF expansion.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `version` | `string` | yes |  |
+| `files` | `list[FileChecksum]` | yes |  |
+
 ### Qualifiers
 
 Assertion qualifiers. Sign, directness and epistemic status are independent fields.
@@ -255,6 +310,26 @@ A measured quantity exactly as reported; no unit conversion is implied.
 | `sample_size` | `integer \| null` | no |  |
 | `method` | `string \| null` | no |  |
 
+### ReasonCount
+
+Number of quarantined records carrying a reason code.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `code` | `string` | yes |  |
+| `count` | `integer` | yes |  |
+
+### RecordCount
+
+Numerator/denominator accounting for one record type.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `record_type` | `string` | yes |  |
+| `input` | `integer` | yes |  |
+| `accepted` | `integer` | yes |  |
+| `quarantined` | `integer` | yes |  |
+
 ### SourceRecordRef
 
 Pointer to the original upstream record an item was derived from.
@@ -275,6 +350,17 @@ A score reported by the upstream source. Never computed or invented by the proje
 | `name` | `string` | yes |  |
 | `value` | `number` | yes |  |
 | `scale_description` | `string` | yes |  |
+
+### SourceSnapshotRef
+
+A source snapshot consumed by the build.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `resource` | `string` | yes |  |
+| `snapshot_id` | `string` | yes |  |
+| `release` | `string \| null` | no |  |
+| `manifest_sha256` | `string` | yes | Hash of the canonical manifest record. |
 
 ### Uncertainty
 

@@ -1,7 +1,8 @@
 """Command-line entry point.
 
-Implemented: ``--version``, ``schema export`` and ``validate``. The other subcommands
-proposed in AGENTS.md section 11 (build, query, project, model) are added by later tasks.
+Implemented: ``--version``, ``schema export``, ``validate``, ``build`` and
+``store verify``. The other subcommands proposed in AGENTS.md section 11 (query,
+project, model) are added by later tasks.
 """
 
 from __future__ import annotations
@@ -49,7 +50,55 @@ def build_parser() -> argparse.ArgumentParser:
     validate.add_argument(
         "--quarantine", type=Path, help="Write quarantined records as JSONL to this path."
     )
+
+    build = sub.add_parser("build", help="Build a validated canonical store from a config.")
+    build.add_argument("--config", type=Path, required=True, help="TOML file with [build].")
+    build.add_argument("--output", type=Path, required=True, help="Store directory to write.")
+    build.add_argument(
+        "--require-release-ready",
+        action="store_true",
+        help="Exit 1 unless the manifest is release_ready.",
+    )
+
+    store = sub.add_parser("store", help="Canonical store utilities.")
+    store_sub = store.add_subparsers(dest="store_command", required=True)
+    verify = store_sub.add_parser("verify", help="Verify store files against its manifest.")
+    verify.add_argument("path", type=Path, help="Store directory.")
     return parser
+
+
+def _build(args: argparse.Namespace) -> int:
+    from lcbkg.store.build import BuildError, build, load_config
+
+    try:
+        config = load_config(args.config)
+        manifest = build(config, args.output)
+    except (BuildError, OSError, ValueError) as exc:  # ValueError covers config validation
+        sys.stderr.write(f"build failed: {type(exc).__name__}: {exc}\n")
+        return 2
+    quarantined = sum(c.quarantined for c in manifest.counts)
+    sys.stdout.write(
+        f"content_hash: {manifest.content_hash}\n"
+        f"accepted: {sum(c.accepted for c in manifest.counts)}  quarantined: {quarantined}\n"
+        f"shacl_conforms: {manifest.shacl_conforms}  release_ready: {manifest.release_ready}\n"
+    )
+    if manifest.shacl_conforms is False:
+        return 1
+    if args.require_release_ready and not manifest.release_ready:
+        return 1
+    return 0
+
+
+def _store_verify(path: Path) -> int:
+    from lcbkg.store.canonical import StoreIntegrityError, verify_store
+
+    try:
+        manifest = verify_store(path)
+    except (StoreIntegrityError, ValueError) as exc:
+        sys.stderr.write(f"store verification failed: {exc}\n")
+        return 1
+    sys.stdout.write(f"ok: {len(manifest.outputs)} files, content_hash {manifest.content_hash}\n")
+    return 0
 
 
 def _validate(args: argparse.Namespace) -> int:
@@ -107,6 +156,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _schema_export(args.root, args.check)
     if args.command == "validate":
         return _validate(args)
+    if args.command == "build":
+        return _build(args)
+    if args.command == "store" and args.store_command == "verify":
+        return _store_verify(args.path)
     parser.print_help()
     return 0
 

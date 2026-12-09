@@ -1,0 +1,16 @@
+# OBO Relations Ontology, release v2026-09-04 (license CC0 per file header).
+[source]
+resource = "RO"
+release = "2026-09-04"
+url = "http://purl.obolibrary.org/obo/ro/releases/2026-09-04/ro.obo"
+file_name = "ro.obo"
+sha256 = "f2145eaecd649b395f5a908906f429fd6ac6dca2bc6816045b5c8a80da9a6b10"
+size_bytes = 457912
+data_version = "releases/2026-09-04"
+license_id = "CC0-1.0"
+terms_url = "https://creativecommons.org/publicdomain/zero/1.0/"
+redistribution = "permitted"
+citation = "OBO Relations Ontology; https://github.com/oborel/obo-relations"
+limitations = [
+  "OBO flat-file subset; OWL-only property axioms are not represented.",
+]

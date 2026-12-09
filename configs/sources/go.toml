@@ -1,0 +1,18 @@
+# Gene Ontology, official release archive 2026-08-05 (ontology data-version 2026-07-26).
+# The /go/releases/2026-07-26/ PURL returned 404 at pin time; see ADR 0008.
+[source]
+resource = "GO"
+release = "2026-08-05"
+url = "https://release.geneontology.org/2026-08-05/ontology/go.obo"
+file_name = "go.obo"
+sha256 = "d3593751d885ca160b2ab7baf6c7eccd88ca3c4599f79436c674bad661095ff0"
+size_bytes = 36726956
+data_version = "releases/2026-07-26"
+license_id = "CC-BY-4.0"
+terms_url = "http://creativecommons.org/licenses/by/4.0/"
+redistribution = "permitted_with_conditions"
+citation = "Gene Ontology Consortium; cite per https://geneontology.org/docs/go-citation-policy/"
+limitations = [
+  "OBO flat-file subset; OWL-only axioms are not represented.",
+  "Species-neutral ontology: no taxon applies to its terms.",
+]

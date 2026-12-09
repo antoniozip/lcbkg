@@ -12,9 +12,13 @@ from pydantic import BaseModel
 
 from lcbkg.contracts import RECORD_TYPES, SCHEMA_VERSION, vocab
 from lcbkg.contracts.build import BuildManifest
+from lcbkg.contracts.predicate import PredicateDefinition
 
 #: Build artifacts with a published schema (not dataset records).
-ARTIFACT_TYPES: dict[str, type[BaseModel]] = {"build_manifest": BuildManifest}
+ARTIFACT_TYPES: dict[str, type[BaseModel]] = {
+    "build_manifest": BuildManifest,
+    "predicate_definition": PredicateDefinition,
+}
 
 DICTIONARY_RELPATH = Path("docs/semantics/data-dictionary.md")
 SHAPES_RELPATH = Path("ontologies/shapes") / f"lcbkg-{SCHEMA_VERSION}.shapes.ttl"

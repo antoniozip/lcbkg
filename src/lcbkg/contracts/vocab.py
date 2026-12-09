@@ -210,3 +210,17 @@ class AssumptionType(StrEnum):
     RATE_LAW = "rate_law"
     SIMPLIFICATION = "simplification"
     CONTEXT_TRANSFER = "context_transfer"
+
+
+class PredicateFamily(StrEnum):
+    """Relation families (PLAN.md 2.3). Only ``causal`` may enter causal projections."""
+
+    TAXONOMY_STRUCTURE = "taxonomy_structure"
+    LOCALIZATION_EXPRESSION = "localization_expression"
+    GENETIC = "genetic"
+    PHYSICAL = "physical"
+    BIOCHEMICAL = "biochemical"
+    CAUSAL = "causal"
+    FUNCTIONAL = "functional"
+    OBSERVATIONAL = "observational"
+    EVIDENCE = "evidence"

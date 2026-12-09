@@ -26,6 +26,8 @@
 | Class vs instance | `recorded-cell-001` (`ontological_level: instance`) |
 | Model assumptions | `asm-001` illustrative, `asm-002` supported by `as-002` |
 
+`predicates.jsonl` defines the five synthetic predicates (families, domain/range, intrinsic signs) used by query and projection tests (S1-03). It is not a dataset record file, so it is outside `manifests.jsonl` hashing and the pinned build content hash.
+
 `invalid_cases.jsonl` holds negative controls: each line has `case_id`, `record_type`, `reason_code` (stable quarantine code, S1-01), `expected_error` (message substring), `description` and the invalid `record`.
 
 ## Editing

@@ -1,0 +1,169 @@
+"""``lcbkg query`` subcommands: entity lookup and signed causal paths (JSON output)."""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from lcbkg.contracts.predicate import PredicateRegistry
+from lcbkg.project.causal import ProjectionPolicy, project_causal
+from lcbkg.query.context import ContextMode, ContextQuery
+from lcbkg.query.lookup import EntityIndex
+from lcbkg.query.paths import find_paths
+from lcbkg.validate.dataset import Dataset
+
+CONTEXT_OPTIONS = {
+    "taxon": "taxon_id",
+    "cell_type": "cell_type_id",
+    "compartment": "compartment_id",
+    "tissue": "tissue_id",
+    "state": "biological_state_id",
+    "intervention": "intervention_id",
+}
+
+
+class QueryError(RuntimeError):
+    """A query could not be answered (bad input, ambiguous or unknown term)."""
+
+
+def add_query_parser(sub: Any) -> None:
+    """Register ``query lookup`` and ``query paths``."""
+    query = sub.add_parser("query", help="Query a dataset directory or canonical store.")
+    qsub = query.add_subparsers(dest="query_command", required=True)
+
+    lookup = qsub.add_parser("lookup", help="Find entities by id, label or synonym.")
+    lookup.add_argument("--input", type=Path, required=True)
+    lookup.add_argument("--taxon", help="Restrict species-specific hits to this taxon.")
+    lookup.add_argument("term")
+
+    paths = qsub.add_parser("paths", help="Signed causal paths between two entities.")
+    paths.add_argument("--input", type=Path, required=True)
+    paths.add_argument("--predicates", type=Path, required=True, help="Predicate JSONL.")
+    paths.add_argument("--source", required=True, help="Entity id or unambiguous label.")
+    paths.add_argument("--target", required=True, help="Entity id or unambiguous label.")
+    for option in CONTEXT_OPTIONS:
+        paths.add_argument(f"--{option.replace('_', '-')}", dest=option)
+    paths.add_argument("--permissive", action="store_true", help="Include unknown context.")
+    paths.add_argument("--direct-only", action="store_true")
+    paths.add_argument("--include-inferred", action="store_true")
+    paths.add_argument("--include-hypotheses", action="store_true")
+    paths.add_argument("--max-length", type=int, default=4)
+    paths.add_argument("--max-paths", type=int, default=100)
+    paths.add_argument("--show-exclusions", action="store_true")
+
+
+def load_input(path: Path) -> tuple[Dataset, dict[str, Any]]:
+    """Load a verified store, or validate a dataset directory and keep accepted records."""
+    from lcbkg.store.canonical import MANIFEST_FILE, StoreIntegrityError, load_store
+    from lcbkg.validate.checks import validate_dataset
+    from lcbkg.validate.dataset import load_dataset
+    from lcbkg.validate.prefixes import PrefixRegistry
+
+    if not path.is_dir():
+        raise QueryError(f"not a directory: {path}")
+    if (path / MANIFEST_FILE).exists():
+        try:
+            return load_store(path), {"source": "store", "verified": True}
+        except StoreIntegrityError as exc:
+            raise QueryError(f"store verification failed: {exc}") from exc
+    dataset, quarantine = load_dataset(path)
+    report = validate_dataset(dataset, PrefixRegistry.load(), prior_quarantine=quarantine)
+    return report.accepted, {"source": "dataset", "quarantined": len(report.quarantined)}
+
+
+def _resolve(index: EntityIndex, term: str, taxon: str | None) -> str:
+    result = index.lookup(term, taxon_id=taxon)
+    if not result.hits:
+        raise QueryError(f"no entity matches '{term}'")
+    if result.ambiguous:
+        options = ", ".join(f"{h.entity_id} ({h.entity_type}, {h.taxon_id})" for h in result.hits)
+        raise QueryError(f"'{term}' is ambiguous; use an identifier: {options}")
+    return result.hits[0].entity_id
+
+
+def run_query(args: argparse.Namespace) -> int:
+    """Execute a query subcommand; print JSON; return an exit code."""
+    try:
+        payload = _lookup(args) if args.query_command == "lookup" else _paths(args)
+    except (QueryError, OSError, ValueError) as exc:
+        sys.stderr.write(f"query failed: {exc}\n")
+        return 2
+    sys.stdout.write(json.dumps(payload, indent=2, sort_keys=True, default=list) + "\n")
+    return 0
+
+
+def _lookup(args: argparse.Namespace) -> dict[str, Any]:
+    dataset, origin = load_input(args.input)
+    result = EntityIndex(dataset).lookup(args.term, taxon_id=args.taxon)
+    return {
+        "input": origin,
+        "term": result.term,
+        "ambiguous": result.ambiguous,
+        "hits": [dataclasses.asdict(h) for h in result.hits],
+    }
+
+
+def _paths(args: argparse.Namespace) -> dict[str, Any]:
+    dataset, origin = load_input(args.input)
+    predicates = PredicateRegistry.load(args.predicates)
+    context = ContextQuery(
+        mode=ContextMode.PERMISSIVE if args.permissive else ContextMode.STRICT,
+        **{field: getattr(args, opt) for opt, field in CONTEXT_OPTIONS.items()},
+    )
+    index = EntityIndex(dataset)
+    source = _resolve(index, args.source, context.taxon_id)
+    target = _resolve(index, args.target, context.taxon_id)
+    policy = ProjectionPolicy(
+        context=context,
+        direct_only=args.direct_only,
+        include_inferred=args.include_inferred,
+        include_hypotheses=args.include_hypotheses,
+    )
+    projection = project_causal(dataset, predicates, policy)
+    result = find_paths(
+        projection, source, target, max_length=args.max_length, max_paths=args.max_paths
+    )
+    from lcbkg.store.canonical import file_checksum
+
+    used = {a.predicate_id for a in dataset.of("assertion")}  # type: ignore[attr-defined]
+    undefined = sorted(p for p in used if predicates.get(p) is None)
+    payload: dict[str, Any] = {
+        "input": origin,
+        "policy": dataclasses.asdict(policy),
+        "source": source,
+        "target": target,
+        "paths": [
+            {
+                "nodes": p.nodes,
+                "assertion_ids": p.assertion_ids,
+                "composed_sign": p.composed_sign,
+                "disputed": p.disputed,
+                "caveats": p.caveats,
+                "edges": [dataclasses.asdict(e) for e in p.edges],
+            }
+            for p in result.paths
+        ],
+        "truncated": result.truncated,
+        "truncation_reason": result.truncation_reason,
+        "search": {
+            "expansions": result.expansions,
+            "pruned_mixed_context": result.pruned_mixed_context,
+        },
+        "predicate_registry": {
+            "path": str(args.predicates),
+            "sha256": file_checksum(args.predicates).sha256,
+            "definitions": len(predicates),
+        },
+        "undefined_predicates": undefined,
+        "conflicts": [dataclasses.asdict(c) for c in projection.conflicts],
+        "contests": [dataclasses.asdict(c) for c in projection.contests],
+        "counts": {"included": len(projection.edges), "excluded": len(projection.exclusions)},
+        "notes": projection.notes,
+    }
+    if args.show_exclusions:
+        payload["exclusions"] = [dataclasses.asdict(x) for x in projection.exclusions]
+    return payload

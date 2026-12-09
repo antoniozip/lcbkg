@@ -190,6 +190,29 @@ Deterministic description of a canonical store build.
 
 JSON Schema: [`schemas/0.1.0/build_manifest.schema.json`](../../schemas/0.1.0/build_manifest.schema.json)
 
+### `predicate_definition` — PredicateDefinition
+
+Semantics of one predicate.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `schema_version` | `'0.1.0'` | yes |  |
+| `predicate_id` | `CURIE` | yes |  |
+| `label` | `string` | yes |  |
+| `definition` | `string` | yes |  |
+| `family` | `PredicateFamily` | yes |  |
+| `causal_sign` | `-1 \| 1 \| null` | no | Intrinsic sign of a causal predicate (+1 positive, -1 negative); null when the sign is carried only by assertion qualifiers. |
+| `domain_types` | `list[EntityType]` | yes | Allowed subject entity types. |
+| `range_types` | `list[EntityType]` | yes | Allowed object entity types. |
+| `symmetric` | `boolean` | no |  |
+| `transitive` | `boolean` | no |  |
+| `mappings` | `list[PredicateMapping]` | no |  |
+| `examples` | `list[string]` | no |  |
+| `counterexamples` | `list[string]` | no |  |
+| `review_status` | `ReviewStatus` | no |  |
+
+JSON Schema: [`schemas/0.1.0/predicate_definition.schema.json`](../../schemas/0.1.0/predicate_definition.schema.json)
+
 ## Nested types
 
 ### BuildConfig
@@ -268,6 +291,15 @@ A role-qualified participant. A null coefficient or compartment means unknown.
 | `role` | `ParticipantRole` | yes |  |
 | `stoichiometry` | `number \| null` | no |  |
 | `compartment_id` | `CURIE \| null` | no |  |
+
+### PredicateMapping
+
+Mapping of a project predicate to an external relation (e.g. a RO term).
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `relation` | `MappingRelation` | yes |  |
+| `target_id` | `CURIE` | yes |  |
 
 ### PrefixRegistryRef
 
@@ -443,6 +475,12 @@ Values: `class`, `instance`
 Role of a participant in an n-ary event.
 
 Values: `reactant`, `product`, `catalyst`, `activator`, `inhibitor`
+
+### PredicateFamily
+
+Relation families (PLAN.md 2.3). Only ``causal`` may enter causal projections.
+
+Values: `taxonomy_structure`, `localization_expression`, `genetic`, `physical`, `biochemical`, `causal`, `functional`, `observational`, `evidence`
 
 ### ReactionDirection
 

@@ -1,0 +1,370 @@
+{
+  "$defs": {
+    "BalanceStatus": {
+      "description": "Mass/charge balance status; never inferred from incomplete records.",
+      "enum": [
+        "balanced",
+        "unbalanced",
+        "unknown"
+      ],
+      "title": "BalanceStatus",
+      "type": "string"
+    },
+    "Context": {
+      "additionalProperties": false,
+      "description": "Biological and experimental context. ``None`` means unknown, never universal.",
+      "properties": {
+        "biological_state_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Biological State Id"
+        },
+        "cell_type_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cell Type Id"
+        },
+        "compartment_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compartment Id"
+        },
+        "intervention_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intervention Id"
+        },
+        "taxon_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Taxon Id"
+        },
+        "time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Free-text temporal qualifier as stated by the source. Structured time representation is an open question in ADR 0003.",
+          "title": "Time"
+        },
+        "tissue_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tissue Id"
+        }
+      },
+      "title": "Context",
+      "type": "object"
+    },
+    "EpistemicStatus": {
+      "description": "How an assertion entered the graph (PLAN.md 2.4).",
+      "enum": [
+        "observed",
+        "imported_curated",
+        "inferred",
+        "hypothesis"
+      ],
+      "title": "EpistemicStatus",
+      "type": "string"
+    },
+    "EventType": {
+      "description": "N-ary event classes represented as their own nodes (PLAN.md 2.5).",
+      "enum": [
+        "biochemical_reaction",
+        "transport",
+        "binding",
+        "modification"
+      ],
+      "title": "EventType",
+      "type": "string"
+    },
+    "InferenceRecord": {
+      "additionalProperties": false,
+      "description": "How a derived assertion or event was inferred.",
+      "properties": {
+        "premise_ids": {
+          "description": "Identifiers of the premise assertions or events.",
+          "items": {
+            "description": "Compact URI (prefix:local_id).",
+            "examples": [
+              "NCBITaxon:9606",
+              "GO:0005737"
+            ],
+            "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Premise Ids",
+          "type": "array"
+        },
+        "rule_id": {
+          "description": "Identifier of the documented inference rule.",
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "premise_ids"
+      ],
+      "title": "InferenceRecord",
+      "type": "object"
+    },
+    "Participant": {
+      "additionalProperties": false,
+      "description": "A role-qualified participant. A null coefficient or compartment means unknown.",
+      "properties": {
+        "compartment_id": {
+          "anyOf": [
+            {
+              "description": "Compact URI (prefix:local_id).",
+              "examples": [
+                "NCBITaxon:9606",
+                "GO:0005737"
+              ],
+              "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compartment Id"
+        },
+        "entity_id": {
+          "description": "Compact URI (prefix:local_id).",
+          "examples": [
+            "NCBITaxon:9606",
+            "GO:0005737"
+          ],
+          "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/ParticipantRole"
+        },
+        "stoichiometry": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stoichiometry"
+        }
+      },
+      "required": [
+        "entity_id",
+        "role"
+      ],
+      "title": "Participant",
+      "type": "object"
+    },
+    "ParticipantRole": {
+      "description": "Role of a participant in an n-ary event.",
+      "enum": [
+        "reactant",
+        "product",
+        "catalyst",
+        "activator",
+        "inhibitor"
+      ],
+      "title": "ParticipantRole",
+      "type": "string"
+    },
+    "ReactionDirection": {
+      "description": "Direction or reversibility of an event as stated by the source.",
+      "enum": [
+        "left_to_right",
+        "right_to_left",
+        "reversible",
+        "unknown"
+      ],
+      "title": "ReactionDirection",
+      "type": "string"
+    }
+  },
+  "$id": "urn:lcbkg:schema:0.1.0:reaction_event",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An event node linked to participants. Transport uses per-participant compartments.\n\nIncomplete source records are kept and flagged (``balance_status='unknown'``), not\ncompleted by guessing.",
+  "properties": {
+    "balance_status": {
+      "$ref": "#/$defs/BalanceStatus",
+      "default": "unknown"
+    },
+    "context": {
+      "$ref": "#/$defs/Context"
+    },
+    "direction": {
+      "$ref": "#/$defs/ReactionDirection",
+      "default": "unknown"
+    },
+    "epistemic_status": {
+      "$ref": "#/$defs/EpistemicStatus"
+    },
+    "event_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "event_type": {
+      "$ref": "#/$defs/EventType"
+    },
+    "evidence_ids": {
+      "default": [],
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+        "type": "string"
+      },
+      "title": "Evidence Ids",
+      "type": "array"
+    },
+    "inference": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InferenceRecord"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "modification_site": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Modified residue/site as stated by the source.",
+      "title": "Modification Site"
+    },
+    "participants": {
+      "items": {
+        "$ref": "#/$defs/Participant"
+      },
+      "minItems": 1,
+      "title": "Participants",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "participants",
+    "epistemic_status"
+  ],
+  "title": "ReactionEvent",
+  "type": "object"
+}

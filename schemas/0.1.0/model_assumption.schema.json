@@ -1,0 +1,108 @@
+{
+  "$defs": {
+    "AssumptionType": {
+      "description": "Category of a modeling assumption (AGENTS.md 9).",
+      "enum": [
+        "logical_rule",
+        "update_policy",
+        "parameter_value",
+        "initial_condition",
+        "boundary_condition",
+        "rate_law",
+        "simplification",
+        "context_transfer"
+      ],
+      "title": "AssumptionType",
+      "type": "string"
+    },
+    "ReviewStatus": {
+      "description": "Project-level review state of an evidence record or assumption.",
+      "enum": [
+        "unreviewed",
+        "source_curated",
+        "project_reviewed",
+        "rejected"
+      ],
+      "title": "ReviewStatus",
+      "type": "string"
+    }
+  },
+  "$id": "urn:lcbkg:schema:0.1.0:model_assumption",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An explicit assumption used when compiling or simulating a model.",
+  "properties": {
+    "applies_to": {
+      "description": "Identifiers of model elements (variables, rules, parameters).",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Applies To",
+      "type": "array"
+    },
+    "assumption_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+      "title": "Assumption Id",
+      "type": "string"
+    },
+    "assumption_type": {
+      "$ref": "#/$defs/AssumptionType"
+    },
+    "is_illustrative": {
+      "description": "True when the value/rule is assumed for illustration, not measured or fitted.",
+      "title": "Is Illustrative",
+      "type": "boolean"
+    },
+    "rationale": {
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "review_status": {
+      "$ref": "#/$defs/ReviewStatus",
+      "default": "unreviewed"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "statement": {
+      "minLength": 1,
+      "title": "Statement",
+      "type": "string"
+    },
+    "supporting_assertion_ids": {
+      "default": [],
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s]+$",
+        "type": "string"
+      },
+      "title": "Supporting Assertion Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "assumption_id",
+    "assumption_type",
+    "statement",
+    "applies_to",
+    "rationale",
+    "is_illustrative"
+  ],
+  "title": "ModelAssumption",
+  "type": "object"
+}

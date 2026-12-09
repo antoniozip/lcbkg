@@ -39,6 +39,16 @@ To be completed at review.
 
 Round-trip tests canonical -> RDF -> canonical (G1); identical-input hash test (G2).
 
+## Implementation notes (S1-02): local canonical store
+
+- A store directory holds the accepted records as canonical JSONL (one file per record type, sorted by identifier; canonical form as in `lcbkg.contracts.canonical`), `quarantine.jsonl`, an optional canonical N-Triples projection `graph.nt`, `build_manifest.json` and `build_run.json`. A store is itself a valid input dataset; rebuilding from it is a fixed point for the accepted records (tested). Its `quarantine.jsonl` is not re-ingested, so a rebuilt manifest reports zero quarantine.
+- `content_hash` = SHA-256 over the canonical JSON list of `(file name, sha256)` of the accepted-record files only. It excludes quarantine, the derived RDF, run metadata and code revision, so it changes only when accepted canonical content changes. The fixture build's content hash is pinned in `tests/regression/test_fixture_content_hash.py`.
+- `build_manifest.json` (schema `schemas/0.1.0/build_manifest.schema.json`) additionally records input file hashes, config and its hash, source snapshot references, prefix-registry file hashes, package version, git commit/dirty flag and `uv.lock` hash, per-type counts (input = accepted + quarantined, enforced), reason-code counts, warnings, SHACL result and `release_ready` (a contract invariant forbids claiming it without release mode, zero quarantine and SHACL conformance).
+- Safety: writes go to a marked sibling `.partial` directory; the old store is moved to `.old`, the new one renamed into place, and the old one restored if that rename fails. A build refuses: an output that is a file, a symlink, or the input directory; a non-empty output without a manifest; a store containing foreign files; an unmarked `.partial` or a leftover `.old`.
+- `verify_store` requires the exact expected output file set (no missing, unlisted, path-escaping or foreign files), matching hashes and sizes, the content hash, and record/quarantine line counts equal to the manifest counts.
+- Portability: all store files are written with LF endings; `config.input` is recorded as configured (use relative paths); git/lockfile fields are recorded only when running from the lcbkg checkout.
+- No silent loss: unknown files in the input directory are listed as manifest warnings; quarantined `raw` records are stored verbatim (keys sorted only); NaN/Infinity in input JSON is rejected as `json_invalid`; duplicate source manifests (same `resource@snapshot_id`) are quarantined as `duplicate_id`.
+
 ## Open questions
 
 - ~~Data-contract library~~ **Resolved in S0-02:** Pydantic v2 models in `src/lcbkg/contracts/` are the source of truth (frozen, `extra=forbid`). JSON Schema (draft 2020-12) is generated into `schemas/<version>/` with a CI drift check. JSON Schema expresses structure only; cross-field invariants live in the models and, from S1-01, SHACL.

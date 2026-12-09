@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic_core import PydanticCustomError
@@ -10,7 +10,7 @@ from pydantic_core import PydanticCustomError
 from lcbkg.contracts.vocab import EVIDENCE_REQUIRED_STATUSES, EpistemicStatus
 
 #: Schema version of every record type in this package.
-SCHEMA_VERSION = "0.1.0"
+SCHEMA_VERSION: Final = "0.1.0"
 
 SchemaVersion = Literal["0.1.0"]
 

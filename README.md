@@ -22,9 +22,13 @@ uv run lcbkg --version        # CLI version
 uv run lcbkg schema export    # regenerate schemas/, SHACL shapes and the data dictionary
 uv run lcbkg schema export --check  # fail if generated files are stale (run in CI)
 uv run lcbkg validate --input tests/fixtures/synthetic_v0_1 --shacl   # validate a dataset directory
+uv run lcbkg build --config configs/synthetic.toml --output data/releases/synthetic   # canonical store
+uv run lcbkg store verify data/releases/synthetic   # check store files against build_manifest.json
 ```
 
 `lcbkg validate` loads `entities.jsonl`, `evidence.jsonl`, `assertions.jsonl`, `reactions.jsonl`, `mappings.jsonl`, `assumptions.jsonl` and `manifests.jsonl` from a directory, quarantines invalid records with stable reason codes (`--quarantine out.jsonl`), prints counts as JSON and exits 1 if anything was quarantined. `--release` additionally rejects `example:` identifiers and synthetic evidence; `--shacl` also validates the RDF projection.
+
+`lcbkg build` validates the configured input and writes a canonical store: sorted canonical JSONL per record type, `quarantine.jsonl`, canonical N-Triples `graph.nt`, and `build_manifest.json` (input/output hashes, source snapshots, prefix registry, code version, counts, `content_hash`, `release_ready`). Identical inputs, config and code give a byte-identical manifest; `content_hash` also ignores input record order and code revision. Timestamps live only in `build_run.json`. A build is `release_ready` only in release mode with zero quarantine and passing SHACL; `--require-release-ready` turns that into the exit code. Relative config paths resolve against the working directory.
 
 Data contracts live in `src/lcbkg/contracts/` (Pydantic v2, source of truth). JSON Schemas in `schemas/0.1.0/` and the [data dictionary](docs/semantics/data-dictionary.md) are generated from them; never edit generated files by hand.
 

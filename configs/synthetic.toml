@@ -1,0 +1,7 @@
+# Build of the synthetic v0.1 fixture set (not releasable; example: ids, synthetic evidence).
+# Relative paths resolve against the working directory; run from the repository root.
+[build]
+input = "tests/fixtures/synthetic_v0_1"
+release = false
+emit_rdf = true
+shacl = true

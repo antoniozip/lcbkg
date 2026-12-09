@@ -1,0 +1,360 @@
+{
+  "$defs": {
+    "BuildConfig": {
+      "additionalProperties": false,
+      "description": "Resolved build configuration. Paths are recorded exactly as configured.",
+      "properties": {
+        "emit_rdf": {
+          "default": true,
+          "description": "Write canonical N-Triples (graph.nt).",
+          "title": "Emit Rdf",
+          "type": "boolean"
+        },
+        "input": {
+          "description": "Input dataset directory (JSONL per record type).",
+          "minLength": 1,
+          "title": "Input",
+          "type": "string"
+        },
+        "release": {
+          "default": false,
+          "description": "Release mode: reject example: ids and synthetic evidence.",
+          "title": "Release",
+          "type": "boolean"
+        },
+        "shacl": {
+          "default": true,
+          "description": "Validate the RDF projection with SHACL.",
+          "title": "Shacl",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "input"
+      ],
+      "title": "BuildConfig",
+      "type": "object"
+    },
+    "CodeVersion": {
+      "additionalProperties": false,
+      "description": "Code and dependency state of the build.",
+      "properties": {
+        "git_commit": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Git Commit"
+        },
+        "git_dirty": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "True if tracked files had uncommitted changes.",
+          "title": "Git Dirty"
+        },
+        "lockfile_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lockfile Sha256"
+        },
+        "package_version": {
+          "minLength": 1,
+          "title": "Package Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package_version"
+      ],
+      "title": "CodeVersion",
+      "type": "object"
+    },
+    "FileChecksum": {
+      "additionalProperties": false,
+      "description": "A file in a snapshot with its SHA-256 digest.",
+      "properties": {
+        "path": {
+          "description": "Path relative to the snapshot root.",
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "title": "FileChecksum",
+      "type": "object"
+    },
+    "PrefixRegistryRef": {
+      "additionalProperties": false,
+      "description": "Pinned prefix registry used for validation and RDF expansion.",
+      "properties": {
+        "files": {
+          "items": {
+            "$ref": "#/$defs/FileChecksum"
+          },
+          "minItems": 1,
+          "title": "Files",
+          "type": "array"
+        },
+        "version": {
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "files"
+      ],
+      "title": "PrefixRegistryRef",
+      "type": "object"
+    },
+    "ReasonCount": {
+      "additionalProperties": false,
+      "description": "Number of quarantined records carrying a reason code.",
+      "properties": {
+        "code": {
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "count": {
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "code",
+        "count"
+      ],
+      "title": "ReasonCount",
+      "type": "object"
+    },
+    "RecordCount": {
+      "additionalProperties": false,
+      "description": "Numerator/denominator accounting for one record type.",
+      "properties": {
+        "accepted": {
+          "minimum": 0,
+          "title": "Accepted",
+          "type": "integer"
+        },
+        "input": {
+          "minimum": 0,
+          "title": "Input",
+          "type": "integer"
+        },
+        "quarantined": {
+          "minimum": 0,
+          "title": "Quarantined",
+          "type": "integer"
+        },
+        "record_type": {
+          "minLength": 1,
+          "title": "Record Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_type",
+        "input",
+        "accepted",
+        "quarantined"
+      ],
+      "title": "RecordCount",
+      "type": "object"
+    },
+    "SourceSnapshotRef": {
+      "additionalProperties": false,
+      "description": "A source snapshot consumed by the build.",
+      "properties": {
+        "manifest_sha256": {
+          "description": "Hash of the canonical manifest record.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        },
+        "release": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Release"
+        },
+        "resource": {
+          "minLength": 1,
+          "title": "Resource",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "minLength": 1,
+          "title": "Snapshot Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "resource",
+        "snapshot_id",
+        "manifest_sha256"
+      ],
+      "title": "SourceSnapshotRef",
+      "type": "object"
+    }
+  },
+  "$id": "urn:lcbkg:schema:0.1.0:build_manifest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Deterministic description of a canonical store build.",
+  "properties": {
+    "build_kind": {
+      "const": "lcbkg-canonical-store",
+      "default": "lcbkg-canonical-store",
+      "title": "Build Kind",
+      "type": "string"
+    },
+    "code": {
+      "$ref": "#/$defs/CodeVersion"
+    },
+    "config": {
+      "$ref": "#/$defs/BuildConfig"
+    },
+    "config_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Config Sha256",
+      "type": "string"
+    },
+    "content_hash": {
+      "description": "SHA-256 over the canonical JSON list of accepted-record files and their hashes. Independent of input order, run time and code revision.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Content Hash",
+      "type": "string"
+    },
+    "counts": {
+      "items": {
+        "$ref": "#/$defs/RecordCount"
+      },
+      "minItems": 1,
+      "title": "Counts",
+      "type": "array"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/FileChecksum"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "outputs": {
+      "items": {
+        "$ref": "#/$defs/FileChecksum"
+      },
+      "minItems": 1,
+      "title": "Outputs",
+      "type": "array"
+    },
+    "prefix_registry": {
+      "$ref": "#/$defs/PrefixRegistryRef"
+    },
+    "reason_codes": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ReasonCount"
+      },
+      "title": "Reason Codes",
+      "type": "array"
+    },
+    "release_ready": {
+      "description": "True only for release-mode builds with no quarantine and passing SHACL.",
+      "title": "Release Ready",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "shacl_conforms": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Shacl Conforms"
+    },
+    "source_snapshots": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SourceSnapshotRef"
+      },
+      "title": "Source Snapshots",
+      "type": "array"
+    },
+    "warnings": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "content_hash",
+    "config",
+    "config_sha256",
+    "inputs",
+    "outputs",
+    "prefix_registry",
+    "code",
+    "counts",
+    "release_ready"
+  ],
+  "title": "BuildManifest",
+  "type": "object"
+}

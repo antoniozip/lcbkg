@@ -30,6 +30,17 @@ uv run lcbkg query paths --input tests/fixtures/synthetic_v0_1 \
     --source SENSOR --target example:process-output --taxon NCBITaxon:9606 --show-exclusions
 ```
 
+Pinned upstream sources (ADR 0008) are described by `configs/sources/*.toml` (official dated release URL, SHA-256, size, expected `data-version`, license):
+
+```bash
+uv run lcbkg source fetch --config configs/sources/go.toml      # network; downloads only if absent, verifies, read-only
+uv run lcbkg source verify --config configs/sources/go.toml     # offline hash/size/version check
+uv run lcbkg source manifest --config configs/sources/go.toml   # SourceManifest record (JSON)
+uv run pytest -q -m integration                                  # parse the real pinned GO/RO snapshots if present
+```
+
+Raw snapshots live under `data/raw/<resource>/<release>/` (git-ignored). The primary working copy is on the Linux workstation, not on cloud-synced storage.
+
 `lcbkg query paths` builds a strict signed causal projection (causal-family predicates only, no negated findings, resolvable sign, known affected variable, compatible context, curated/observed status) and returns bounded simple paths with assertion and evidence ids, conflicts and per-assertion exclusion reasons. `--permissive`, `--include-inferred`, `--include-hypotheses` and `--direct-only` change the policy; see ADR 0005. `--input` accepts a dataset directory (validated first) or a canonical store (verified first).
 
 `lcbkg validate` loads `entities.jsonl`, `evidence.jsonl`, `assertions.jsonl`, `reactions.jsonl`, `mappings.jsonl`, `assumptions.jsonl` and `manifests.jsonl` from a directory, quarantines invalid records with stable reason codes (`--quarantine out.jsonl`), prints counts as JSON and exits 1 if anything was quarantined. `--release` additionally rejects `example:` identifiers and synthetic evidence; `--shacl` also validates the RDF projection.
@@ -53,7 +64,7 @@ tests/        unit, integration, scientific, regression, fixtures
 docs/         adr, sources, semantics, benchmarks, models
 ```
 
-> Note: this working copy lives in a OneDrive-synced folder. OneDrive sync conflicts corrupted an in-tree virtualenv, so `.venv` is a symlink to `~/.venvs/lcbkg` (outside OneDrive). On a new machine: `uv venv ~/.venvs/lcbkg --python 3.12 && ln -s ~/.venvs/lcbkg .venv && uv sync`. Raw source snapshots should likewise not be placed in `data/` until a storage location is decided (ADR 0004).
+> Note: keep the repository off cloud-synced folders (OneDrive renamed and corrupted files during development). The working copy now lives on local workstation storage, where `.venv` is a normal in-tree environment created by `uv sync`.
 
 ## License
 

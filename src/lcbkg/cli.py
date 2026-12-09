@@ -1,7 +1,8 @@
 """Command-line entry point.
 
 Implemented: ``--version``, ``schema export``, ``validate``, ``build``, ``store verify``
-and ``query lookup|paths``. ``project`` and ``model`` (AGENTS.md section 11) are added by
+``query lookup|paths`` and
+``source fetch|verify|manifest``. ``project`` and ``model`` (AGENTS.md section 11) are added by
 later tasks.
 """
 
@@ -61,8 +62,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     from lcbkg.query.commands import add_query_parser
+    from lcbkg.sources.commands import add_source_parser
 
     add_query_parser(sub)
+    add_source_parser(sub)
 
     store = sub.add_parser("store", help="Canonical store utilities.")
     store_sub = store.add_subparsers(dest="store_command", required=True)
@@ -162,6 +165,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _validate(args)
     if args.command == "build":
         return _build(args)
+    if args.command == "source":
+        from lcbkg.sources.commands import run_source
+
+        return run_source(args)
     if args.command == "query":
         from lcbkg.query.commands import run_query
 

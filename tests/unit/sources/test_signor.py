@@ -1,0 +1,420 @@
+"""SIGNOR adapter tests on synthetic fixtures (S2-02c).
+
+Fixture rows are named SIGNOR-X<n>; see tests/fixtures/signor/README.md.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from lcbkg.contracts import Assertion, Entity, MappingRecord, SourceManifest
+from lcbkg.contracts.base import SCHEMA_VERSION, SourceRecordRef
+from lcbkg.contracts.manifest import FileChecksum, LicenseInfo
+from lcbkg.contracts.predicate import PredicateRegistry
+from lcbkg.contracts.vocab import (
+    Directness,
+    EntityType,
+    MappingMethod,
+    MappingRelation,
+    OntologicalLevel,
+    Redistribution,
+)
+from lcbkg.project.causal import ProjectionPolicy, project_causal
+from lcbkg.query.context import ContextMode, ContextQuery
+from lcbkg.sources.output import write_dataset
+from lcbkg.sources.signor import SignorResult, SignorSnapshot, normalize_signor
+from lcbkg.sources.signor_entities import Identity, read_entity_list
+from lcbkg.sources.signor_map import EffectMapError, load_effect_map
+from lcbkg.sources.snapshot import SourceConfig
+from lcbkg.validate.checks import validate_dataset
+from lcbkg.validate.dataset import load_dataset
+from lcbkg.validate.prefixes import PrefixRegistry
+
+REPO = Path(__file__).resolve().parents[3]
+FIXTURES = REPO / "tests" / "fixtures" / "signor"
+PREDICATES = REPO / "ontologies" / "predicates" / "lcbkg_predicates.jsonl"
+EFFECTS = REPO / "ontologies" / "mappings" / "signor_effects.toml"
+HUMAN, MOUSE = "NCBITaxon:9606", "NCBITaxon:10090"
+
+
+def _snapshot(name: str, resource: str, release: str) -> SignorSnapshot:
+    data = (FIXTURES / name).read_bytes()
+    kind = "dated_snapshot" if release.startswith("snapshot-") else "official"
+    config = SourceConfig(
+        resource=resource,
+        release=release,
+        release_kind=kind,
+        url=(FIXTURES / name).as_uri(),
+        file_name=name,
+        sha256=hashlib.sha256(data).hexdigest(),
+        size_bytes=len(data),
+        license_id="CC-BY-4.0",
+    )
+    manifest = SourceManifest(
+        schema_version=SCHEMA_VERSION,
+        resource=resource,
+        release=release if kind == "official" else None,
+        snapshot_id=f"{resource.lower()}-{release}-{config.sha256[:12]}",
+        retrieval_timestamp=dt.datetime(2099, 1, 2, tzinfo=dt.UTC),
+        urls=(config.url,),
+        files=(FileChecksum(path=name, sha256=config.sha256, size_bytes=len(data)),),
+        license=LicenseInfo(license_id="CC-BY-4.0", redistribution=Redistribution.PERMITTED),
+        adapter_version="signor-tsv/test",
+    )
+    return SignorSnapshot(config, manifest, data.decode("utf-8"))
+
+
+def _protein(curie: str, taxon: str, kind: EntityType = EntityType.PROTEIN) -> Entity:
+    return Entity(
+        schema_version=SCHEMA_VERSION,
+        entity_id=curie,
+        entity_type=kind,
+        ontological_level=OntologicalLevel.CLASS,
+        taxon_id=taxon,
+        label=f"synthetic {curie}",
+        sources=(SourceRecordRef(source_name="synthetic", source_version="0", record_id=curie),),
+    )
+
+
+def _secondary(subject: str, secondary: str) -> MappingRecord:
+    return MappingRecord(
+        schema_version=SCHEMA_VERSION,
+        mapping_id=f"example:sec-{subject.partition(':')[2]}-{secondary.partition(':')[2]}",
+        subject_id=subject,
+        relation=MappingRelation.EXACT,
+        object_id=secondary,
+        method=MappingMethod.SOURCE_SECONDARY_ID,
+        mapping_version="synthetic",
+        source=SourceRecordRef(source_name="synthetic", source_version="0", record_id=subject),
+    )
+
+
+IDENTITY_ENTITIES = [
+    _protein("uniprot:Q9ZZZ1", HUMAN),
+    _protein("uniprot:Q9ZZZ7", HUMAN),
+    _protein("uniprot.isoform:Q9ZZZ1-2", HUMAN, EntityType.PROTEIN_ISOFORM),
+    _protein("uniprot:P9ZZZ6", MOUSE),
+]
+IDENTITY_MAPPINGS = [
+    _secondary("uniprot:Q9ZZZ1", "uniprot:Q9ZZZ2"),
+    _secondary("uniprot:Q9ZZZ1", "uniprot:Q9ZZZ3"),
+    _secondary("uniprot:P9ZZZ6", "uniprot:Q9ZZZ3"),  # demerged across species: ambiguous
+]
+
+
+@pytest.fixture(scope="module")
+def predicates() -> PredicateRegistry:
+    return PredicateRegistry.load(PREDICATES)
+
+
+@pytest.fixture(scope="module")
+def result(predicates: PredicateRegistry) -> SignorResult:
+    return normalize_signor(
+        _snapshot("release_mini.tsv", "SIGNOR", "Oct2099"),
+        _snapshot("complexes_mini.csv", "SIGNOR-complexes", "snapshot-2099-01-02"),
+        _snapshot("phenotypes_mini.csv", "SIGNOR-phenotypes", "snapshot-2099-01-02"),
+        identity=Identity.from_records(IDENTITY_ENTITIES, IDENTITY_MAPPINGS),
+        effects=load_effect_map(EFFECTS, predicates),
+        predicates=predicates,
+        registry=PrefixRegistry.load(),
+    )
+
+
+def _label(predicates: PredicateRegistry, pid: str) -> str:
+    definition = predicates.get(pid)
+    assert definition is not None
+    return definition.label
+
+
+def _by_record(result: SignorResult) -> dict[str, Assertion]:
+    """Release assertions keyed by the SIGNOR ids of their evidence."""
+    evidence = {e.evidence_id: e.source.record_id for e in result.evidence}
+    out = {}
+    for a in result.assertions:
+        for eid in a.evidence_ids:
+            out[evidence[eid]] = a
+    return out
+
+
+def test_row_accounting_and_quarantine_reasons(result: SignorResult) -> None:
+    assert result.coverage["rows"] == {"input": 28, "accepted": 14, "quarantined": 14}
+    reasons = {
+        q.raw["SIGNOR_ID"]: q.reason_codes
+        for q in result.quarantine
+        if q.record_type == "source_row"
+    }
+    assert reasons == {
+        "SIGNOR-X9": ("source_inferred_without_premises",),
+        "SIGNOR-X10": ("unsupported_entity_type",),
+        "SIGNOR-X11": ("protein_chain_not_represented",),
+        "SIGNOR-X12": ("unresolved_identifier",),
+        "SIGNOR-X13": ("dangling_signor_entity",),
+        "SIGNOR-X16": ("effect_not_mapped",),
+        "SIGNOR-X17": ("invalid_taxon",),
+        "SIGNOR-X20": ("ambiguous_secondary_accession",),
+        "SIGNOR-X22": ("source_inferred_without_premises",),  # capitalized NOTES
+        "SIGNOR-X23": ("predicate_range_violation",),  # 'activity' of a phenotype
+        "SIGNOR-X25": ("no_faithful_predicate",),  # form complex, DIRECT = f
+        "SIGNOR-X26": ("unsupported_identifier_database",),  # DrugBank chemical
+        "SIGNOR-X27": ("signor_entity_quarantined",),  # listed complex without taxon
+        "SIGNOR-X28": ("invalid_direct_value",),
+    }
+
+
+@pytest.mark.parametrize(
+    ("record", "label", "sign", "directness", "variable", "taxon"),
+    [
+        ("SIGNOR-X1", "directly positively regulates activity of", 1, "direct", "activity", HUMAN),
+        ("SIGNOR-X3", "regulates activity of", -1, "unknown", "activity", MOUSE),  # DIRECT = f
+        ("SIGNOR-X4", "causally influences", -1, "unknown", None, HUMAN),  # phenotype
+        ("SIGNOR-X5", "directly negatively regulates activity of", -1, "direct", "activity", None),
+        (
+            "SIGNOR-X6",
+            "directly positively regulates quantity of",
+            1,
+            "direct",
+            "concentration",
+            None,
+        ),
+        ("SIGNOR-X7", "molecularly interacts with", None, "direct", None, HUMAN),  # form complex
+        ("SIGNOR-X8", "causally influences", None, "direct", None, HUMAN),  # EFFECT unknown
+        # by repression, DIRECT = t: acts on the transcript, so no protein-level directness
+        ("SIGNOR-X14", "regulates quantity of", -1, "unknown", "abundance", HUMAN),
+        (
+            "SIGNOR-X24",
+            "directly positively regulates quantity of",
+            1,
+            "direct",
+            "abundance",
+            HUMAN,
+        ),  # stabilization acts on the protein itself
+        ("SIGNOR-X15", "regulates quantity of", 1, "unknown", "abundance", HUMAN),
+        ("SIGNOR-X18", "regulates activity of", 1, "unknown", "activity", HUMAN),  # DIRECT empty
+    ],
+)
+def test_effect_mapping(
+    result: SignorResult,
+    predicates: PredicateRegistry,
+    record: str,
+    label: str,
+    sign: int | None,
+    directness: str,
+    variable: str | None,
+    taxon: str | None,
+) -> None:
+    a = _by_record(result)[record]
+    q = a.qualifiers
+    found = (_label(predicates, a.predicate_id), q.sign, q.directness.value)
+    assert found == (label, sign, directness)
+    assert (q.object_variable.value if q.object_variable else None) == variable
+    assert a.context.taxon_id == taxon  # TAX_ID: -1/empty = unknown, never human
+    assert q.directness is not Directness.INDIRECT  # never strengthened
+
+
+def test_identical_claims_share_one_assertion_and_keep_all_evidence(result: SignorResult) -> None:
+    rows = _by_record(result)
+    assert rows["SIGNOR-X1"] is rows["SIGNOR-X2"]
+    assert len(rows["SIGNOR-X1"].evidence_ids) == 2
+    assert rows["SIGNOR-X3"] is not rows["SIGNOR-X1"]  # different sign/context: separate
+
+
+def test_identifiers_resolve_through_identity(result: SignorResult) -> None:
+    rows = _by_record(result)
+    assert rows["SIGNOR-X18"].subject_id == "uniprot.isoform:Q9ZZZ1-2"
+    assert rows["SIGNOR-X19"].subject_id == "uniprot:Q9ZZZ1"  # unique secondary -> primary
+    assert result.coverage["resolved_via_secondary"] == {"Q9ZZZ2": 1}
+    assert rows["SIGNOR-X21"].subject_id == "pubchem.compound:2244"
+    assert rows["SIGNOR-X14"].subject_id == "rnacentral:URS0000000001_9606"
+    assert result.coverage["rows_experimental_taxon_differs_from_entity_taxon"] == 1  # X3
+
+
+def test_evidence_content(result: SignorResult) -> None:
+    by_id = {e.source.record_id: e for e in result.evidence}
+    x1 = by_id["SIGNOR-X1"]
+    assert x1.source.source_version == "Oct2099"
+    assert x1.source.raw_record_pointer == "release_mini.tsv:2"
+    assert x1.publication_ids == ("pubmed:1001",)
+    assert x1.supporting_text == "SYNA phosphorylates SYNB."
+    annotations = {(a.name, a.value) for a in x1.source_annotations}
+    assert {
+        ("EFFECT", "up-regulates activity"),
+        ("DIRECT", "t"),
+        ("MECHANISM", "phosphorylation"),
+        ("CELL_DATA", "BTO:0000007"),
+        ("CELL_DATA", "BTO:0000567"),
+    } <= annotations
+    assert x1.context.cell_type_id is None  # BTO stays on evidence (user decision)
+    assert set(by_id["SIGNOR-X15"].publication_ids) == {"ncbibook:NBK1234", "pubmed:1015"}
+    assert by_id["SIGNOR-X14"].publication_ids == ()  # "Other": never invented
+    assert x1.source_scores == ()  # SIGNOR scores are not confidence
+
+
+def test_annotator_never_reaches_any_output(result: SignorResult, tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    write_dataset(
+        out,
+        {
+            "entity": list(result.entities),
+            "assertion": list(result.assertions),
+            "evidence": list(result.evidence),
+        },
+        result.quarantine,
+        result.coverage,
+    )
+    for path in out.iterdir():
+        text = path.read_text("utf-8")
+        assert "curator_marker_xyz" not in text and "ANNOTATOR" not in text, path.name
+
+
+def test_entities_and_complexes(result: SignorResult, predicates: PredicateRegistry) -> None:
+    entities = {e.entity_id: e for e in result.entities}
+    assert entities["signor:SIGNOR-C1"].taxon_id == HUMAN  # from its members
+    assert "signor:SIGNOR-C3" not in entities  # unresolved member: species not established
+    assert "signor:SIGNOR-C2" not in entities  # human + mouse members: no taxon invented
+    assert entities["signor:SIGNOR-PH1"].entity_type is EntityType.PHENOTYPE
+    assert entities["signor:SIGNOR-PH1"].taxon_id is None
+    assert entities["CHEBI:15377"].label == "water"
+    assert entities["CHEBI:15422"].label is None  # only a complex member, unnamed
+    assert entities["rnacentral:URS0000000001_9606"].taxon_id == HUMAN
+    assert not any(e.entity_type is EntityType.PROTEIN for e in result.entities)
+    other = {
+        (q.record_id, q.reason_codes[0]) for q in result.quarantine if q.record_type != "source_row"
+    }
+    assert other == {
+        ("signor:SIGNOR-C2", "complex_taxon_undetermined"),
+        ("signor:SIGNOR-C4", "complex_taxon_undetermined"),
+        ("signor:SIGNOR-C3", "complex_taxon_undetermined"),  # member Q0ZZZ9 unresolved
+        ("signor:SIGNOR-C5", "conflicting_list_rows"),
+    }
+    members = {
+        (a.subject_id, a.object_id)
+        for a in result.assertions
+        if _label(predicates, a.predicate_id) == "has component"
+    }
+    assert members == {
+        ("signor:SIGNOR-C1", "uniprot:Q9ZZZ1"),
+        ("signor:SIGNOR-C1", "uniprot:Q9ZZZ7"),
+        ("signor:SIGNOR-C1", "CHEBI:15422"),
+    }
+    assert result.coverage["assertions"] == 16 and result.coverage["evidence"] == 15
+    rejected = {q.record_id: q.messages[0] for q in result.quarantine if q.record_type == "entity"}
+    assert "Q0ZZZ9" in rejected["signor:SIGNOR-C3"]
+
+
+def _validated(result: SignorResult, tmp_path: Path):  # type: ignore[no-untyped-def]
+    out = tmp_path / "combined"
+    write_dataset(
+        out,
+        {
+            "entity": [*IDENTITY_ENTITIES, *result.entities],
+            "mapping": list(IDENTITY_MAPPINGS),
+            "assertion": list(result.assertions),
+            "evidence": list(result.evidence),
+        },
+        [],
+        {},
+    )
+    dataset, quarantine = load_dataset(out)
+    return validate_dataset(dataset, PrefixRegistry.load(), prior_quarantine=quarantine)
+
+
+def test_combined_with_identity_passes_validation(result: SignorResult, tmp_path: Path) -> None:
+    report = _validated(result, tmp_path)
+    codes = {c for q in report.quarantined for c in q.reason_codes}
+    assert codes == {"secondary_id_shared"}  # only the synthetic ambiguous identity mappings
+    assert len(report.accepted.of("assertion")) == 16
+
+
+def test_strict_human_projection_negative_controls(
+    result: SignorResult, predicates: PredicateRegistry, tmp_path: Path
+) -> None:
+    report = _validated(result, tmp_path)
+    rows = _by_record(result)
+    strict = project_causal(
+        report.accepted, predicates, ProjectionPolicy(context=ContextQuery(taxon_id=HUMAN))
+    )
+    included = {e.assertion_id for e in strict.edges}
+    reasons = {x.assertion_id: set(x.reasons) for x in strict.exclusions}
+    assert rows["SIGNOR-X1"].assertion_id in included
+    assert rows["SIGNOR-X3"].assertion_id not in included  # mouse experiment
+    assert rows["SIGNOR-X4"].assertion_id not in included  # variable unstated
+    assert any("affected_variable_unknown" in r for r in reasons[rows["SIGNOR-X4"].assertion_id])
+    assert "non_causal_predicate" in reasons[rows["SIGNOR-X7"].assertion_id]  # form complex
+    assert rows["SIGNOR-X8"].assertion_id not in included  # unsigned
+    direct = project_causal(
+        report.accepted,
+        predicates,
+        ProjectionPolicy(context=ContextQuery(taxon_id=HUMAN), direct_only=True),
+    )
+    direct_ids = {e.assertion_id for e in direct.edges}
+    assert rows["SIGNOR-X1"].assertion_id in direct_ids
+    assert rows["SIGNOR-X14"].assertion_id not in direct_ids  # repression: not shown direct
+    assert rows["SIGNOR-X15"].assertion_id not in direct_ids  # DIRECT = f
+    permissive = project_causal(
+        report.accepted,
+        predicates,
+        ProjectionPolicy(context=ContextQuery(taxon_id=HUMAN, mode=ContextMode.PERMISSIVE)),
+    )
+    perm = {e.assertion_id for e in permissive.edges}
+    assert rows["SIGNOR-X5"].assertion_id in perm  # unknown taxon (-1): permissive only
+    assert rows["SIGNOR-X5"].assertion_id not in included
+    assert rows["SIGNOR-X3"].assertion_id not in perm  # mouse is incompatible, not unknown
+
+
+def test_effect_map_resolves_and_rejects_inconsistent_specs(
+    predicates: PredicateRegistry, tmp_path: Path
+) -> None:
+    effects = load_effect_map(EFFECTS, predicates)
+    assert len(effects.entries) == 12
+    bad = tmp_path / "bad.toml"
+    bad.write_text(
+        EFFECTS.read_text("utf-8").replace(
+            'direct_relation = "directly positively regulates activity of"',
+            'direct_relation = "directly negatively regulates activity of"',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(EffectMapError, match="has sign -1"):
+        load_effect_map(bad, predicates)
+    missing = tmp_path / "missing.toml"
+    missing.write_text(
+        EFFECTS.read_text("utf-8").replace('"regulates quantity of"', '"no such relation"'),
+        encoding="utf-8",
+    )
+    with pytest.raises(EffectMapError, match="no such relation"):
+        load_effect_map(missing, predicates)
+
+
+def test_entity_list_parsing() -> None:
+    entries, conflicts = read_entity_list((FIXTURES / "complexes_mini.csv").read_text("utf-8"))
+    assert sorted(entries) == ["SIGNOR-C1", "SIGNOR-C2", "SIGNOR-C3", "SIGNOR-C4"]
+    assert conflicts == ["SIGNOR-C5"]
+    with pytest.raises(ValueError, match="header"):
+        read_entity_list("a;b\n")
+
+
+def test_coverage_is_json_serializable(result: SignorResult) -> None:
+    json.dumps(result.coverage)
+    assert result.coverage["accepted_by_direct"] == {"<empty>": 1, "f": 4, "t": 9}
+
+
+def test_quoted_text_follows_the_release_dialect(result: SignorResult) -> None:
+    by_id = {e.source.record_id: e for e in result.evidence}
+    # outer quotes removed, doubled inner quotes undoubled: the dialect of the release
+    assert by_id["SIGNOR-X24"].supporting_text == '"Quoted" claim with an inner "quote".'
+    annotations = {(a.name, a.value) for a in by_id["SIGNOR-X19"].source_annotations}
+    assert ("IDA", "Q9ZZZ2") in annotations  # identifier as stated, before resolution
+
+
+def test_release_header_must_match(predicates: PredicateRegistry) -> None:
+    from lcbkg.sources.signor import _rows
+
+    text = (FIXTURES / "release_mini.tsv").read_text("utf-8").replace("ANNOTATOR", "CURATOR", 1)
+    with pytest.raises(ValueError, match="header"):
+        _rows(text)

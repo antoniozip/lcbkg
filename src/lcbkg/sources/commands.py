@@ -23,6 +23,10 @@ ADAPTER_VERSION = "snapshot/0.1.0"
 DEFAULT_RAW_ROOT = Path("data/raw")
 RELATION_TERMS_FILE = "relation_terms.jsonl"
 DEFAULT_SPEC = Path("ontologies/predicates/lcbkg_predicates.spec.toml")
+DEFAULT_EFFECT_MAP = Path("ontologies/mappings/signor_effects.toml")
+DEFAULT_PREDICATES = Path("ontologies/predicates/lcbkg_predicates.jsonl")
+#: SIGNOR entity-list configs, looked up next to the release config.
+SIGNOR_LISTS = ("signor_complexes.toml", "signor_phenotypes.toml")
 
 
 def add_source_parser(sub: Any) -> None:
@@ -40,6 +44,15 @@ def add_source_parser(sub: Any) -> None:
         command.add_argument("--raw-root", type=Path, default=DEFAULT_RAW_ROOT)
         if name == "normalize":
             command.add_argument("--output", type=Path, required=True, help="New directory.")
+            command.add_argument(
+                "--identity",
+                type=Path,
+                action="append",
+                default=[],
+                help="SIGNOR only: normalized UniProt dataset directory (repeatable).",
+            )
+            command.add_argument("--effect-map", type=Path, default=DEFAULT_EFFECT_MAP)
+            command.add_argument("--predicates", type=Path, default=DEFAULT_PREDICATES)
         if name == "fetch":
             command.add_argument(
                 "--allow-file-url", action="store_true", help="Testing only: accept file:// URLs."
@@ -99,6 +112,53 @@ def _normalize_uniprot(config: SourceConfig, raw_root: Path, output: Path) -> in
     return 1 if result.quarantine else 0
 
 
+def _normalize_signor(config: SourceConfig, args: argparse.Namespace) -> int:
+    from lcbkg.contracts.predicate import PredicateRegistry
+    from lcbkg.sources.signor import ADAPTER_VERSION as SIGNOR_ADAPTER
+    from lcbkg.sources.signor import SignorSnapshot, normalize_signor
+    from lcbkg.sources.signor_entities import Identity
+    from lcbkg.sources.signor_map import load_effect_map
+    from lcbkg.validate.prefixes import PrefixRegistry
+
+    if not args.identity:
+        raise SnapshotError("SIGNOR needs --identity (normalized UniProt datasets)")
+    snapshots = []
+    for cfg in [config, *(load_source_config(args.config.parent / n) for n in SIGNOR_LISTS)]:
+        text = read_verified_text(cfg, args.raw_root)
+        snapshots.append(
+            SignorSnapshot(cfg, build_manifest(cfg, args.raw_root, SIGNOR_ADAPTER), text)
+        )
+    predicates = PredicateRegistry.load(args.predicates)
+    release, complexes, phenotypes = snapshots
+    result = normalize_signor(
+        release,
+        complexes,
+        phenotypes,
+        identity=Identity.load(args.identity),
+        effects=load_effect_map(args.effect_map, predicates),
+        predicates=predicates,
+        registry=PrefixRegistry.load(),
+    )
+    write_dataset(
+        args.output,
+        {
+            "entity": list(result.entities),
+            "assertion": list(result.assertions),
+            "evidence": list(result.evidence),
+            "source_manifest": [s.manifest for s in snapshots],
+        },
+        result.quarantine,
+        result.coverage,
+    )
+    rows = result.coverage["rows"]
+    sys.stdout.write(
+        f"rows: {rows['input']}  accepted: {rows['accepted']}  quarantined: {rows['quarantined']}  "
+        f"assertions: {len(result.assertions)}  evidence: {len(result.evidence)}  "
+        f"entities: {len(result.entities)} -> {args.output}\n"
+    )
+    return 1 if result.quarantine else 0
+
+
 def _normalize(config: SourceConfig, raw_root: Path, output: Path) -> int:
     from lcbkg.sources.go import ADAPTER_VERSION as GO_ADAPTER
     from lcbkg.sources.go import normalize_go
@@ -146,6 +206,8 @@ def run_source(args: argparse.Namespace) -> int:
         elif args.source_command == "manifest":
             manifest = build_manifest(config, args.raw_root, ADAPTER_VERSION)
             sys.stdout.write(canonical_json(canonical_dict(manifest)) + "\n")
+        elif config.resource == "SIGNOR":
+            return _normalize_signor(config, args)
         else:
             return _normalize(config, args.raw_root, args.output)
     except (SnapshotError, OutputError, OSError, ValueError) as exc:

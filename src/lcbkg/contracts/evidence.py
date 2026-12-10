@@ -81,6 +81,17 @@ class SourceScore(CanonicalModel):
     scale_description: NonEmptyStr
 
 
+class SourceAnnotation(CanonicalModel):
+    """A source field kept verbatim on evidence (e.g. SIGNOR ``MECHANISM``).
+
+    Annotations record what the source states; they carry no project semantics and are
+    never used for inference. ``name`` is the source's own field name.
+    """
+
+    name: NonEmptyStr = Field(description="Source field name, e.g. 'MECHANISM'.")
+    value: NonEmptyStr = Field(description="Source value as stated (identifiers normalized).")
+
+
 class Evidence(CanonicalModel):
     """A traceable piece of support for one or more assertions.
 
@@ -102,6 +113,16 @@ class Evidence(CanonicalModel):
     license_id: str | None = None
     measurements: tuple[QuantitativeMeasurement, ...] = ()
     source_scores: tuple[SourceScore, ...] = ()
+    supporting_text: str | None = Field(
+        default=None,
+        description="Evidence text quoted by the source (e.g. a curator-selected sentence); "
+        "verbatim, never generated.",
+    )
+    source_annotations: tuple[SourceAnnotation, ...] = Field(
+        default=(),
+        description="Source fields kept verbatim (mechanism, residue, experimental system, "
+        "original effect labels); not interpreted.",
+    )
 
     @model_validator(mode="after")
     def _machine_generated_not_source_curated(self) -> Evidence:

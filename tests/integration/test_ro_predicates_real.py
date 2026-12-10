@@ -67,8 +67,9 @@ def test_registry_semantics() -> None:
     registry = PredicateRegistry.load(PREDICATES / "lcbkg_predicates.jsonl")
     definitions = list(registry)
     families = Counter(d.family for d in definitions)
-    assert families[PredicateFamily.CAUSAL] == 16
-    assert len(definitions) == 33
+    # S2-02c added "regulates activity of", "regulates quantity of", "causally influences".
+    assert families[PredicateFamily.CAUSAL] == 19
+    assert len(definitions) == 36
     assert all(d.definition_source and d.definition_source.source_name == "RO" for d in definitions)
     # Non-causal relations never carry a sign or implied qualifiers.
     for d in definitions:

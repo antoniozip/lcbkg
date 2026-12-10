@@ -1,0 +1,108 @@
+# SIGNOR EFFECT x DIRECT -> LCB-KG predicate and qualifiers (S2-02c, ADR 0009).
+#
+# Curated and UNREVIEWED. Relations are named by their exact label in the project predicate
+# registry (ontologies/predicates/lcbkg_predicates.jsonl, resolved from the pinned RO);
+# never write identifiers here. Loaded and checked by lcbkg.sources.signor_map:
+#   * every label resolves to exactly one registry predicate;
+#   * a predicate's intrinsic sign equals the entry's sign;
+#   * the entry's object variable is admitted by the predicate.
+#
+# DIRECT: "t" -> `direct_relation` with directness `directness_if_t` (default "direct");
+# "f" or empty -> directness "unknown" (never "indirect": not shown direct is not shown
+# indirect; user decision 2026-12-10) and `other_relation`, a directness-open relation with
+# the sign in the assertion qualifier. An entry without `other_relation` has no faithful
+# predicate for "f"/empty: such rows are quarantined (no_faithful_predicate).
+# Any other DIRECT value is quarantined (invalid_direct_value).
+#
+# object_variable: "activity"; "quantity" = abundance for macromolecules, concentration for
+# chemical entities; omitted = the source does not state the affected variable (kept
+# unknown: strict projections exclude the edge, nothing is filled in).
+
+[spec]
+version = "0.1.0"
+source = "SIGNOR relation release, columns EFFECT and DIRECT (Oct2026)"
+
+[[effect]]
+effect = "up-regulates activity"
+sign = 1
+object_variable = "activity"
+direct_relation = "directly positively regulates activity of"
+other_relation = "regulates activity of"
+
+[[effect]]
+effect = "down-regulates activity"
+sign = -1
+object_variable = "activity"
+direct_relation = "directly negatively regulates activity of"
+other_relation = "regulates activity of"
+
+[[effect]]
+effect = "up-regulates quantity"
+sign = 1
+object_variable = "quantity"
+direct_relation = "directly positively regulates quantity of"
+other_relation = "regulates quantity of"
+
+[[effect]]
+effect = "up-regulates quantity by expression"
+sign = 1
+object_variable = "quantity"
+direct_relation = "regulates quantity of"
+directness_if_t = "unknown"
+other_relation = "regulates quantity of"
+note = "Expression is regulated at the gene or transcript (e.g. a transcription factor binding a promoter), not by contact with the protein whose quantity changes; RO's direct quantity relations imply contact with the object. DIRECT = t is kept as an evidence annotation, not as protein-level directness."
+
+[[effect]]
+effect = "up-regulates quantity by stabilization"
+sign = 1
+object_variable = "quantity"
+direct_relation = "directly positively regulates quantity of"
+other_relation = "regulates quantity of"
+
+[[effect]]
+effect = "down-regulates quantity"
+sign = -1
+object_variable = "quantity"
+direct_relation = "directly negatively regulates quantity of"
+other_relation = "regulates quantity of"
+
+[[effect]]
+effect = "down-regulates quantity by repression"
+sign = -1
+object_variable = "quantity"
+direct_relation = "regulates quantity of"
+directness_if_t = "unknown"
+other_relation = "regulates quantity of"
+note = "As 'by expression': repression acts on the gene or transcript (e.g. miRNA binding the mRNA), not on the protein."
+
+[[effect]]
+effect = "down-regulates quantity by destabilization"
+sign = -1
+object_variable = "quantity"
+direct_relation = "directly negatively regulates quantity of"
+other_relation = "regulates quantity of"
+
+[[effect]]
+effect = "up-regulates"
+sign = 1
+direct_relation = "causally influences"
+other_relation = "causally influences"
+note = "Affected variable not stated: never filled in (no phenotype -> process_rate)."
+
+[[effect]]
+effect = "down-regulates"
+sign = -1
+direct_relation = "causally influences"
+other_relation = "causally influences"
+note = "Affected variable not stated: never filled in."
+
+[[effect]]
+effect = "unknown"
+direct_relation = "causally influences"
+other_relation = "causally influences"
+note = "Effect of unknown sign: unsigned, never enters signed projections."
+
+[[effect]]
+effect = "form complex"
+direct_relation = "molecularly interacts with"
+note = "Non-causal. 'molecularly interacts with' (binding) rather than 'part of': binding a complex does not make the binder one of its subunits. No other_relation: 'f' would not show direct contact and RO has no weaker co-complex relation, so such rows are quarantined (none in Oct2026)."

@@ -46,7 +46,11 @@ uv run lcbkg build --config configs/go.toml --output data/releases/go-2026-08-05
 uv run lcbkg source normalize --config configs/sources/ro.toml --output data/normalized/ro/2026-09-04   # RO relation catalog
 uv run lcbkg predicates resolve            # resolve the curated spec by label against the pinned RO
 uv run lcbkg predicates resolve --check    # fail if ontologies/predicates/*.jsonl are stale
+uv run lcbkg source fetch --config configs/sources/signor.toml   # SIGNOR Oct2026 relation release
+for l in complexes families phenotypes stimuli; do uv run lcbkg source fetch --config configs/sources/signor_$l.toml; done   # unversioned lists, dated snapshots (POST form)
 ```
+
+SIGNOR (CC BY 4.0) is pinned but not yet normalized; see `docs/sources/signor.md` and ADR 0009.
 
 The project predicate registry (`ontologies/predicates/lcbkg_predicates.jsonl`, 33 RO/BFO relations) is generated from the curated spec `ontologies/predicates/lcbkg_predicates.spec.toml`, which names relations by their exact RO label and adds project semantics (family, sign, implied directness/affected variable, entity-type domain/range). Identifiers and definitions come from the pinned `ro.obo`; never edit the generated registry by hand. Its curated semantics are unreviewed. Use it with `lcbkg query paths --predicates ontologies/predicates/lcbkg_predicates.jsonl`.
 

@@ -1,0 +1,21 @@
+# SIGNOR complex membership list. Served only through a form on https://signor.uniroma2.it/downloads.php
+# and not versioned by SIGNOR: "release" is a dated snapshot label (pin date; the manifest release stays null), and
+# the SHA-256 pin identifies the content. Re-fetching later may yield different bytes,
+# which fetch rejects by design.
+[source]
+resource = "SIGNOR-complexes"
+release = "snapshot-2026-12-10"
+release_kind = "dated_snapshot"
+url = "https://signor.uniroma2.it/download_complexes.php"
+post_form = { submit = "Download complex data" }
+file_name = "SIGNOR_complexes.csv"
+sha256 = "d2c52b93cfed3cfdf394d1a2a269b30f02f9d2ecb8b52ad6da374259aa1fe47b"
+size_bytes = 50363
+license_id = "CC-BY-4.0"
+terms_url = "https://creativecommons.org/licenses/by/4.0/"
+redistribution = "permitted_with_conditions"
+citation = "Lo Surdo P, et al. SIGNOR 4.0: the 2025 update with focus on phosphorylation data. Nucleic Acids Res. 2026;54(D1):D682-D690. doi:10.1093/nar/gkaf1237. PMID:41243950"
+limitations = [
+  "Current SIGNOR content at download time; may define entities not used by, or lack entities used by, the pinned Oct2026 relation release.",
+  "Semicolon-separated CSV. Members are UniProt accessions, other SIGNOR entity ids (nested complexes) or ChEBI ids.",
+]

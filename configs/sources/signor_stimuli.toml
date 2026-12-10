@@ -1,0 +1,21 @@
+# SIGNOR stimulus list. Served only through a form on https://signor.uniroma2.it/downloads.php
+# and not versioned by SIGNOR: "release" is a dated snapshot label (pin date; the manifest release stays null), and
+# the SHA-256 pin identifies the content. Re-fetching later may yield different bytes,
+# which fetch rejects by design.
+[source]
+resource = "SIGNOR-stimuli"
+release = "snapshot-2026-12-10"
+release_kind = "dated_snapshot"
+url = "https://signor.uniroma2.it/download_complexes.php"
+post_form = { submit = "Download stimulus data" }
+file_name = "SIGNOR-ST.csv"
+sha256 = "0dee6f3431eaba3a082700810ae548eb9e0e1b1cbb1a2bed8baf53324bd5a5c3"
+size_bytes = 42361
+license_id = "CC-BY-4.0"
+terms_url = "https://creativecommons.org/licenses/by/4.0/"
+redistribution = "permitted_with_conditions"
+citation = "Lo Surdo P, et al. SIGNOR 4.0: the 2025 update with focus on phosphorylation data. Nucleic Acids Res. 2026;54(D1):D682-D690. doi:10.1093/nar/gkaf1237. PMID:41243950"
+limitations = [
+  "Current SIGNOR content at download time; may define entities not used by, or lack entities used by, the pinned Oct2026 relation release.",
+  "Semicolon-separated CSV. Each stimulus row is repeated many times verbatim.",
+]

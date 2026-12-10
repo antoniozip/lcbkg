@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -104,6 +105,165 @@ def test_repository_source_configs_load(name: str) -> None:
     config = load_source_config(REPO / "configs" / "sources" / name)
     assert config.data_version == f"releases/{config.release}" or config.resource == "GO"
     assert config.license_id in {"CC-BY-4.0", "CC0-1.0"}
+
+
+SIGNOR_CONFIGS = [
+    "signor.toml",
+    "signor_complexes.toml",
+    "signor_families.toml",
+    "signor_phenotypes.toml",
+    "signor_stimuli.toml",
+]
+
+
+@pytest.mark.parametrize("name", SIGNOR_CONFIGS)
+def test_signor_configs_load(name: str) -> None:
+    config = load_source_config(REPO / "configs" / "sources" / name)
+    assert config.license_id == "CC-BY-4.0"
+    assert config.data_version is None  # TSV/CSV: no in-file version header
+    assert config.url.startswith("https://signor.uniroma2.it/")
+    if name == "signor.toml":
+        assert (config.release, config.release_kind, config.post_form) == (
+            "Oct2026",
+            "official",
+            None,
+        )
+    else:  # unversioned form downloads: dated snapshot label, never a release number
+        assert config.release_kind == "dated_snapshot"
+        assert config.post_form is not None and set(config.post_form) == {"submit"}
+
+
+class _FakeResponse:
+    def __init__(self, data: bytes, url: str) -> None:
+        self._data, self._url = data, url
+
+    def __enter__(self) -> _FakeResponse:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def geturl(self) -> str:
+        return self._url
+
+    def read(self, size: int = -1) -> bytes:
+        chunk, self._data = self._data, b""
+        return chunk
+
+
+PAYLOAD = b'"SIGNOR ID";"NAME"\nX;y\n'
+
+
+def _post_config(**overrides: object) -> SourceConfig:
+    fields: dict[str, object] = {
+        "resource": "EX-list",
+        "release": "snapshot-2099-01-01",
+        "release_kind": "dated_snapshot",
+        "url": "https://example.org/download.php",
+        "post_form": {"submit": "Download list data"},
+        "file_name": "list.csv",
+        "sha256": hashlib.sha256(PAYLOAD).hexdigest(),
+        "size_bytes": len(PAYLOAD),
+    }
+    return SourceConfig.model_validate({**fields, **overrides})
+
+
+class _FakeOpener:
+    def __init__(self, final_url: str | None = None) -> None:
+        self.seen: list[urllib.request.Request] = []
+        self.final_url = final_url
+
+    def open(self, request: urllib.request.Request, timeout: int) -> _FakeResponse:
+        self.seen.append(request)
+        return _FakeResponse(PAYLOAD, self.final_url or request.full_url)
+
+
+def test_post_form_fetch_and_manifest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    opener = _FakeOpener()
+    monkeypatch.setattr("lcbkg.sources.snapshot._POST_OPENER", opener)
+    config = _post_config()
+    raw = tmp_path / "raw"
+    path = fetch(config, raw)
+    assert path.read_bytes() == PAYLOAD
+    (request,) = opener.seen
+    assert request.get_method() == "POST"
+    assert request.data == b"submit=Download+list+data"
+    assert request.get_header("Content-type") == "application/x-www-form-urlencoded"
+    assert not (path.parent / "RESOLVED_URL").exists()
+    manifest = build_manifest(config, raw, "snapshot/test")
+    assert manifest.limitations == (
+        "Retrieved by HTTP POST to https://example.org/download.php with URL-encoded "
+        "form fields submit=Download+list+data.",
+    )
+    assert manifest.release is None  # a dated snapshot is not an official release
+    assert manifest.snapshot_id.startswith("ex-list-snapshot-2099-01-01-")
+
+
+def test_post_answered_from_another_url_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opener = _FakeOpener(final_url="https://example.org/elsewhere.csv")
+    monkeypatch.setattr("lcbkg.sources.snapshot._POST_OPENER", opener)
+    raw = tmp_path / "raw"
+    with pytest.raises(SnapshotError, match="re-pin explicitly"):
+        fetch(_post_config(), raw)
+    directory = raw / "ex-list" / "snapshot-2099-01-01"
+    assert not (directory / "list.csv").exists()
+    assert not (directory / "RETRIEVED_AT").exists()
+
+
+def test_post_redirect_handler_refuses() -> None:
+    from lcbkg.sources.snapshot import _POST_OPENER, _RefuseRedirect
+
+    installed = getattr(_POST_OPENER, "handlers", [])  # not in typeshed
+    handlers = [h for h in installed if isinstance(h, _RefuseRedirect)]
+    assert len(handlers) == 1
+    request = urllib.request.Request("https://example.org/download.php", data=b"x=1")
+    with pytest.raises(SnapshotError, match=r"redirected \(303\)"):
+        handlers[0].redirect_request(request, None, 303, "See Other", {}, "https://x.org/y")
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"release_kind": "official"}, "require release_kind"),
+        ({"release": "2099-01-01"}, "snapshot-YYYY-MM-DD"),
+        ({"release": "snapshot-latest"}, "snapshot-YYYY-MM-DD"),
+    ],
+)
+def test_release_kind_validation(overrides: dict[str, object], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        _post_config(**overrides)
+
+
+def test_get_fetch_sends_plain_request(
+    upstream: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = _config(upstream, url="https://example.org/ex.obo")
+    methods: list[str] = []
+
+    def fake_urlopen(request: object, timeout: int) -> _FakeResponse:
+        methods.append(request.get_method())  # type: ignore[attr-defined]
+        return _FakeResponse(upstream.read_bytes(), "https://example.org/ex.obo")
+
+    monkeypatch.setattr("lcbkg.sources.snapshot.urllib.request.urlopen", fake_urlopen)
+    fetch(config, tmp_path / "raw")
+    assert methods == ["GET"]
+    assert config.access_note() is None
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"post_form": {"submit": "x"}}, "requires an http"),  # file:// url
+        ({"url": "https://example.org/x", "post_form": {}}, "non-empty"),
+        ({"url": "https://example.org/x", "post_form": {"submit": ""}}, "non-empty"),
+        ({"url": "https://example.org/x", "post_form": {"": "x"}}, "non-empty"),
+    ],
+)
+def test_post_form_validation(upstream: Path, overrides: dict[str, object], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        _config(upstream, **overrides)
 
 
 def test_cli_source_commands(

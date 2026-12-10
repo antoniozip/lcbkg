@@ -278,7 +278,8 @@ Resolved build configuration. Paths are recorded exactly as configured.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `input` | `string` | yes | Input dataset directory (JSONL per record type). |
+| `input` | `string \| null` | no | Input dataset directory (JSONL per record type). |
+| `inputs` | `list[string]` | no | Several input dataset directories validated together as one dataset (e.g. identity + relation sources); exclusive with 'input'. |
 | `release` | `boolean` | no | Release mode: reject example: ids and synthetic evidence. |
 | `emit_rdf` | `boolean` | no | Write canonical N-Triples (graph.nt). |
 | `shacl` | `boolean` | no | Validate the RDF projection with SHACL. |

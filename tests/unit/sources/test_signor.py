@@ -418,3 +418,96 @@ def test_release_header_must_match(predicates: PredicateRegistry) -> None:
     text = (FIXTURES / "release_mini.tsv").read_text("utf-8").replace("ANNOTATOR", "CURATOR", 1)
     with pytest.raises(ValueError, match="header"):
         _rows(text)
+
+
+# --- evidence trace through `lcbkg query paths` (S2-02d) ---------------------------------
+
+
+def _query(directory: Path, capsys: pytest.CaptureFixture[str], *args: str) -> dict:  # type: ignore[type-arg]
+    from lcbkg import cli
+
+    base = ["query", "paths", "--input", str(directory), "--predicates", str(PREDICATES)]
+    assert cli.main([*base, *args]) == 0
+    return json.loads(capsys.readouterr().out)  # type: ignore[no-any-return]
+
+
+@pytest.fixture
+def combined_dir(result: SignorResult, tmp_path: Path) -> Path:
+    out = tmp_path / "combined"
+    write_dataset(
+        out,
+        {
+            "entity": [*IDENTITY_ENTITIES, *result.entities],
+            "mapping": [m for m in IDENTITY_MAPPINGS if m.object_id != "uniprot:Q9ZZZ3"],
+            "assertion": list(result.assertions),
+            "evidence": list(result.evidence),
+        },
+        [],
+        {},
+    )
+    return out
+
+
+def test_query_paths_evidence_trace(combined_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    payload = _query(
+        combined_dir, capsys,
+        "--source", "uniprot:Q9ZZZ1", "--target", "uniprot:Q9ZZZ7", "--taxon", HUMAN,
+        "--max-length", "1", "--evidence",
+    )  # fmt: skip
+    edges = [e for p in payload["paths"] for e in p["edges"]]
+    direct = next(
+        e
+        for e in edges
+        if "SIGNOR-X1" in {ev["source"]["record_id"] for ev in e["trace"]["evidence"]}
+    )
+    trace = direct["trace"]
+    records = {ev["source"]["record_id"] for ev in trace["evidence"]}
+    assert {"SIGNOR-X1", "SIGNOR-X2"} <= records  # both rows behind the merged assertion
+    x1 = next(ev for ev in trace["evidence"] if ev["source"]["record_id"] == "SIGNOR-X1")
+    assert x1["publication_ids"] == ["pubmed:1001"]
+    assert x1["supporting_text"] == "SYNA phosphorylates SYNB."
+    assert x1["annotations"]["MECHANISM"] == ["phosphorylation"]
+    assert x1["source"]["pointer"] == "release_mini.tsv:2"
+    assert trace["entity_taxa"] == {"uniprot:Q9ZZZ1": HUMAN, "uniprot:Q9ZZZ7": HUMAN}
+    assert direct["query_flags"] == []
+    assert trace["evidence_missing"] == []
+
+
+def test_query_flags_experimental_taxon_differing_from_entities(
+    combined_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # No taxon constraint: entity lookup restricts ids to the query taxon, so a mouse
+    # query cannot start from the human accessions SIGNOR states (documented limitation).
+    payload = _query(
+        combined_dir, capsys,
+        "--source", "uniprot:Q9ZZZ1", "--target", "uniprot:Q9ZZZ7", "--max-length", "1",
+    )  # fmt: skip
+    edges = [e for p in payload["paths"] for e in p["edges"]]
+    flagged = {e["context"].get("taxon_id"): e["query_flags"] for e in edges}
+    assert flagged[MOUSE] == ["experimental_taxon_differs_from_entity_taxon"]  # SIGNOR-X3
+    assert flagged[HUMAN] == []
+
+
+def test_strict_empty_answer_is_explained(
+    combined_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    strict = _query(
+        combined_dir, capsys,
+        "--source", "signor:SIGNOR-C1", "--target", "signor:SIGNOR-PH1", "--taxon", HUMAN,
+    )  # fmt: skip
+    assert strict["paths"] == []
+    assert strict["excluded_into_target"] == {
+        "assertions": 1,
+        "by_reason": {"affected_variable_unknown": 1},
+        "by_reason_set": {"affected_variable_unknown": 1},
+        "included_into_target": 0,
+    }
+    permissive = _query(
+        combined_dir, capsys,
+        "--source", "signor:SIGNOR-C1", "--target", "signor:SIGNOR-PH1", "--taxon", HUMAN,
+        "--permissive",
+    )  # fmt: skip
+    (path,) = permissive["paths"]
+    assert path["composed_sign"] == -1  # a one-edge path keeps its stated sign
+    assert "affected_variable_unknown" in path["edges"][0]["flags"]
+    assert path["labels"] == ["SYNC1", "Autophagy_synthetic"]

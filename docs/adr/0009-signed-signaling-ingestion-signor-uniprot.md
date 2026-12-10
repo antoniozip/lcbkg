@@ -100,6 +100,12 @@ The design choices below were made by the user on 2026-12-10 and are recorded in
    - **Species difference.** It is kept, not hidden: `Context.taxon_id` = experiment and entity taxon = UniProt; 3,996 rows differ. A per-edge flag in query output is deferred to S2-02d.
    - **Prefixes.** BTO, pubchem.compound, rnacentral, pmc and ncbibook were added from the pinned Bioregistry 0.16.1.
 
+8. **End-to-end question (S2-02d).** Answered on a four-input store (`configs/energy_stress.toml`); report: `docs/reports/s2-02d-energy-stress.md`.
+   - **Multi-input builds.** `BuildConfig.inputs` is an additive alternative to `input`; exactly one must be set. Several datasets are validated together, and record locations, input checksums and ignored-file warnings are prefixed with their input directory. The same directory twice (by resolved path), or nested inputs, are refused. Single-input manifests are byte-identical to before (an empty `inputs` is not serialized).
+   - **Query output.** `lcbkg query paths --evidence` gives each edge's evidence trace. Every edge carries `query_flags` (including `experimental_taxon_differs_from_entity_taxon`). `excluded_into_target` counts the excluded assertions into the target and their reasons, which helps explain empty strict answers. A path of several edges whose final edge has an unknown affected variable gets no composed sign.
+   - **Reproducibility.** Two builds of the store were byte-identical (content hash `821870bb…f419`).
+   - **Validation fix.** Duplicate quarantine messages (one entity referenced twice by a record) crashed `validate_dataset`; messages are now de-duplicated.
+
 ## Alternatives considered
 
 - **SIGNOR REST API (`getData.php`) or per-organism downloads:** mutable and not release-addressed. The archived release file is the citable, pinnable unit.

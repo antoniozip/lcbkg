@@ -12,6 +12,7 @@ configured; use relative paths for machine-independent manifests. Run metadata
 from __future__ import annotations
 
 import datetime as dt
+import itertools
 import json
 import shutil
 import subprocess
@@ -44,7 +45,7 @@ from lcbkg.store.canonical import (
     write_records,
 )
 from lcbkg.validate.checks import ValidationPolicy, ValidationReport, validate_dataset
-from lcbkg.validate.dataset import FILES, load_dataset
+from lcbkg.validate.dataset import FILES, Dataset, LoadedRecord, Quarantined, load_dataset
 from lcbkg.validate.prefixes import DEFAULT_DIR, PrefixRegistry
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -204,21 +205,29 @@ def build(config: BuildConfig, output: Path, *, base_dir: Path | None = None) ->
         BuildError: on missing input or unsafe output location.
     """
     started = dt.datetime.now(dt.UTC)
-    input_dir = (base_dir or Path.cwd()) / config.input
-    if not input_dir.is_dir():
-        raise BuildError(f"input directory not found: {input_dir}")
+    inputs = [((base_dir or Path.cwd()) / name, name) for name in config.input_dirs()]
+    for input_dir, _ in inputs:
+        if not input_dir.is_dir():
+            raise BuildError(f"input directory not found: {input_dir}")
+    resolved = [d.resolve() for d, _ in inputs]
+    if len(set(resolved)) != len(resolved):
+        raise BuildError(f"inputs name the same directory more than once: {config.input_dirs()}")
+    for a, b in itertools.permutations(resolved, 2):
+        if a in b.parents:
+            raise BuildError(f"input {b} is nested inside input {a}")
     if output.name in ("", ".", ".."):
         output = output.resolve()
-    _check_output(output, input_dir)
+    for input_dir, _ in inputs:
+        _check_output(output, input_dir)
     registry = PrefixRegistry.load()
-    dataset, quarantine = load_dataset(input_dir)
+    dataset, quarantine = _load_inputs(inputs)
     report = validate_dataset(
         dataset, registry, ValidationPolicy(release=config.release), prior_quarantine=quarantine
     )
 
     staging = _prepare_staging(output)
     try:
-        manifest = _write_store(staging, input_dir, config, report, registry, started)
+        manifest = _write_store(staging, inputs, config, report, registry, started)
         _swap_into_place(staging, output)
     except BaseException:
         if staging.exists():
@@ -227,9 +236,29 @@ def build(config: BuildConfig, output: Path, *, base_dir: Path | None = None) ->
     return manifest
 
 
+def _load_inputs(inputs: list[tuple[Path, str]]) -> tuple[Dataset, list[Quarantined]]:
+    """Load one or several dataset directories as one dataset.
+
+    With several inputs, record and quarantine locations are prefixed with the configured
+    directory, so every record stays traceable to its input.
+    """
+    if len(inputs) == 1:
+        return load_dataset(inputs[0][0])
+    combined = Dataset()
+    prior: list[Quarantined] = []
+    for directory, name in inputs:
+        dataset, quarantine = load_dataset(directory)
+        for record_type, items in dataset.records.items():
+            combined.records[record_type] += [
+                LoadedRecord(i.record_type, i.record, f"{name}/{i.location}") for i in items
+            ]
+        prior += [q.model_copy(update={"location": f"{name}/{q.location}"}) for q in quarantine]
+    return combined, prior
+
+
 def _write_store(
     staging: Path,
-    input_dir: Path,
+    input_dirs: list[tuple[Path, str]],
     config: BuildConfig,
     report: ValidationReport,
     registry: PrefixRegistry,
@@ -252,10 +281,21 @@ def _write_store(
             write_lf(staging / GRAPH_FILE, serialize(graph))
             outputs.append(file_checksum(staging / GRAPH_FILE))
 
+    single = len(input_dirs) == 1
     inputs = sorted(
-        (file_checksum(input_dir / name) for name in FILES.values() if (input_dir / name).exists()),
+        (
+            file_checksum(directory / name, None if single else f"{label}/{name}")
+            for directory, label in input_dirs
+            for name in FILES.values()
+            if (directory / name).exists()
+        ),
         key=lambda f: f.path,
     )
+    ignored = [
+        w if single else f"{label}: {w}"
+        for directory, label in input_dirs
+        for w in _ignored_inputs(directory)
+    ]
     snapshots = sorted(
         (
             SourceSnapshotRef(
@@ -284,7 +324,7 @@ def _write_store(
         code=code_version(),
         counts=counts,
         reason_codes=tuple(ReasonCount(code=c, count=n) for c, n in sorted(reasons.items())),
-        warnings=tuple(sorted([*report.warnings, *_ignored_inputs(input_dir)])),
+        warnings=tuple(sorted({*report.warnings, *ignored})),
         shacl_conforms=shacl_conforms,
         release_ready=release_ready,
     )

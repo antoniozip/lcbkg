@@ -84,7 +84,7 @@ def _quarantine(item: LoadedRecord, codes: list[str], messages: list[str]) -> Qu
         record_id=item.record_id,
         location=item.location,
         reason_codes=tuple(sorted(set(codes))),
-        messages=tuple(messages),
+        messages=tuple(dict.fromkeys(messages)),  # e.g. one entity referenced twice
         raw=item.record.model_dump(mode="json"),
     )
 

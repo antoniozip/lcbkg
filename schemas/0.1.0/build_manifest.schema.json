@@ -11,10 +11,28 @@
           "type": "boolean"
         },
         "input": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
           "description": "Input dataset directory (JSONL per record type).",
-          "minLength": 1,
-          "title": "Input",
-          "type": "string"
+          "title": "Input"
+        },
+        "inputs": {
+          "default": [],
+          "description": "Several input dataset directories validated together as one dataset (e.g. identity + relation sources); exclusive with 'input'.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "array"
         },
         "release": {
           "default": false,
@@ -29,9 +47,6 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "input"
-      ],
       "title": "BuildConfig",
       "type": "object"
     },

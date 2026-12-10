@@ -339,3 +339,79 @@ def test_cli_invalid_config_exits_2(tmp_path: Path, capsys: pytest.CaptureFixtur
     config.write_text('[build]\ninput = "x"\nbogus = 1\n', "utf-8")
     assert cli.main(["build", "--config", str(config), "--output", str(tmp_path / "o")]) == 2
     assert "build failed" in capsys.readouterr().err
+
+
+# --- multi-input builds (S2-02d) ---------------------------------------------------------
+
+
+def test_split_inputs_build_the_same_content(source: Path, tmp_path: Path) -> None:
+    """Records split across several inputs yield the same accepted content and hash."""
+    first, second = tmp_path / "part_a", tmp_path / "part_b"
+    first.mkdir()
+    second.mkdir()
+    for index, name in enumerate(sorted(p.name for p in source.glob("*.jsonl"))):
+        shutil.copy(source / name, (first if index % 2 else second) / name)
+    single = _build(source, tmp_path / "single")
+    multi = build(BuildConfig(inputs=(str(first), str(second))), tmp_path / "multi")
+    assert multi.content_hash == single.content_hash
+    assert {c.record_type: c.accepted for c in multi.counts} == {
+        c.record_type: c.accepted for c in single.counts
+    }
+    assert all(f.path.startswith((str(first), str(second))) for f in multi.inputs)
+    assert all("/" not in f.path for f in single.inputs)  # single-input manifests unchanged
+
+
+def test_split_inputs_validate_across_inputs(source: Path, tmp_path: Path) -> None:
+    """A reference resolved only by another input is not dangling; duplicates across
+    inputs are caught and located by input."""
+    first, second = tmp_path / "part_a", tmp_path / "part_b"
+    shutil.copytree(source, first)
+    second.mkdir()
+    shutil.move(first / "entities.jsonl", second / "entities.jsonl")
+    manifest = build(BuildConfig(inputs=(str(first), str(second))), tmp_path / "ok")
+    assert manifest.reason_codes == ()
+    shutil.copy(second / "entities.jsonl", first / "entities.jsonl")  # now duplicated
+    build(BuildConfig(inputs=(str(first), str(second))), tmp_path / "dup")
+    quarantine = (tmp_path / "dup" / "quarantine.jsonl").read_text("utf-8").splitlines()
+    locations = {json.loads(line)["location"].split("/entities.jsonl")[0] for line in quarantine}
+    assert locations >= {str(first), str(second)}
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{}, {"input": "a", "inputs": ("b",)}, {"inputs": ("a", "a")}],
+)
+def test_build_config_needs_exactly_one_input_form(fields: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        BuildConfig.model_validate(fields)
+
+
+def test_single_input_manifest_config_keeps_its_shape(source: Path, tmp_path: Path) -> None:
+    _build(source, tmp_path / "out")
+    manifest = json.loads((tmp_path / "out" / MANIFEST_FILE).read_text("utf-8"))
+    assert set(manifest["config"]) == {"input", "release", "emit_rdf", "shacl"}
+
+
+@pytest.mark.parametrize("spelling", ["{d}/", "{d}/../{name}", "{d}/sub"])
+def test_same_or_nested_input_directories_refused(
+    source: Path, tmp_path: Path, spelling: str
+) -> None:
+    (source / "sub").mkdir()
+    other = spelling.format(d=source, name=source.name)
+    with pytest.raises(BuildError, match=r"same directory|nested"):
+        build(BuildConfig(inputs=(str(source), other)), tmp_path / "out")
+
+
+def test_rows_split_within_record_files_build_the_same_content(
+    source: Path, tmp_path: Path
+) -> None:
+    first, second = tmp_path / "rows_a", tmp_path / "rows_b"
+    first.mkdir()
+    second.mkdir()
+    for path in source.glob("*.jsonl"):
+        lines = path.read_text("utf-8").splitlines(keepends=True)
+        (first / path.name).write_text("".join(lines[0::2]), encoding="utf-8")
+        (second / path.name).write_text("".join(lines[1::2]), encoding="utf-8")
+    single = _build(source, tmp_path / "single")
+    multi = build(BuildConfig(inputs=(str(first), str(second))), tmp_path / "multi")
+    assert multi.content_hash == single.content_hash

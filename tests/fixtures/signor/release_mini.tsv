@@ -1,0 +1,29 @@
+ENTITYA	TYPEA	IDA	DATABASEA	ENTITYB	TYPEB	IDB	DATABASEB	EFFECT	MECHANISM	RESIDUE	SEQUENCE	TAX_ID	CELL_DATA	TISSUE_DATA	MODULATOR_COMPLEX	TARGET_COMPLEX	MODIFICATIONA	MODASEQ	MODIFICATIONB	MODBSEQ	PMID	DIRECT	NOTES	ANNOTATOR	SENTENCE	SIGNOR_ID
+SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates activity	phosphorylation			9606	BTO:0000007;BTO:0000567								1001	t		curator_marker_xyz	SYNA phosphorylates SYNB.	SIGNOR-X1
+SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates activity	phosphorylation			9606									1002	t		curator_marker_xyz	Second paper, same claim.	SIGNOR-X2
+SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	down-regulates activity				10090									1003	f		curator_marker_xyz	In mouse cells.	SIGNOR-X3
+SYNC1	complex	SIGNOR-C1	SIGNOR	Autophagy_synthetic	phenotype	SIGNOR-PH1	SIGNOR	down-regulates				9606									1004	f		curator_marker_xyz		SIGNOR-X4
+water	chemical	CHEBI:15377	ChEBI	SYNB	protein	Q9ZZZ7	UNIPROT	down-regulates activity	chemical inhibition			-1									1005	t		curator_marker_xyz		SIGNOR-X5
+SYNA	protein	Q9ZZZ1	UNIPROT	oxygen	smallmolecule	CHEBI:15379	ChEBI	up-regulates quantity													1006	t		curator_marker_xyz		SIGNOR-X6
+SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	form complex	binding			9606									1007	t		curator_marker_xyz		SIGNOR-X7
+SYNB	protein	Q9ZZZ7	UNIPROT	SYNA	protein	Q9ZZZ1	UNIPROT	unknown				9606									1008	t		curator_marker_xyz		SIGNOR-X8
+SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates activity				9606									1009	t	inferred from 70% of family members	curator_marker_xyz		SIGNOR-X9
+SYNFAM	proteinfamily	SIGNOR-PF1	SIGNOR	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates				9606									1010	t		curator_marker_xyz		SIGNOR-X10
+SYNA chain	protein	Q9ZZZ1-PRO_0000000001	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates				9606									1011	t		curator_marker_xyz		SIGNOR-X11
+SYNZ	protein	Q0ZZZ9	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates				9606									1012	t		curator_marker_xyz		SIGNOR-X12
+SYNC99	complex	SIGNOR-C99	SIGNOR	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates				9606									1013	t		curator_marker_xyz		SIGNOR-X13
+mir-syn	mirna	URS0000000001_9606	RNAcentral	SYNB	protein	Q9ZZZ7	UNIPROT	down-regulates quantity by repression	post transcriptional regulation			9606									Other	t		curator_marker_xyz		SIGNOR-X14
+SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates quantity by expression	transcriptional regulation			9606									NBK1234; 1015	f		curator_marker_xyz		SIGNOR-X15
+SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	teleports				9606									1016	t		curator_marker_xyz		SIGNOR-X16
+SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates				human									1017	t		curator_marker_xyz		SIGNOR-X17
+SYNA iso2	protein	Q9ZZZ1-2	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates activity				9606									1018			curator_marker_xyz		SIGNOR-X18
+SYNA old	protein	Q9ZZZ2	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates				9606									1019	t		curator_marker_xyz		SIGNOR-X19
+SYNA amb	protein	Q9ZZZ3	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates				9606									1020	t		curator_marker_xyz		SIGNOR-X20
+cmpd	chemical	CID:2244	PUBCHEM	SYNB	protein	Q9ZZZ7	UNIPROT	down-regulates				9606									1021	f		curator_marker_xyz		SIGNOR-X21
+SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates activity				9606									1022	t	Inferred from Family Members	curator_marker_xyz		SIGNOR-X22
+SYNA	protein	Q9ZZZ1	UNIPROT	Autophagy_synthetic	phenotype	SIGNOR-PH1	SIGNOR	up-regulates activity				9606									1023	t		curator_marker_xyz		SIGNOR-X23
+SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates quantity by stabilization	binding			9606									1024	t		curator_marker_xyz	"""Quoted"" claim with an inner ""quote""."	SIGNOR-X24
+SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	form complex	binding			9606									1025	f		curator_marker_xyz		SIGNOR-X25
+syn-mab	chemical	DB00001	DRUGBANK	SYNB	protein	Q9ZZZ7	UNIPROT	down-regulates activity				9606									1026	t		curator_marker_xyz		SIGNOR-X26
+SYNC2	complex	SIGNOR-C2	SIGNOR	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates				9606									1027	t		curator_marker_xyz		SIGNOR-X27
+SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates activity				9606									1028	x		curator_marker_xyz		SIGNOR-X28

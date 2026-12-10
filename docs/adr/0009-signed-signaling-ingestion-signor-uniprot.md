@@ -87,6 +87,19 @@ The design choices below were made by the user on 2026-12-10 and are recorded in
      - gzip `verify` decompresses fully, and `zlib.error` is reported;
      - CURIE patterns match ASCII only (`\d` no longer accepts non-ASCII digits).
 
+7. **SIGNOR adapter (S2-02c), as implemented.** Decision 5 holds, with these refinements (source contract: `docs/sources/signor.md`):
+   - **Directness-open relations.** RO has no signed protein-level relation that leaves directness open. `DIRECT = f` therefore maps to the unsigned "regulates activity of" (RO:0011002) / "regulates quantity of" (RO:0011003), with the sign in the qualifier and directness unknown. Both relations were added to the predicate spec (resolved by label from the pinned RO).
+   - **Unstated variable and `unknown`.** These map to "causally influences" (RO:0002566). Its RO definition is between continuants and explicitly covers characteristics such as phenotypes. An earlier draft widened "regulates" (a process relation) instead; the review rejected that, and the widening was reverted.
+   - **Expression and repression.** "by expression" / "by repression" with `DIRECT = t` keep "regulates quantity of" with directness **unknown**. Transcriptional and post-transcriptional control acts on the gene or transcript, while RO's direct quantity relations imply contact with the protein. `DIRECT = t` stays on the evidence. Stabilization and destabilization keep the direct relations.
+   - **"form complex".** Maps to "molecularly interacts with" (binding), not "part of": a binder of a complex is not one of its subunits. With `DIRECT = f` there is no faithful RO relation, so those rows are quarantined (none in Oct2026).
+   - **Domain/range enforced in the adapter.** Rows whose predicate does not admit the entity types are quarantined (236 rows), so canonical records never violate the registry.
+   - **Entity types without a faithful `EntityType`.** Protein families, stimuli, fusion proteins and antibodies are quarantined (`unsupported_entity_type`) until a schema decision is made. A family-level claim ("one of these members") cannot be stated as a claim about a protein.
+   - **Complex taxon.** It is derived from the members: the single taxon of all resolved UniProt members. Any unresolved member leaves it undetermined, so a host–virus complex is never labelled human.
+   - **Evidence schema (additive, 0.1.0).** `Evidence.supporting_text` (verbatim source text) and `Evidence.source_annotations` (`SourceAnnotation(name, value)`, source fields kept verbatim and never interpreted) were added with empty defaults. Canonical hashing omits empty values, so existing minted ids are unchanged. JSON Schema, SHACL shapes and the data dictionary are regenerated.
+   - **Identity set.** Protein resolution depends on the identity datasets passed in. They are recorded in coverage (`identity_datasets`), and the build must use the same set.
+   - **Species difference.** It is kept, not hidden: `Context.taxon_id` = experiment and entity taxon = UniProt; 3,996 rows differ. A per-edge flag in query output is deferred to S2-02d.
+   - **Prefixes.** BTO, pubchem.compound, rnacentral, pmc and ncbibook were added from the pinned Bioregistry 0.16.1.
+
 ## Alternatives considered
 
 - **SIGNOR REST API (`getData.php`) or per-organism downloads:** mutable and not release-addressed. The archived release file is the citable, pinnable unit.
@@ -123,5 +136,7 @@ Additive. Deleting the configs and `post_form` support removes the source with n
 
 - The SIGNOR curation manual's exact definition of `DIRECT`. It does not change decision 5 (unknown is the conservative reading) but should be quoted in the source contract.
 - Prefix registry additions needed by S2-02c: BTO, PubChem compound, DrugBank, RNAcentral, NCBI Bookshelf, PMC. They are to be taken from the pinned Bioregistry, not written from memory.
+- Typing of SIGNOR protein families, stimuli and fusion proteins (needs an `EntityType` decision). This would recover 2,752 rows and the complexes with family members.
+- The SIGNOR curation manual's definition of "form complex" with `DIRECT = f`, should such rows appear in a later release.
 - Bioregistry 0.16.1 records SIGNOR's license as CC-BY-NC-4.0, while SIGNOR's own documentation and about pages state CC BY 4.0 (checked 2026-12-10). The pin follows the resource's own statement; confirm with SIGNOR if the license matters for a release.
 - Re-pin UniProt from `previous_releases/release-2026_04/` once it exists, if an immutable URL is required (tarball + filter).

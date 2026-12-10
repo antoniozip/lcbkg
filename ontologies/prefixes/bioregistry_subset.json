@@ -11,6 +11,17 @@
       "uri_prefix": "http://purl.obolibrary.org/obo/BFO_"
     },
     {
+      "bioregistry_prefix": "bto",
+      "license": "CC-BY-4.0",
+      "name": "BRENDA Tissue Ontology",
+      "pattern": "^\\d{7}$",
+      "prefix": "BTO",
+      "synonyms": [
+        "BTO"
+      ],
+      "uri_prefix": "http://purl.obolibrary.org/obo/BTO_"
+    },
+    {
       "bioregistry_prefix": "chebi",
       "license": "CC-BY-4.0",
       "name": "Chemical Entities of Biological Interest",
@@ -160,6 +171,15 @@
       "uri_prefix": "http://purl.obolibrary.org/obo/MONDO_"
     },
     {
+      "bioregistry_prefix": "ncbibook",
+      "license": null,
+      "name": "NCBI Bookshelf",
+      "pattern": "^NBK\\d+$",
+      "prefix": "ncbibook",
+      "synonyms": [],
+      "uri_prefix": "https://www.ncbi.nlm.nih.gov/books/"
+    },
+    {
       "bioregistry_prefix": "ncbigene",
       "license": null,
       "name": "NCBI Gene",
@@ -209,6 +229,18 @@
       "uri_prefix": "http://purl.obolibrary.org/obo/OBI_"
     },
     {
+      "bioregistry_prefix": "pmc",
+      "license": null,
+      "name": "PubMed Central",
+      "pattern": "^PMC\\d+(\\.\\d+)?$",
+      "prefix": "pmc",
+      "synonyms": [
+        "PMC",
+        "PMCID"
+      ],
+      "uri_prefix": "http://europepmc.org/articles/"
+    },
+    {
       "bioregistry_prefix": "pr",
       "license": "CC-BY-4.0",
       "name": "Protein Ontology",
@@ -219,6 +251,22 @@
         "PRO"
       ],
       "uri_prefix": "http://purl.obolibrary.org/obo/PR_"
+    },
+    {
+      "bioregistry_prefix": "pubchem.compound",
+      "license": null,
+      "name": "PubChem compound",
+      "pattern": "^\\d+$",
+      "prefix": "pubchem.compound",
+      "synonyms": [
+        "CID",
+        "DSSTox_CID",
+        "PUBCHEM_CID",
+        "PubChem_Compound_CID",
+        "Pubchem",
+        "pubchem_id"
+      ],
+      "uri_prefix": "https://pubchem.ncbi.nlm.nih.gov/compound/"
     },
     {
       "bioregistry_prefix": "pubmed",
@@ -270,6 +318,17 @@
         "RHEA"
       ],
       "uri_prefix": "https://www.rhea-db.org/rhea/"
+    },
+    {
+      "bioregistry_prefix": "rnacentral",
+      "license": null,
+      "name": "RNACentral",
+      "pattern": "^URS[0-9A-F]{10}(\\_\\d+)?$",
+      "prefix": "rnacentral",
+      "synonyms": [
+        "LNCRNADB"
+      ],
+      "uri_prefix": "https://rnacentral.org/rna/"
     },
     {
       "bioregistry_prefix": "ro",

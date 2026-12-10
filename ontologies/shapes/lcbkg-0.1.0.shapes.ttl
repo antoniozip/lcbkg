@@ -235,6 +235,16 @@
         sh:path <urn:lcbkg:schema:0.1:source_scores> ;
         sh:nodeKind sh:BlankNodeOrIRI ;
         sh:node <urn:lcbkg:shape:0.1:SourceScoreShape>
+    ] ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:supporting_text> ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ] ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:source_annotations> ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:node <urn:lcbkg:shape:0.1:SourceAnnotationShape>
     ] .
 
 <urn:lcbkg:shape:0.1:InferenceRecordShape> a sh:NodeShape ;
@@ -595,6 +605,25 @@
         sh:maxCount 1 ;
         sh:nodeKind sh:BlankNodeOrIRI ;
         sh:node <urn:lcbkg:shape:0.1:InferenceRecordShape>
+    ] .
+
+<urn:lcbkg:shape:0.1:SourceAnnotationShape> a sh:NodeShape ;
+    sh:targetClass <urn:lcbkg:schema:0.1:SourceAnnotation> ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:name> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1
+    ] ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:value> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1
     ] .
 
 <urn:lcbkg:shape:0.1:SourceRecordRefShape> a sh:NodeShape ;

@@ -224,6 +224,30 @@
       "title": "ReviewStatus",
       "type": "string"
     },
+    "SourceAnnotation": {
+      "additionalProperties": false,
+      "description": "A source field kept verbatim on evidence (e.g. SIGNOR ``MECHANISM``).\n\nAnnotations record what the source states; they carry no project semantics and are\nnever used for inference. ``name`` is the source's own field name.",
+      "properties": {
+        "name": {
+          "description": "Source field name, e.g. 'MECHANISM'.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "description": "Source value as stated (identifiers normalized).",
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "title": "SourceAnnotation",
+      "type": "object"
+    },
     "SourceRecordRef": {
       "additionalProperties": false,
       "description": "Pointer to the original upstream record an item was derived from.",
@@ -461,6 +485,15 @@
     "source": {
       "$ref": "#/$defs/SourceRecordRef"
     },
+    "source_annotations": {
+      "default": [],
+      "description": "Source fields kept verbatim (mechanism, residue, experimental system, original effect labels); not interpreted.",
+      "items": {
+        "$ref": "#/$defs/SourceAnnotation"
+      },
+      "title": "Source Annotations",
+      "type": "array"
+    },
     "source_scores": {
       "default": [],
       "items": {
@@ -468,6 +501,19 @@
       },
       "title": "Source Scores",
       "type": "array"
+    },
+    "supporting_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Evidence text quoted by the source (e.g. a curator-selected sentence); verbatim, never generated.",
+      "title": "Supporting Text"
     }
   },
   "required": [

@@ -117,6 +117,24 @@ range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "r
 scope_note = "Unsigned: the sign must come from the assertion qualifier; otherwise the edge stays unsigned and is excluded from signed projections."
 
 [[predicate]]
+relation_label = "regulates activity of"
+family = "causal"
+allowed_object_variables = ["activity"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+scope_note = "Unsigned and directness-open: the sign comes from the assertion qualifier and directness stays unknown unless the qualifier states it. Used for curated effects on activity that the source does not state to be direct (e.g. SIGNOR DIRECT = f; ADR 0009)."
+counterexamples = ["Not evidence of indirectness: 'not shown direct' is not 'shown indirect'."]
+
+[[predicate]]
+relation_label = "regulates quantity of"
+family = "causal"
+allowed_object_variables = ["abundance", "concentration"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "transcript", "chemical_entity"]
+scope_note = "Unsigned and directness-open, as 'regulates activity of', for effects on the object's amount; state abundance or concentration in object_variable."
+counterexamples = ["Not evidence of indirectness: 'not shown direct' is not 'shown indirect'.", "A correlation between amounts does not qualify."]
+
+[[predicate]]
 relation_label = "positively regulates"
 family = "causal"
 causal_sign = 1
@@ -183,6 +201,14 @@ allowed_object_variables = ["activity", "process_rate"]
 domain_types = ["biological_process", "molecular_activity"]
 range_types = ["biological_process", "molecular_activity"]
 scope_note = "Unsigned process regulation; excluded from signed projections unless the assertion carries a sign."
+
+[[predicate]]
+relation_label = "causally influences"
+family = "causal"
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity", "phenotype"]
+scope_note = "RO: A is causally upstream of B and has an effect on B; defined between continuants, explicitly including characteristics such as phenotypes. Unsigned and directness-open: the sign comes from the assertion qualifier. Used for curated effects whose affected variable the source does not state (e.g. SIGNOR 'up-regulates', or effects on SIGNOR phenotypes); object_variable stays unknown, so strict projections exclude these edges."
+counterexamples = ["An effect with unstated variable is neither an effect on activity nor on abundance.", "Not evidence of directness or of a mechanism."]
 
 [[predicate]]
 relation_label = "part of"

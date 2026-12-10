@@ -76,6 +76,8 @@ Publication metadata stays empty when the source does not supply it.
 | `license_id` | `string \| null` | no |  |
 | `measurements` | `list[QuantitativeMeasurement]` | no |  |
 | `source_scores` | `list[SourceScore]` | no |  |
+| `supporting_text` | `string \| null` | no | Evidence text quoted by the source (e.g. a curator-selected sentence); verbatim, never generated. |
+| `source_annotations` | `list[SourceAnnotation]` | no | Source fields kept verbatim (mechanism, residue, experimental system, original effect labels); not interpreted. |
 
 JSON Schema: [`schemas/0.1.0/evidence.schema.json`](../../schemas/0.1.0/evidence.schema.json)
 
@@ -416,6 +418,18 @@ Numerator/denominator accounting for one record type.
 | `input` | `integer` | yes |  |
 | `accepted` | `integer` | yes |  |
 | `quarantined` | `integer` | yes |  |
+
+### SourceAnnotation
+
+A source field kept verbatim on evidence (e.g. SIGNOR ``MECHANISM``).
+
+Annotations record what the source states; they carry no project semantics and are
+never used for inference. ``name`` is the source's own field name.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `name` | `string` | yes | Source field name, e.g. 'MECHANISM'. |
+| `value` | `string` | yes | Source value as stated (identifiers normalized). |
 
 ### SourceRecordRef
 

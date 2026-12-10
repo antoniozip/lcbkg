@@ -1,6 +1,6 @@
 # Source contract: SIGNOR
 
-**Status:** pinned (S2-02a). Adapter not yet implemented (S2-02c). Decisions: ADR 0009.
+**Status:** pinned (S2-02a); normalized by adapter `signor-tsv/0.1.0` (S2-02c). Decisions: ADR 0009.
 
 | Item | Value |
 |---|---|
@@ -19,7 +19,14 @@ uv run lcbkg source fetch --config configs/sources/signor_complexes.toml   # POS
 uv run lcbkg source verify --config configs/sources/signor.toml            # offline
 uv run lcbkg source manifest --config configs/sources/signor_complexes.toml
 uv run pytest -q -m integration tests/integration/test_signor_snapshots.py
+# normalize against the UniProt identity datasets (S2-02b output), offline:
+uv run lcbkg source normalize --config configs/sources/signor.toml \
+    --identity data/normalized/uniprot/human-2026_04 --identity data/normalized/uniprot/rodents-2026_04 \
+    --output data/normalized/signor/Oct2026
+uv run pytest -q -m integration tests/integration/test_signor_real.py   # slow
 ```
+
+The entity-list configs (`signor_complexes.toml`, `signor_phenotypes.toml`) are read from the release config's directory. Protein resolution depends on the identity set passed with `--identity`; it is recorded in `coverage.json` (`identity_datasets`), and S2-02d must build with the same set.
 
 ## Relation release format (Oct2026)
 
@@ -49,8 +56,95 @@ uv run pytest -q -m integration tests/integration/test_signor_snapshots.py
 | Phenotypes | 1,839 | 227 | repeats are verbatim duplicates |
 | Stimuli | 252 | 27 | repeats are verbatim duplicates |
 
+## Normalization (adapter `signor-tsv/0.1.0`, S2-02c)
+
+**Dialect.** Tab-separated; fields optionally enclosed in double quotes, inner quotes doubled. On Oct2026, for every field, the parsed value equals the raw value with one outer quote pair removed and inner quotes undoubled (checked against a quote-agnostic parse; e.g. 31,257 EFFECT values are quoted). The header must equal the pinned 27 columns, otherwise the run fails.
+
+**Records per accepted row.**
+- One `Evidence`:
+  - source `SIGNOR`/`Oct2026`, `SIGNOR_ID`, `file:line`;
+  - publications: `pubmed:` / `ncbibook:` / `pmc:`; "Other" means none;
+  - `context.taxon_id` from `TAX_ID`;
+  - `supporting_text` = SENTENCE;
+  - `source_annotations` keep ENTITY/TYPE/ID/DATABASE A and B as stated, EFFECT, DIRECT, MECHANISM, RESIDUE, SEQUENCE, MODIFICATION*, MOD*SEQ, MODULATOR/TARGET_COMPLEX, NOTES and BTO `CELL_DATA`/`TISSUE_DATA`;
+  - `extraction_method = database_import`, `review_status = source_curated`.
+- One contribution to an `Assertion` (epistemic status `imported_curated`). Rows with identical subject, predicate, object, context and qualifiers share an assertion and list all their evidence; rows that differ only in mechanism, residue or effect subtype share one assertion, with the distinction kept on the evidence.
+
+**Effect mapping** (`ontologies/mappings/signor_effects.toml`, curated, unreviewed, resolved by label against the predicate registry):
+
+| EFFECT | DIRECT = t | DIRECT = f / empty | Qualifiers |
+|---|---|---|---|
+| up/down-regulates activity | directly positively/negatively regulates activity of | regulates activity of | sign ±1, object_variable activity |
+| up/down-regulates quantity, … by stabilization / destabilization | directly positively/negatively regulates quantity of | regulates quantity of | sign ±1, abundance (concentration for chemicals) |
+| up-regulates quantity by expression, down-regulates quantity by repression | regulates quantity of, **directness unknown** | regulates quantity of | sign ±1, abundance. Expression and repression act on the gene or transcript; RO's direct quantity relations imply contact with the protein |
+| up/down-regulates (variable unstated) | causally influences | causally influences | sign ±1, object_variable unknown |
+| unknown | causally influences | causally influences | unsigned |
+| form complex | molecularly interacts with | — (quarantined: `no_faithful_predicate`) | non-causal |
+
+Further rules:
+- DIRECT `t` gives directness `direct` (except for expression/repression); `f` or empty gives `unknown`, never `indirect`. Any other value is quarantined.
+- Edges whose variable is unstated, and unsigned edges, are excluded from strict signed projections.
+- A predicate's domain/range must admit the entity types; otherwise the row is quarantined (e.g. "up-regulates activity" of a phenotype).
+
+**Entities.**
+
+| Kind | How it is handled |
+|---|---|
+| Proteins and isoforms | Never created here. Resolved against the UniProt identity datasets; a secondary accession or isoform alias only with a unique owner across all of them. |
+| Complexes (`protein_complex`) | Taxon = the single taxon of all resolved UniProt members, also through nested complexes. Any unresolved member (e.g. a viral protein, a protein family) leaves the taxon undetermined, and the complex is quarantined. Membership becomes `has component` assertions with one evidence record per complex row (source `SIGNOR-complexes` snapshot). |
+| Phenotypes (`phenotype`) | No taxon, no mapping to GO. |
+| Chemicals (ChEBI, PubChem) and RNAs (RNAcentral) | Created with SIGNOR's display name as label. RNA taxon comes from the RNAcentral `_taxid` suffix. |
+
+**Never imported:**
+- ANNOTATOR. Quarantine `raw` is built from an allowlist of the pinned columns.
+- SIGNOR scores (not in the release; never confidence).
+
+**Quarantine reasons (rows):**
+- `source_inferred_without_premises` (NOTES "inferred from … family member", case-insensitive);
+- `unsupported_entity_type` (protein families, stimuli, fusion proteins, antibodies: no faithful entity type yet);
+- `unsupported_identifier_database`;
+- `protein_chain_not_represented`;
+- `unresolved_identifier`;
+- `ambiguous_secondary_accession`;
+- `dangling_signor_entity` (not in the lists);
+- `signor_entity_quarantined` (listed, but quarantined);
+- `invalid_identifier`;
+- `invalid_taxon`;
+- `effect_not_mapped`;
+- `invalid_direct_value`;
+- `no_faithful_predicate`;
+- `predicate_domain_violation` / `predicate_range_violation`;
+- `duplicate_record_id`.
+
+**Oct2026 accounting** (integration test):
+
+| Item | Count |
+|---|---|
+| Rows | 43,727 = 39,975 accepted + 3,752 quarantined |
+| Assertions | 35,430, of which 2,757 are complex memberships |
+| Evidence | 40,641 |
+| Complexes | 666 accepted, 25 with undetermined taxon (e.g. the SARS-CoV/CoV-2 spike–ACE2 complexes, the EBV gH:gL:gp42 complex, complexes with protein-family members) |
+| Entities | 1,552 chemicals, 227 phenotypes, 161 RNAs |
+
+Main row reasons:
+
+| Reason | Rows |
+|---|---|
+| Unsupported entity types | 2,752 |
+| Rows on quarantined complexes | 572 |
+| Family-inferred | 475 |
+| Domain/range violations | 236 |
+| Unresolved / ambiguous / chain identifiers | 231 |
+
+3,996 accepted rows have an experimental taxon that differs from an entity's UniProt taxon, e.g. a mouse experiment on human accessions. Both facts are kept: `Context.taxon_id` holds the experiment's taxon, and the entity keeps its UniProt taxon. A strict human query excludes these rows by context. A per-edge flag in query output is planned for S2-02d.
+
+Together with the UniProt human and rodent datasets, all SIGNOR records pass build validation.
+
 ## Known limitations
 
 - The entity lists are current at download time, not tied to the Oct2026 release. Dangling ids must be counted and quarantined by the adapter.
 - SIGNOR aggregates curated literature. Several rows citing one PMID are not independent replications (AGENTS.md 7).
 - The SIGNOR score is not imported as confidence.
+- Upstream data-entry slip: the ANNOTATOR cell of `SIGNOR-282579` contains a drug name instead of a user name. It is not read either way.
+- Protein families, stimuli, fusion proteins and antibodies have no faithful `EntityType`. Rows using them, and complexes containing family members, are quarantined until a typing decision (schema change) is made.
+- Chemical and RNA entities are created from SIGNOR display names. A future ChEBI/RNAcentral adapter will produce the same identifiers, and S2-02d+ must merge or deduplicate them before building them together (otherwise `duplicate_id`).

@@ -1,0 +1,109 @@
+format-version: 1.2
+data-version: releases/2099-01-01
+ontology: ro
+remark: SYNTHETIC test fixture in RO OBO syntax (S2-01c). Not RO content; ids RO:99990xx are placeholders.
+
+[Term]
+id: BFO:0000040
+name: synthetic class stanza
+
+[Typedef]
+id: RO:9999001
+name: upstream test
+def: "Synthetic root relation." []
+is_transitive: true
+
+[Typedef]
+id: RO:9999002
+name: positive test
+def: "Synthetic positive child." []
+synonym: "pos test" EXACT []
+synonym: "loosely positive" RELATED []
+is_a: RO:9999001 ! upstream test
+domain: BFO:0000040 {IAO:0000116="editor note, does not change the axiom"} ! class
+range: BFO:0000040
+
+[Typedef]
+id: RO:9999003
+name: negative test
+def: "Synthetic negative child." []
+is_a: RO:9999001
+inverse_of: RO:9999099
+
+[Typedef]
+id: RO:9999004
+name: symmetric test
+def: "Synthetic symmetric relation." []
+is_symmetric: true
+
+[Typedef]
+id: RO:9999005
+name: obsolete test
+def: "Synthetic obsolete relation." []
+is_obsolete: true
+replaced_by: RO:9999002
+
+[Typedef]
+id: RO:9999006
+name: shared label
+def: "First relation with a shared label." []
+
+[Typedef]
+id: RO:9999007
+name: shared label
+def: "Second relation with a shared label." []
+
+[Typedef]
+id: RO:9999008
+name: undefined test
+
+[Typedef]
+id: RO:9999009
+name: restricted test
+def: "Axiom with a meaning-changing modifier." []
+is_a: RO:9999001 {all_only="true"}
+
+[Typedef]
+id: RO:9999010
+name: bad boolean test
+is_transitive: yes
+
+[Typedef]
+id: RO:9999011
+name: twice
+def: "Duplicate id 1." []
+
+[Typedef]
+id: RO:9999011
+name: twice again
+def: "Duplicate id 2." []
+
+[Typedef]
+id: ENVO:9999012
+name: foreign test
+def: "Relation with an unregistered prefix." []
+
+[Typedef]
+id: bare_id
+name: bare id test
+def: "Relation without a CURIE id." []
+
+[Typedef]
+id: RO:9999013
+name: clash test
+def: "Valid relation sharing its label with a quarantined one." []
+
+[Typedef]
+id: RO:9999014
+name: clash test
+is_symmetric: maybe
+
+[Typedef]
+id: RO:9999015
+name: escaped\, label
+def: "Label with an OBO escape." [] {comment="plain annotation on def"}
+
+[Typedef]
+id: RO:9999016
+name: modified name {all_only="true"}
+def: "Meaning-changing modifier on a non-reference tag." []

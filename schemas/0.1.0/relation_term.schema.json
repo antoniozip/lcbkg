@@ -1,0 +1,204 @@
+{
+  "$defs": {
+    "SourceRecordRef": {
+      "additionalProperties": false,
+      "description": "Pointer to the original upstream record an item was derived from.",
+      "properties": {
+        "raw_record_pointer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Location of the raw record inside the snapshot (file path + line/offset).",
+          "title": "Raw Record Pointer"
+        },
+        "record_id": {
+          "description": "Identifier of the original upstream record.",
+          "minLength": 1,
+          "title": "Record Id",
+          "type": "string"
+        },
+        "source_name": {
+          "description": "Upstream resource name, e.g. 'SIGNOR'.",
+          "minLength": 1,
+          "title": "Source Name",
+          "type": "string"
+        },
+        "source_version": {
+          "description": "Release identifier, or dated content-hashed snapshot id when the source has no official version. Never invented.",
+          "minLength": 1,
+          "title": "Source Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_name",
+        "source_version",
+        "record_id"
+      ],
+      "title": "SourceRecordRef",
+      "type": "object"
+    }
+  },
+  "$id": "urn:lcbkg:schema:0.1.0:relation_term",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One relation (OBO ``[Typedef]``) of a pinned relation ontology such as RO.\n\nA catalog entry, not a dataset record: it describes a relation as published by the\nsource so that project predicates can be resolved against it by label. Logical\ncharacteristics are copied verbatim from the source and are documentation only; no\ninference uses them in schema 0.1.0.",
+  "properties": {
+    "asymmetric": {
+      "default": false,
+      "title": "Asymmetric",
+      "type": "boolean"
+    },
+    "definition": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Source text definition.",
+      "title": "Definition"
+    },
+    "domain_ids": {
+      "default": [],
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+        "type": "string"
+      },
+      "title": "Domain Ids",
+      "type": "array"
+    },
+    "functional": {
+      "default": false,
+      "title": "Functional",
+      "type": "boolean"
+    },
+    "inverse_ids": {
+      "default": [],
+      "description": "``inverse_of`` targets.",
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+        "type": "string"
+      },
+      "title": "Inverse Ids",
+      "type": "array"
+    },
+    "label": {
+      "minLength": 1,
+      "title": "Label",
+      "type": "string"
+    },
+    "obsolete": {
+      "default": false,
+      "title": "Obsolete",
+      "type": "boolean"
+    },
+    "parent_ids": {
+      "default": [],
+      "description": "``is_a`` parents.",
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+        "type": "string"
+      },
+      "title": "Parent Ids",
+      "type": "array"
+    },
+    "range_ids": {
+      "default": [],
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+        "type": "string"
+      },
+      "title": "Range Ids",
+      "type": "array"
+    },
+    "relation_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+      "title": "Relation Id",
+      "type": "string"
+    },
+    "replaced_by": {
+      "default": [],
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+        "type": "string"
+      },
+      "title": "Replaced By",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceRecordRef"
+    },
+    "symmetric": {
+      "default": false,
+      "title": "Symmetric",
+      "type": "boolean"
+    },
+    "synonyms": {
+      "default": [],
+      "description": "EXACT synonyms only.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Synonyms",
+      "type": "array"
+    },
+    "transitive": {
+      "default": false,
+      "title": "Transitive",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "relation_id",
+    "label",
+    "source"
+  ],
+  "title": "RelationTerm",
+  "type": "object"
+}

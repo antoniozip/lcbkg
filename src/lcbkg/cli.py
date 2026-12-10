@@ -62,10 +62,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     from lcbkg.query.commands import add_query_parser
-    from lcbkg.sources.commands import add_source_parser
+    from lcbkg.sources.commands import add_predicates_parser, add_source_parser
 
     add_query_parser(sub)
     add_source_parser(sub)
+    add_predicates_parser(sub)
 
     store = sub.add_parser("store", help="Canonical store utilities.")
     store_sub = store.add_subparsers(dest="store_command", required=True)
@@ -169,6 +170,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from lcbkg.sources.commands import run_source
 
         return run_source(args)
+    if args.command == "predicates":
+        from lcbkg.sources.commands import run_predicates
+
+        return run_predicates(args)
     if args.command == "query":
         from lcbkg.query.commands import run_query
 

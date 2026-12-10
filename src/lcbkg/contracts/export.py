@@ -12,12 +12,14 @@ from pydantic import BaseModel
 
 from lcbkg.contracts import RECORD_TYPES, SCHEMA_VERSION, vocab
 from lcbkg.contracts.build import BuildManifest
+from lcbkg.contracts.ontology import RelationTerm
 from lcbkg.contracts.predicate import PredicateDefinition
 
 #: Build artifacts with a published schema (not dataset records).
 ARTIFACT_TYPES: dict[str, type[BaseModel]] = {
     "build_manifest": BuildManifest,
     "predicate_definition": PredicateDefinition,
+    "relation_term": RelationTerm,
 }
 
 DICTIONARY_RELPATH = Path("docs/semantics/data-dictionary.md")

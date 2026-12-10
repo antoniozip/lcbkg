@@ -72,7 +72,7 @@ def test_xrefs_normalized_or_dropped(result) -> None:  # type: ignore[no-untyped
         "EC:2.7.11.1",
     }
     assert _entities(res)["GO:9999002"].xrefs == ()
-    assert res.coverage["xref_dropped"] == {"Wikipedia": 1}
+    assert res.coverage["xref_not_kept"] == {"Wikipedia": 1}
 
 
 def test_obsolete_term_kept_with_replacements(result) -> None:  # type: ignore[no-untyped-def]
@@ -113,13 +113,20 @@ def test_problem_terms_quarantined_whole(result) -> None:  # type: ignore[no-unt
     reasons = {q.record_id: q.reason_codes for q in res.quarantine}
     assert reasons == {
         "GO:9999040": ("unresolved_relation",),
-        "GO:9999041": ("invalid_identifier",),
         "GO:9999042": ("unknown_namespace",),
     }
-    assert {"GO:9999040", "GO:9999041", "GO:9999042"}.isdisjoint(_entities(res))
-    assert res.coverage["terms"] == {"input": 10, "accepted": 7, "quarantined": 3}
+    assert {"GO:9999040", "GO:9999042"}.isdisjoint(_entities(res))
+    assert res.coverage["terms"] == {"input": 10, "accepted": 8, "quarantined": 2}
     # Quarantined terms do not contribute partial counts.
     assert "frobnicates" not in res.coverage.get("relationship", {})
+
+
+def test_invalid_replacement_value_is_dropped_and_recorded(result) -> None:  # type: ignore[no-untyped-def]
+    res, _ = result
+    term = _entities(res)["GO:9999041"]
+    assert term.obsolete and term.consider == ()
+    assert res.coverage["dropped_values"] == [["GO:9999041", "consider", "GO:999"]]
+    assert res.coverage["invalid_value_dropped"] == {"consider": 1}
 
 
 def test_provenance_points_to_source_lines(result) -> None:  # type: ignore[no-untyped-def]
@@ -161,7 +168,7 @@ def test_written_dataset_validates_and_never_enters_causal_projection(
     with pytest.raises(OutputError, match="non-empty"):
         write_dataset(out, {}, [], {})
     coverage = json.loads((out / "coverage.json").read_text("utf-8"))
-    assert coverage["terms"]["quarantined"] == 3
+    assert coverage["terms"]["quarantined"] == 2
 
 
 def test_dangling_axiom_target_is_quarantined_by_validation(
@@ -215,3 +222,180 @@ def test_replacements_only_on_obsolete_entities() -> None:
         Entity.model_validate(base)
     with pytest.raises(ValidationError, match="self_replacement"):
         Entity.model_validate({**base, "obsolete": True, "replaced_by": ["GO:9999010"]})
+
+
+# --- review follow-ups (S2-01b code review) ------------------------------------
+
+HEADER = "format-version: 1.2\ndata-version: releases/2099-01-01\n\n"
+TYPEDEFS = (
+    "\n[Typedef]\nid: part_of\nname: part of\nxref: BFO:0000050\n"
+    "\n[Typedef]\nid: regulates\nname: regulates\nxref: RO:0002211\n"
+)
+
+
+def _term(term_id: str, *lines: str, namespace: str = "biological_process") -> str:
+    body = "\n".join(lines)
+    return f"\n[Term]\nid: {term_id}\nname: t {term_id}\nnamespace: {namespace}\n{body}\n"
+
+
+def _run(text: str, tmp_path: Path, registry: PrefixRegistry):  # type: ignore[no-untyped-def]
+    path = tmp_path / "src.obo"
+    path.write_text(text, encoding="utf-8")
+    data = path.read_bytes()
+    config = SourceConfig(
+        resource="GO",
+        release="2099-01-01",
+        url=path.as_uri(),
+        file_name="go.obo",
+        sha256=hashlib.sha256(data).hexdigest(),
+        size_bytes=len(data),
+        data_version="releases/2099-01-01",
+    )
+    raw = tmp_path / "raw"
+    fetch(config, raw, allow_file_url=True)
+    manifest = build_manifest(config, raw, "go-obo/test")
+    return normalize_go(read_verified_text(config, raw), config, registry, manifest)
+
+
+def _reasons(res) -> dict[str | None, tuple[str, ...]]:  # type: ignore[no-untyped-def]
+    return {q.record_id: q.reason_codes for q in res.quarantine}
+
+
+@pytest.mark.scientific
+def test_alt_id_that_is_a_primary_id_is_not_mapped(
+    tmp_path: Path, registry: PrefixRegistry
+) -> None:
+    text = HEADER + _term("GO:9999001") + _term("GO:9999002", "alt_id: GO:9999001") + TYPEDEFS
+    res = _run(text, tmp_path, registry)
+    assert res.mappings == []
+    assert [q.reason_codes for q in res.quarantine] == [("alt_id_is_primary",)]
+
+
+@pytest.mark.scientific
+def test_shared_alt_id_is_not_mapped(tmp_path: Path, registry: PrefixRegistry) -> None:
+    text = (
+        HEADER
+        + _term("GO:9999001", "alt_id: GO:9999099")
+        + _term("GO:9999002", "alt_id: GO:9999099")
+        + TYPEDEFS
+    )
+    res = _run(text, tmp_path, registry)
+    assert res.mappings == []
+    assert sorted(q.reason_codes for q in res.quarantine) == [("alt_id_shared",)] * 2
+
+
+def test_alt_id_mapping_uses_secondary_id_method(result) -> None:  # type: ignore[no-untyped-def]
+    res, _ = result
+    assert res.mappings[0].method.value == "source_secondary_id"
+
+
+@pytest.mark.parametrize(
+    ("line", "code"),
+    [
+        ('relationship: part_of GO:9999001 {all_only="true"}', "unsupported_axiom_modifier"),
+        ("relationship: part_of GO:9999001 GO:9999003", "malformed_axiom"),
+        ('is_a: GO:9999001 {source="x"}', "unsupported_axiom_modifier"),
+        ("is_a: GO:9999001 GO:9999003", "malformed_axiom"),
+    ],
+)
+def test_axiom_modifiers_and_extra_tokens_quarantine_term(
+    tmp_path: Path, registry: PrefixRegistry, line: str, code: str
+) -> None:
+    text = HEADER + _term("GO:9999001") + _term("GO:9999002", line) + TYPEDEFS
+    assert _reasons(_run(text, tmp_path, registry)) == {"GO:9999002": (code,)}
+
+
+def test_duplicate_and_ambiguous_typedefs_are_reported(
+    tmp_path: Path, registry: PrefixRegistry
+) -> None:
+    typedefs = (
+        TYPEDEFS
+        + "\n[Typedef]\nid: part_of\nname: other\nxref: RO:0002131\n"
+        + "\n[Typedef]\nid: amb\nname: amb\nxref: RO:0002211\nxref: BFO:0000050\n"
+        + "\n[Typedef]\nid: unk\nname: unk\nxref: IAO:0000700\n"
+    )
+    text = HEADER + _term("GO:9999001") + _term("GO:9999002", "relationship: part_of GO:9999001")
+    res = _run(text + typedefs, tmp_path, registry)
+    assert res.coverage["typedefs_unresolved"] == {
+        "amb": "ambiguous_xref",
+        "part_of": "duplicate_typedef",
+        "unk": "no_registered_xref",
+    }
+    assert _reasons(res)["GO:9999002"] == ("unresolved_relation",)  # never "last one wins"
+
+
+def test_duplicate_tag_lines_are_deduplicated(tmp_path: Path, registry: PrefixRegistry) -> None:
+    text = (
+        HEADER + _term("GO:9999001") + _term("GO:9999002", "is_a: GO:9999001", "is_a: GO:9999001")
+    )
+    res = _run(text + TYPEDEFS, tmp_path, registry)
+    assert len(res.relations) == 1
+    assert res.coverage["duplicate_tag"] == {"is_a": 1}
+
+
+def test_duplicate_term_ids_quarantined(tmp_path: Path, registry: PrefixRegistry) -> None:
+    text = HEADER + _term("GO:9999001") + _term("GO:9999001") + TYPEDEFS
+    res = _run(text, tmp_path, registry)
+    assert res.entities == []
+    assert [q.reason_codes for q in res.quarantine] == [("duplicate_term_id",)] * 2
+
+
+def test_relations_to_unaccepted_targets_cascade(tmp_path: Path, registry: PrefixRegistry) -> None:
+    text = (
+        HEADER
+        + _term("GO:9999001", namespace="bogus")
+        + _term("GO:9999002", "is_a: GO:9999001")
+        + TYPEDEFS
+    )
+    res = _run(text, tmp_path, registry)
+    assert res.relations == []
+    codes = sorted(q.reason_codes for q in res.quarantine)
+    assert codes == [("target_not_accepted",), ("unknown_namespace",)]
+    assert res.coverage["ontology_relations"] == 0
+
+
+def test_instance_and_unknown_stanzas_are_accounted(
+    tmp_path: Path, registry: PrefixRegistry
+) -> None:
+    text = HEADER + _term("GO:9999001") + "\n[Instance]\nid: X:1\n\n[Weird]\nid: X:2\n" + TYPEDEFS
+    res = _run(text, tmp_path, registry)
+    assert res.coverage["not_imported_stanza"] == {"Instance": 1}
+    assert [q.reason_codes for q in res.quarantine] == [("unsupported_stanza",)]
+
+
+def test_citation_and_local_prefix_xrefs_not_kept(tmp_path: Path, registry: PrefixRegistry) -> None:
+    lines = ("xref: PMID:12345", "xref: lcbkg:a-" + "0" * 32, "xref: example:x", "xref: RHEA:12345")
+    res = _run(HEADER + _term("GO:9999001", *lines) + TYPEDEFS, tmp_path, registry)
+    assert res.entities[0].xrefs == ("rhea:12345",)
+    assert res.coverage["xref_not_kept"] == {"PMID": 1, "example": 1, "lcbkg": 1}
+
+
+def test_registry_normalize_rules(registry: PrefixRegistry) -> None:
+    assert registry.normalize("RHEA:12345") == "rhea:12345"  # exact-case synonym
+    assert registry.normalize("go:0005739") == "GO:0005739"  # case variant of preferred
+    assert registry.normalize("lcbkg:a-" + "0" * 32) is None  # project-local
+    assert registry.normalize("NOPE:1") is None
+
+
+def test_registry_rejects_synonym_collisions(registry: PrefixRegistry) -> None:
+    from dataclasses import replace
+
+    go = registry.get("GO")
+    cl = registry.get("CL")
+    assert go is not None and cl is not None
+    from lcbkg.validate.prefixes import PrefixRegistry as Registry
+
+    with pytest.raises(ValueError, match="claimed by"):
+        Registry([replace(go, synonyms=("X",)), replace(cl, synonyms=("X",))], version="t")
+
+
+def test_writer_leaves_no_partial_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from lcbkg.sources import output
+
+    def boom(*_args: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(output, "write_lf", boom)
+    with pytest.raises(OSError, match="disk full"):
+        write_dataset(tmp_path / "out", {}, [], {})
+    assert list(tmp_path.iterdir()) == []

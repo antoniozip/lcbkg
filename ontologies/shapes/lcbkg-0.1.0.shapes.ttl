@@ -294,7 +294,7 @@
         sh:minCount 1 ;
         sh:maxCount 1 ;
         sh:nodeKind sh:IRI ;
-        sh:in ( <urn:lcbkg:vocab:0.1:MappingMethod.source_xref> <urn:lcbkg:vocab:0.1:MappingMethod.curated_mapping_set> <urn:lcbkg:vocab:0.1:MappingMethod.manual_curation> <urn:lcbkg:vocab:0.1:MappingMethod.lexical_match> )
+        sh:in ( <urn:lcbkg:vocab:0.1:MappingMethod.source_xref> <urn:lcbkg:vocab:0.1:MappingMethod.source_secondary_id> <urn:lcbkg:vocab:0.1:MappingMethod.curated_mapping_set> <urn:lcbkg:vocab:0.1:MappingMethod.manual_curation> <urn:lcbkg:vocab:0.1:MappingMethod.lexical_match> )
     ] ;
     sh:property [
         sh:path <urn:lcbkg:schema:0.1:mapping_version> ;

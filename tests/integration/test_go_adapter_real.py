@@ -36,16 +36,22 @@ def test_go_release_normalizes_as_pinned() -> None:
     manifest = build_manifest(config, raw, ADAPTER_VERSION)
     result = normalize_go(text, config, PrefixRegistry.load(), manifest)
     coverage = result.coverage
-    assert coverage["terms"] == {"input": 48340, "accepted": 48339, "quarantined": 1}
-    assert [q.record_id for q in result.quarantine] == ["GO:0002391"]
-    assert coverage["quarantine_reasons"] == {"invalid_identifier": 1}
+    assert coverage["terms"] == {"input": 48340, "accepted": 48340, "quarantined": 0}
+    assert result.quarantine == []
+    # Upstream defect kept visible: an invalid 'consider' value is dropped and recorded.
+    assert coverage["dropped_values"] == [["GO:0002391", "consider", "GO:000666"]]
+    assert coverage["xref_kept"] == {"EC": 4835, "reactome": 7747, "rhea": 7876}
+    assert coverage["typedefs_unresolved"] == {
+        "has_ontology_root_term": "no_registered_xref",
+        "term_tracker_item": "no_registered_xref",
+    }
     assert coverage["entities_by_type"] == {
-        "biological_process": 30884,
+        "biological_process": 30885,
         "cellular_component": 4600,
         "molecular_activity": 12855,
     }
     assert len(result.relations) == 73634
-    assert len(result.mappings) == 3643
+    assert len(result.mappings) == 3646
     assert coverage["typedefs_resolved"]["part_of"] == "BFO:0000050"
     assert coverage["typedefs_resolved"]["positively_regulates"] == "RO:0002213"
     ids = [e.entity_id for e in result.entities]

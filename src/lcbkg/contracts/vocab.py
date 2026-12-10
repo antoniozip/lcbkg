@@ -113,6 +113,7 @@ class MappingMethod(StrEnum):
     """How an identifier mapping was obtained."""
 
     SOURCE_XREF = "source_xref"
+    SOURCE_SECONDARY_ID = "source_secondary_id"
     CURATED_MAPPING_SET = "curated_mapping_set"
     MANUAL_CURATION = "manual_curation"
     LEXICAL_MATCH = "lexical_match"

@@ -477,7 +477,7 @@ Values: `database_import`, `manual_curation`, `text_mining`, `llm_extraction`, `
 
 How an identifier mapping was obtained.
 
-Values: `source_xref`, `curated_mapping_set`, `manual_curation`, `lexical_match`
+Values: `source_xref`, `source_secondary_id`, `curated_mapping_set`, `manual_curation`, `lexical_match`
 
 ### MappingRelation
 

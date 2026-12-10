@@ -8,7 +8,10 @@ Paths are *candidate mechanisms*, not validated causal chains:
 * A path never chains edges whose specified context values differ (e.g. a human edge
   into a rat edge through a species-neutral node); such steps are pruned and counted.
   Unknown values next to specified ones are allowed only as the projection permits
-  and are reported as caveats.
+  and are reported as caveats. Under explicit hierarchy expansion of a field, values
+  where one is an is_a/part_of descendant of the other may join (the path keeps the
+  more specific value) with a caveat; unrelated values, e.g. two sibling compartments,
+  are still pruned.
 * The composed sign is the product of edge signs and is only reported when, at every
   join, the upstream edge's affected variable equals the downstream edge's subject
   variable; otherwise it is ``None`` with a caveat. It is never a net biological effect.
@@ -22,11 +25,12 @@ from collections import defaultdict, deque
 from dataclasses import dataclass
 
 from lcbkg.project.causal import CausalEdge, CausalProjection
+from lcbkg.query.context import merge_contexts
 
 MAX_LENGTH_LIMIT = 6
 DEFAULT_MAX_EXPANSIONS = 100_000
 
-_Frontier = tuple[str, tuple[str, ...], tuple[CausalEdge, ...], dict[str, str]]
+_Frontier = tuple[str, tuple[str, ...], tuple[CausalEdge, ...], dict[str, str], bool]
 
 
 @dataclass(frozen=True)
@@ -59,16 +63,11 @@ class PathResult:
     pruned_mixed_context: int
 
 
-def _merge_context(current: dict[str, str], edge: CausalEdge) -> dict[str, str] | None:
-    merged = dict(current)
-    for name, value in edge.context.items():
-        if merged.setdefault(name, value) != value:
-            return None
-    return merged
-
-
 def _make_path(
-    nodes: tuple[str, ...], edges: tuple[CausalEdge, ...], disputed: set[str]
+    nodes: tuple[str, ...],
+    edges: tuple[CausalEdge, ...],
+    disputed: set[str],
+    hierarchy_join: bool = False,
 ) -> CausalPath:
     caveats = ["composed sign is a product of edge signs, not a net effect"]
     resolved = True
@@ -91,6 +90,15 @@ def _make_path(
         caveats.append("contains edges with unknown affected variable")
     if any(f.startswith("unknown_context") for f in flags):
         caveats.append("contains edges with unknown context")
+    if any(f.startswith("context_expanded") for f in flags):
+        caveats.append("contains edges matched via ontology hierarchy expansion")
+    if any(f.startswith("broader_context") for f in flags):
+        caveats.append("contains edges stated only for a broader context than queried")
+    if hierarchy_join:
+        caveats.append(
+            "joins edges whose contexts differ but are related by ontology hierarchy "
+            "(one within the other), not identical"
+        )
     is_disputed = any(e.assertion_id in disputed for e in edges)
     if is_disputed:
         caveats.append("contains edges in conflict with or contested by other claims")
@@ -127,9 +135,11 @@ def find_paths(
     found: list[CausalPath] = []
     reason: str | None = None
     expansions = pruned = 0
-    queue: deque[_Frontier] = deque([(source, (source,), (), {})])
+    expand = projection.policy.context.expand
+    hierarchy = projection.hierarchy
+    queue: deque[_Frontier] = deque([(source, (source,), (), {}, False)])
     while queue and reason is None:
-        node, nodes, edges, context = queue.popleft()
+        node, nodes, edges, context, joined = queue.popleft()
         if len(edges) >= max_length:
             continue
         for edge in outgoing.get(node, []):
@@ -139,7 +149,7 @@ def find_paths(
             if expansions > max_expansions:
                 reason = "max_expansions"
                 break
-            merged = _merge_context(context, edge)
+            merged, join = merge_contexts(context, edge.context, expand, hierarchy)
             if merged is None:
                 pruned += 1
                 continue
@@ -148,9 +158,9 @@ def find_paths(
                 if len(found) >= max_paths:
                     reason = "max_paths"
                     break
-                found.append(_make_path(path_nodes, path_edges, disputed))
+                found.append(_make_path(path_nodes, path_edges, disputed, joined or join))
             else:
-                queue.append((edge.target, path_nodes, path_edges, merged))
+                queue.append((edge.target, path_nodes, path_edges, merged, joined or join))
     found.sort(key=lambda p: (len(p.edges), p.assertion_ids))
     return PathResult(
         source=source,

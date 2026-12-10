@@ -28,6 +28,10 @@ uv run lcbkg query lookup --input tests/fixtures/synthetic_v0_1 KIN1    # all ma
 uv run lcbkg query paths --input tests/fixtures/synthetic_v0_1 \
     --predicates tests/fixtures/synthetic_v0_1/predicates.jsonl \
     --source SENSOR --target example:process-output --taxon NCBITaxon:9606 --show-exclusions
+uv run lcbkg query paths --input tests/fixtures/synthetic_v0_1 \
+    --predicates tests/fixtures/synthetic_v0_1/predicates.jsonl \
+    --source SENSOR --target example:process-output --taxon NCBITaxon:9606 \
+    --compartment GO:0005829 --expand compartment --hierarchy data/normalized/go/2026-08-05
 ```
 
 Pinned upstream sources (ADR 0008) are described by `configs/sources/*.toml` (official dated release URL, SHA-256, size, expected `data-version`, license):
@@ -48,7 +52,7 @@ The project predicate registry (`ontologies/predicates/lcbkg_predicates.jsonl`, 
 
 Raw snapshots live under `data/raw/<resource>/<release>/` (git-ignored). The primary working copy is on the Linux workstation, not on cloud-synced storage.
 
-`lcbkg query paths` builds a strict signed causal projection (causal-family predicates only, no negated findings, resolvable sign, known affected variable, compatible context, curated/observed status) and returns bounded simple paths with assertion and evidence ids, conflicts and per-assertion exclusion reasons. `--permissive`, `--include-inferred`, `--include-hypotheses` and `--direct-only` change the policy; see ADR 0005. `--input` accepts a dataset directory (validated first) or a canonical store (verified first).
+`lcbkg query paths` builds a strict signed causal projection (causal-family predicates only, no negated findings, resolvable sign, known affected variable, compatible context, curated/observed status) and returns bounded simple paths with assertion and evidence ids, conflicts and per-assertion exclusion reasons. `--permissive`, `--include-inferred`, `--include-hypotheses` and `--direct-only` change the policy; see ADR 0005. `--input` accepts a dataset directory (validated first) or a canonical store (verified first). Context values are compared exactly unless a field is listed with `--expand` (currently `compartment`): then values that are the queried GO cellular component or its `is_a`/`part of` descendants match (flagged `context_expanded`), broader compartments are excluded in strict mode (`broader:compartment_id`) and flagged in permissive mode, compartments the hierarchy cannot place are `unresolved:compartment_id`, conflicts and contests only pair claims whose contexts can coincide, and the output reports the hierarchy used (`context_hierarchy`). `--hierarchy` takes a dataset or store containing GO terms and axioms; the followed relation is resolved by label from `--relation-registry` (default: the committed RO registry).
 
 `lcbkg validate` loads `entities.jsonl`, `evidence.jsonl`, `assertions.jsonl`, `reactions.jsonl`, `mappings.jsonl`, `assumptions.jsonl` and `manifests.jsonl` from a directory, quarantines invalid records with stable reason codes (`--quarantine out.jsonl`), prints counts as JSON and exits 1 if anything was quarantined. `--release` additionally rejects `example:` identifiers and synthetic evidence; `--shacl` also validates the RDF projection.
 

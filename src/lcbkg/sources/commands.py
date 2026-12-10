@@ -1,4 +1,4 @@
-"""``lcbkg source`` subcommands: fetch, verify and manifest for pinned snapshots."""
+"""``lcbkg source`` (fetch, verify, manifest, normalize) and ``lcbkg predicates`` commands."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from lcbkg.contracts.canonical import canonical_dict, canonical_json
-from lcbkg.sources.output import OutputError, write_dataset
+from lcbkg.sources.output import OutputError, write_catalog, write_dataset
 from lcbkg.sources.snapshot import (
     SnapshotError,
     SourceConfig,
@@ -21,6 +21,8 @@ from lcbkg.sources.snapshot import (
 
 ADAPTER_VERSION = "snapshot/0.1.0"
 DEFAULT_RAW_ROOT = Path("data/raw")
+RELATION_TERMS_FILE = "relation_terms.jsonl"
+DEFAULT_SPEC = Path("ontologies/predicates/lcbkg_predicates.spec.toml")
 
 
 def add_source_parser(sub: Any) -> None:
@@ -44,11 +46,35 @@ def add_source_parser(sub: Any) -> None:
             )
 
 
+def _normalize_ro(config: SourceConfig, raw_root: Path, output: Path) -> int:
+    from lcbkg.sources.ro import ADAPTER_VERSION as RO_ADAPTER
+    from lcbkg.sources.ro import build_relation_catalog
+    from lcbkg.store.canonical import render_records
+
+    text = read_verified_text(config, raw_root)
+    manifest = build_manifest(config, raw_root, RO_ADAPTER)
+    result = build_relation_catalog(text, config)
+    ordered = sorted(result.relations, key=lambda r: r.relation_id)
+    artifacts = {
+        RELATION_TERMS_FILE: "".join(canonical_json(canonical_dict(r)) + "\n" for r in ordered),
+        "manifests.jsonl": render_records("source_manifest", [manifest]),
+    }
+    write_catalog(output, artifacts, result.quarantine, result.coverage)
+    counts = result.coverage["typedefs"]
+    sys.stdout.write(
+        f"typedefs: {counts['input']}  accepted: {counts['accepted']}  "
+        f"quarantined: {counts['quarantined']}  obsolete: {counts['obsolete']} -> {output}\n"
+    )
+    return 1 if result.quarantine else 0
+
+
 def _normalize(config: SourceConfig, raw_root: Path, output: Path) -> int:
     from lcbkg.sources.go import ADAPTER_VERSION as GO_ADAPTER
     from lcbkg.sources.go import normalize_go
     from lcbkg.validate.prefixes import PrefixRegistry
 
+    if config.resource == "RO":
+        return _normalize_ro(config, raw_root, output)
     if config.resource != "GO":
         raise SnapshotError(f"no normalizer for resource {config.resource!r} yet")
     text = read_verified_text(config, raw_root)
@@ -92,4 +118,67 @@ def run_source(args: argparse.Namespace) -> int:
     except (SnapshotError, OutputError, OSError, ValueError) as exc:
         sys.stderr.write(f"source {args.source_command} failed: {exc}\n")
         return 2 if args.source_command == "fetch" else 1
+    return 0
+
+
+def add_predicates_parser(sub: Any) -> None:
+    """Register ``predicates resolve``."""
+    predicates = sub.add_parser("predicates", help="Project predicate registry.")
+    psub = predicates.add_subparsers(dest="predicates_command", required=True)
+    resolve = psub.add_parser(
+        "resolve", help="Resolve the curated spec by label against the pinned RO (offline)."
+    )
+    resolve.add_argument("--spec", type=Path, default=DEFAULT_SPEC)
+    resolve.add_argument("--raw-root", type=Path, default=DEFAULT_RAW_ROOT)
+    resolve.add_argument(
+        "--output", type=Path, default=None, help="Directory (default: the spec's directory)."
+    )
+    resolve.add_argument(
+        "--check", action="store_true", help="Fail if the files on disk differ; write nothing."
+    )
+
+
+def run_predicates(args: argparse.Namespace) -> int:
+    """Resolve the predicate spec; write or check the registry files."""
+    from lcbkg.sources.predicates import load_spec, render_registry, resolve_predicates
+    from lcbkg.sources.ro import ADAPTER_VERSION as RO_ADAPTER
+    from lcbkg.sources.ro import RelationCatalog, build_relation_catalog
+    from lcbkg.store.canonical import write_lf
+    from lcbkg.validate.prefixes import PrefixRegistry
+
+    output = args.output or args.spec.parent
+    try:
+        spec = load_spec(args.spec)
+        config = load_source_config(args.spec.parent / spec.header.source_config)
+        if config.resource != "RO":
+            raise SnapshotError(f"predicate specs resolve against RO, not {config.resource!r}")
+        text = read_verified_text(config, args.raw_root)
+        catalog_result = build_relation_catalog(text, config)
+        catalog = RelationCatalog(catalog_result.relations, catalog_result.quarantined_labels)
+        definitions = resolve_predicates(spec, catalog, PrefixRegistry.load())
+        files = render_registry(definitions, build_manifest(config, args.raw_root, RO_ADAPTER))
+    except (SnapshotError, OSError, ValueError) as exc:
+        problems = getattr(exc, "problems", None) or [str(exc)]
+        sys.stderr.write("predicates resolve failed:\n" + "".join(f"  {p}\n" for p in problems))
+        return 1
+    if args.check:
+        stale = [
+            name
+            for name, text in sorted(files.items())
+            if not (output / name).is_file() or (output / name).read_bytes() != text.encode()
+        ]
+        if stale:
+            sys.stderr.write(f"predicate registry out of date: {stale}\n")
+            return 1
+        sys.stdout.write(f"ok: {len(definitions)} predicates up to date in {output}\n")
+        return 0
+    output.mkdir(parents=True, exist_ok=True)
+    staged = []
+    for name, text in sorted(files.items()):  # stage all, then rename each into place
+        tmp = output / f".{name}.tmp"
+        write_lf(tmp, text)
+        staged.append((tmp, output / name))
+    for tmp, final in staged:
+        tmp.replace(final)
+    sys.stdout.write(f"wrote {len(definitions)} predicates -> {output}\n")
     return 0

@@ -39,7 +39,12 @@ uv run lcbkg source manifest --config configs/sources/go.toml   # SourceManifest
 uv run pytest -q -m integration                                  # parse the real pinned GO/RO snapshots if present
 uv run lcbkg source normalize --config configs/sources/go.toml --output data/normalized/go/2026-08-05
 uv run lcbkg build --config configs/go.toml --output data/releases/go-2026-08-05   # release-mode store of GO
+uv run lcbkg source normalize --config configs/sources/ro.toml --output data/normalized/ro/2026-09-04   # RO relation catalog
+uv run lcbkg predicates resolve            # resolve the curated spec by label against the pinned RO
+uv run lcbkg predicates resolve --check    # fail if ontologies/predicates/*.jsonl are stale
 ```
+
+The project predicate registry (`ontologies/predicates/lcbkg_predicates.jsonl`, 33 RO/BFO relations) is generated from the curated spec `ontologies/predicates/lcbkg_predicates.spec.toml`, which names relations by their exact RO label and adds project semantics (family, sign, implied directness/affected variable, entity-type domain/range). Identifiers and definitions come from the pinned `ro.obo`; never edit the generated registry by hand. Its curated semantics are unreviewed. Use it with `lcbkg query paths --predicates ontologies/predicates/lcbkg_predicates.jsonl`.
 
 Raw snapshots live under `data/raw/<resource>/<release>/` (git-ignored). The primary working copy is on the Linux workstation, not on cloud-synced storage.
 
@@ -58,7 +63,7 @@ Test markers: `integration` (opt-in, may require network or snapshots), `scienti
 ```text
 configs/      build profiles, source releases, query policies (empty)
 schemas/      generated JSON Schemas per schema version
-ontologies/   pinned prefix registry, generated SHACL shapes
+ontologies/   pinned prefix registry, curated predicate spec + resolved registry, generated SHACL shapes
 scripts/      one-off, network-using maintenance scripts (not run by tests)
 src/lcbkg/    package: contracts, normalize (ids), validate, store (rdf); other subpackages are placeholders
 data/         generated data, git-ignored except manifests

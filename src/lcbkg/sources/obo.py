@@ -228,6 +228,21 @@ def _split_items(inner: str) -> list[str]:
     return [item.strip() for item in items if item.strip()]
 
 
+def modifier_keys(inner: str) -> list[str]:
+    """Keys of a ``{key=value, ...}`` modifier block (inner text, braces removed).
+
+    Raises:
+        ValueError: if an item has no ``=`` or quotes are unbalanced.
+    """
+    keys = []
+    for item in _split_items(inner):
+        key, sep, _ = item.partition("=")
+        if not sep or not key.strip():
+            raise ValueError(f"modifier item without key=value: {item!r}")
+        keys.append(key.strip())
+    return keys
+
+
 def _parse_dbxref(item: str) -> DbXref:
     body, modifiers = _trailing_modifiers(item, True)
     quote = _scan(body, False, '"')

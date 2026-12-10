@@ -1,0 +1,299 @@
+# Curated LCB-KG predicate registry spec (S2-01c, ADR 0008).
+#
+# Each entry names an RO relation by its EXACT label in the pinned release; identifiers,
+# labels, definitions and logical characteristics are resolved from the pinned file by
+#   lcbkg predicates resolve        (writes lcbkg_predicates.jsonl + manifest.jsonl)
+#   lcbkg predicates resolve --check
+# source_config is relative to this file. Never write relation identifiers here. Project semantics (family, sign, implied
+# directness/variable, entity-type domain/range) are curated and UNREVIEWED.
+
+[spec]
+version = "0.1.0"
+source_config = "../../configs/sources/ro.toml"
+
+[[predicate]]
+relation_label = "directly positively regulates activity of"
+family = "causal"
+causal_sign = 1
+implied_directness = "direct"
+allowed_object_variables = ["activity"]
+require_ancestor_labels = ["directly regulates activity of"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+scope_note = "Use only when the source states an effect on the object's activity; the object variable is its activity."
+counterexamples = ["A physical interaction without a reported effect on activity does not qualify."]
+
+[[predicate]]
+relation_label = "directly positively regulates quantity of"
+family = "causal"
+causal_sign = 1
+implied_directness = "direct"
+allowed_object_variables = ["abundance", "concentration"]
+require_ancestor_labels = ["directly regulates quantity of"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "transcript", "chemical_entity"]
+scope_note = "Use only when the source states an effect on the object's amount (abundance or concentration); state which in object_variable."
+counterexamples = ["A correlation between amounts (e.g. coexpression) does not qualify."]
+
+[[predicate]]
+relation_label = "directly negatively regulates activity of"
+family = "causal"
+causal_sign = -1
+implied_directness = "direct"
+allowed_object_variables = ["activity"]
+require_ancestor_labels = ["directly regulates activity of"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+scope_note = "Use only when the source states an effect on the object's activity; the object variable is its activity."
+counterexamples = ["A physical interaction without a reported effect on activity does not qualify."]
+
+[[predicate]]
+relation_label = "directly negatively regulates quantity of"
+family = "causal"
+causal_sign = -1
+implied_directness = "direct"
+allowed_object_variables = ["abundance", "concentration"]
+require_ancestor_labels = ["directly regulates quantity of"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "transcript", "chemical_entity"]
+scope_note = "Use only when the source states an effect on the object's amount (abundance or concentration); state which in object_variable."
+counterexamples = ["A correlation between amounts (e.g. coexpression) does not qualify."]
+
+[[predicate]]
+relation_label = "indirectly positively regulates activity of"
+family = "causal"
+causal_sign = 1
+implied_directness = "indirect"
+allowed_object_variables = ["activity"]
+require_ancestor_labels = ["indirectly regulates activity of"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+scope_note = "Use only when the source states an effect on the object's activity; the object variable is its activity."
+counterexamples = ["A physical interaction without a reported effect on activity does not qualify."]
+
+[[predicate]]
+relation_label = "indirectly positively regulates quantity of"
+family = "causal"
+causal_sign = 1
+implied_directness = "indirect"
+allowed_object_variables = ["abundance", "concentration"]
+require_ancestor_labels = ["indirectly regulates quantity of"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "transcript", "chemical_entity"]
+scope_note = "Use only when the source states an effect on the object's amount (abundance or concentration); state which in object_variable. RO defines indirect here as no physical interaction (activity relations: not immediately upstream)."
+counterexamples = ["A correlation between amounts (e.g. coexpression) does not qualify."]
+
+[[predicate]]
+relation_label = "indirectly negatively regulates activity of"
+family = "causal"
+causal_sign = -1
+implied_directness = "indirect"
+allowed_object_variables = ["activity"]
+require_ancestor_labels = ["indirectly regulates activity of"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+scope_note = "Use only when the source states an effect on the object's activity; the object variable is its activity."
+counterexamples = ["A physical interaction without a reported effect on activity does not qualify."]
+
+[[predicate]]
+relation_label = "indirectly negatively regulates quantity of"
+family = "causal"
+causal_sign = -1
+implied_directness = "indirect"
+allowed_object_variables = ["abundance", "concentration"]
+require_ancestor_labels = ["indirectly regulates quantity of"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "transcript", "chemical_entity"]
+scope_note = "Use only when the source states an effect on the object's amount (abundance or concentration); state which in object_variable. RO defines indirect here as no physical interaction (activity relations: not immediately upstream)."
+counterexamples = ["A correlation between amounts (e.g. coexpression) does not qualify."]
+
+[[predicate]]
+relation_label = "directly regulates activity of"
+family = "causal"
+implied_directness = "direct"
+allowed_object_variables = ["activity"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+scope_note = "Unsigned: the sign must come from the assertion qualifier; otherwise the edge stays unsigned and is excluded from signed projections."
+
+[[predicate]]
+relation_label = "positively regulates"
+family = "causal"
+causal_sign = 1
+allowed_object_variables = ["activity", "process_rate"]
+require_ancestor_labels = ["regulates", "causally upstream of, positive effect"]
+domain_types = ["biological_process", "molecular_activity"]
+range_types = ["biological_process", "molecular_activity"]
+scope_note = "Between processes or molecular activities (RO/GO sense). Directness is not implied. GO class axioms with this relation are ontology relations, never assertions."
+
+[[predicate]]
+relation_label = "causally upstream of, positive effect"
+family = "causal"
+causal_sign = 1
+allowed_object_variables = ["activity", "process_rate"]
+require_ancestor_labels = ["causally upstream of"]
+domain_types = ["biological_process", "molecular_activity"]
+range_types = ["biological_process", "molecular_activity"]
+scope_note = "RO: the subject process is required for the object process (necessity, not a dose-dependent increase); weaker than positively regulates."
+
+[[predicate]]
+relation_label = "is small molecule activator of"
+family = "causal"
+causal_sign = 1
+allowed_object_variables = ["activity", "process_rate"]
+require_ancestor_labels = ["is small molecule regulator of", "capable of positively regulating"]
+domain_types = ["chemical_entity"]
+range_types = ["biological_process", "molecular_activity"]
+scope_note = "Subject is a small-molecule chemical entity; object is a process or molecular activity."
+
+[[predicate]]
+relation_label = "negatively regulates"
+family = "causal"
+causal_sign = -1
+allowed_object_variables = ["activity", "process_rate"]
+require_ancestor_labels = ["regulates", "causally upstream of, negative effect"]
+domain_types = ["biological_process", "molecular_activity"]
+range_types = ["biological_process", "molecular_activity"]
+scope_note = "Between processes or molecular activities (RO/GO sense). Directness is not implied. GO class axioms with this relation are ontology relations, never assertions."
+
+[[predicate]]
+relation_label = "causally upstream of, negative effect"
+family = "causal"
+causal_sign = -1
+allowed_object_variables = ["activity", "process_rate"]
+require_ancestor_labels = ["causally upstream of"]
+domain_types = ["biological_process", "molecular_activity"]
+range_types = ["biological_process", "molecular_activity"]
+scope_note = "RO: the subject process decreases execution of the object process; weaker than negatively regulates."
+
+[[predicate]]
+relation_label = "is small molecule inhibitor of"
+family = "causal"
+causal_sign = -1
+allowed_object_variables = ["activity", "process_rate"]
+require_ancestor_labels = ["is small molecule regulator of", "capable of negatively regulating"]
+domain_types = ["chemical_entity"]
+range_types = ["biological_process", "molecular_activity"]
+scope_note = "Subject is a small-molecule chemical entity; object is a process or molecular activity."
+
+[[predicate]]
+relation_label = "regulates"
+family = "causal"
+allowed_object_variables = ["activity", "process_rate"]
+domain_types = ["biological_process", "molecular_activity"]
+range_types = ["biological_process", "molecular_activity"]
+scope_note = "Unsigned process regulation; excluded from signed projections unless the assertion carries a sign."
+
+[[predicate]]
+relation_label = "part of"
+family = "taxonomy_structure"
+domain_types = ["cellular_component", "protein_complex", "protein", "protein_isoform", "proteoform", "rna", "chemical_entity", "biological_process", "molecular_activity", "anatomical_entity"]
+range_types = ["cellular_component", "protein_complex", "biological_process", "anatomical_entity"]
+scope_note = "Instance-level parthood claim. Transitivity is recorded from RO but not used for inference."
+
+[[predicate]]
+relation_label = "has part"
+family = "taxonomy_structure"
+domain_types = ["cellular_component", "protein_complex", "biological_process", "anatomical_entity"]
+range_types = ["cellular_component", "protein_complex", "protein", "protein_isoform", "proteoform", "rna", "chemical_entity", "biological_process", "molecular_activity", "anatomical_entity"]
+
+[[predicate]]
+relation_label = "has component"
+family = "taxonomy_structure"
+domain_types = ["protein_complex"]
+range_types = ["protein", "protein_isoform", "proteoform", "rna", "chemical_entity", "protein_complex"]
+scope_note = "Complex membership (subunits)."
+
+[[predicate]]
+relation_label = "located in"
+family = "localization_expression"
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "transcript", "chemical_entity", "cellular_component"]
+range_types = ["cellular_component", "anatomical_entity"]
+scope_note = "Localization in a stated context; not evidence of activity there."
+
+[[predicate]]
+relation_label = "expressed in"
+family = "localization_expression"
+domain_types = ["gene", "transcript", "rna", "protein", "protein_isoform"]
+range_types = ["anatomical_entity", "cell_type"]
+counterexamples = ["Expression is not functional activity and is not a causal claim."]
+
+[[predicate]]
+relation_label = "has gene product"
+family = "genetic"
+domain_types = ["gene"]
+range_types = ["protein", "protein_isoform", "rna", "transcript"]
+scope_note = "Gene and product must share the same taxon."
+
+[[predicate]]
+relation_label = "transcribed from"
+family = "genetic"
+domain_types = ["transcript", "rna"]
+range_types = ["gene"]
+
+[[predicate]]
+relation_label = "transcribed to"
+family = "genetic"
+domain_types = ["gene"]
+range_types = ["transcript", "rna"]
+
+[[predicate]]
+relation_label = "molecularly interacts with"
+family = "physical"
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+scope_note = "Direct physical contact between molecular entities; genes are excluded (gene-level interaction records are not physical contacts of gene products)."
+counterexamples = ["A physical interaction is not evidence of activation or inhibition."]
+
+[[predicate]]
+relation_label = "enables"
+family = "functional"
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+range_types = ["molecular_activity"]
+
+[[predicate]]
+relation_label = "involved in"
+family = "functional"
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+range_types = ["biological_process"]
+counterexamples = ["Participation in a process is not a causal or signed effect on it."]
+
+[[predicate]]
+relation_label = "participates in"
+family = "functional"
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity", "gene", "cellular_component"]
+range_types = ["biological_process", "molecular_activity"]
+counterexamples = ["Participation in a process is not a causal or signed effect on it."]
+
+[[predicate]]
+relation_label = "has participant"
+family = "functional"
+domain_types = ["biological_process", "molecular_activity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity", "gene", "cellular_component"]
+
+[[predicate]]
+relation_label = "capable of"
+family = "functional"
+domain_types = ["cell_type", "protein_complex", "protein", "protein_isoform", "proteoform", "rna"]
+range_types = ["biological_process", "molecular_activity"]
+
+[[predicate]]
+relation_label = "has input"
+family = "biochemical"
+domain_types = ["biological_process", "molecular_activity", "reaction", "transport_event"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+scope_note = "Process-level summary only; reactions are modeled as n-ary events with participant roles and stoichiometry."
+
+[[predicate]]
+relation_label = "has output"
+family = "biochemical"
+domain_types = ["biological_process", "molecular_activity", "reaction", "transport_event"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+scope_note = "Process-level summary only; reactions are modeled as n-ary events with participant roles and stoichiometry."
+
+[[predicate]]
+relation_label = "correlated with"
+family = "observational"
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity", "gene", "transcript", "biological_process", "physiological_property", "phenotype", "disease"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity", "gene", "transcript", "biological_process", "physiological_property", "phenotype", "disease"]
+counterexamples = ["Statistical dependence is not causation and never enters causal projections."]

@@ -14,14 +14,21 @@ explicit reasons. In strict mode an assertion is included only if all hold:
 * its epistemic status is observed or imported_curated, unless inferred claims or
   hypotheses are explicitly included (``inferred_excluded`` / ``hypothesis_excluded``);
 * subject and object satisfy the predicate's domain and range (``domain_violation`` /
-  ``range_violation``).
+  ``range_violation``);
+* qualifiers agree with what the predicate implies (``directness_conflict`` /
+  ``variable_conflict``). An unknown directness, or an unknown affected variable when the
+  predicate admits exactly one, is taken from the predicate and flagged
+  (``directness_from_predicate`` / ``object_variable_from_predicate``).
 
 Disagreements are surfaced, never averaged:
 
 * :class:`Conflict`: included edges with opposite signs for the same source and target
   whose affected variables are equal or unknown (unknown may hide a conflict);
 * :class:`Contest`: an included edge opposed by an *excluded* assertion in a compatible
-  context (opposite-sign hypothesis/inferred claim, or a negated finding).
+  context (opposite-sign hypothesis/inferred claim, or a negated finding). The opposing
+  claim must be about the same mechanism: compatible affected variable and compatible
+  directness (a direct activation and an indirect inhibition can coexist), and a negated
+  finding contests only an edge of its own sign, or any edge if it is unsigned.
 """
 
 from __future__ import annotations
@@ -120,6 +127,8 @@ class _Assessment:
     sign: int | None
     causal: bool
     context_ok: bool
+    directness: Directness
+    object_variable: str | None
 
 
 def _node_types(dataset: Dataset) -> dict[str, EntityType]:
@@ -157,18 +166,33 @@ def _assess(
         reasons.append("negated_finding")
     intrinsic = definition.causal_sign if definition else None
     sign = q.sign if q.sign is not None else intrinsic
+    directness = q.directness
+    object_variable = q.object_variable.value if q.object_variable else None
     if causal:  # sign and variable checks only make sense for causal predicates
+        assert definition is not None
         if q.sign is not None and intrinsic is not None and q.sign != intrinsic:
             reasons.append("sign_conflict")
             sign = None
         elif sign is None and not q.negated:
             reasons.append("unsigned")
-        if q.object_variable is None:
+        implied = definition.implied_directness
+        if implied is not None and directness is Directness.UNKNOWN:
+            directness = implied
+            flags.append("directness_from_predicate")
+        elif implied is not None and directness is not implied:
+            reasons.append("directness_conflict")
+        allowed = definition.allowed_object_variables
+        if q.object_variable is not None and allowed and q.object_variable not in allowed:
+            reasons.append("variable_conflict")
+        elif q.object_variable is None and len(allowed) == 1:
+            object_variable = allowed[0].value
+            flags.append("object_variable_from_predicate")
+        if object_variable is None:
             if policy.context.mode is ContextMode.STRICT:
                 reasons.append("affected_variable_unknown")
             else:
                 flags.append("affected_variable_unknown")
-    if policy.direct_only and q.directness is not Directness.DIRECT:
+    if policy.direct_only and directness is not Directness.DIRECT:
         reasons.append("not_direct")
     status = q.epistemic_status
     if status is EpistemicStatus.INFERRED:
@@ -183,7 +207,14 @@ def _assess(
     reasons.extend(match.reasons)
     flags.extend(f"unknown_context:{f}" for f in match.unknown_fields if match.matched)
     return _Assessment(
-        a, tuple(sorted(set(reasons))), tuple(sorted(flags)), sign, causal, match.matched
+        a,
+        tuple(sorted(set(reasons))),
+        tuple(sorted(flags)),
+        sign,
+        causal,
+        match.matched,
+        directness,
+        object_variable,
     )
 
 
@@ -196,9 +227,9 @@ def _edge(item: _Assessment) -> CausalEdge:
         target=a.object_id,
         predicate_id=a.predicate_id,
         sign=item.sign,
-        directness=q.directness.value,
+        directness=item.directness.value,
         subject_variable=q.subject_variable.value if q.subject_variable else None,
-        object_variable=q.object_variable.value if q.object_variable else None,
+        object_variable=item.object_variable,
         epistemic_status=q.epistemic_status.value,
         context={k: v for k, v in a.context.model_dump().items() if v is not None},
         evidence_ids=tuple(sorted(a.evidence_ids)),
@@ -241,6 +272,11 @@ def _variables_compatible(a: str | None, b: str | None) -> bool:
     return a is None or b is None or a == b
 
 
+def _directness_compatible(a: str, b: Directness) -> bool:
+    unknown = Directness.UNKNOWN.value
+    return a == unknown or b is Directness.UNKNOWN or a == b.value
+
+
 def _conflicts(edges: list[CausalEdge]) -> tuple[Conflict, ...]:
     groups: dict[tuple[str, str], list[CausalEdge]] = defaultdict(list)
     for e in edges:
@@ -272,12 +308,13 @@ def _contests(edges: list[CausalEdge], excluded: list[_Assessment]) -> tuple[Con
             a = x.assertion
             if not x.context_ok or (a.subject_id, a.object_id) != (e.source, e.target):
                 continue
-            variable = a.qualifiers.object_variable
-            if not _variables_compatible(e.object_variable, variable.value if variable else None):
+            if not _variables_compatible(e.object_variable, x.object_variable):
                 continue
-            if a.qualifiers.negated and x.causal:
+            if not _directness_compatible(e.directness, x.directness):
+                continue
+            if a.qualifiers.negated and x.causal and x.sign in (None, e.sign):
                 negating.append(a.assertion_id)
-            elif x.causal and x.sign is not None and x.sign != e.sign:
+            elif not a.qualifiers.negated and x.causal and x.sign is not None and x.sign != e.sign:
                 opposite.append(a.assertion_id)
         if opposite or negating:
             out.append(Contest(e.assertion_id, tuple(sorted(opposite)), tuple(sorted(negating))))

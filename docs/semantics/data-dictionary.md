@@ -225,14 +225,48 @@ Semantics of one predicate.
 | `causal_sign` | `-1 \| 1 \| null` | no | Intrinsic sign of a causal predicate (+1 positive, -1 negative); null when the sign is carried only by assertion qualifiers. |
 | `domain_types` | `list[EntityType]` | yes | Allowed subject entity types. |
 | `range_types` | `list[EntityType]` | yes | Allowed object entity types. |
+| `implied_directness` | `Directness \| null` | no | Directness implied by a causal predicate (direct or indirect); null when the predicate leaves directness open. |
+| `allowed_object_variables` | `list[VariableKind]` | no | Affected object variables a causal predicate admits; empty means unconstrained. A single value is used when an assertion leaves it unknown. |
 | `symmetric` | `boolean` | no |  |
 | `transitive` | `boolean` | no |  |
+| `scope_note` | `string \| null` | no | Project usage note (curation guidance, not a definition). |
+| `definition_source` | `SourceRecordRef \| null` | no | Record the label/definition were copied from (e.g. the pinned RO term); null for project-local predicates. |
 | `mappings` | `list[PredicateMapping]` | no |  |
 | `examples` | `list[string]` | no |  |
 | `counterexamples` | `list[string]` | no |  |
 | `review_status` | `ReviewStatus` | no |  |
 
 JSON Schema: [`schemas/0.1.0/predicate_definition.schema.json`](../../schemas/0.1.0/predicate_definition.schema.json)
+
+### `relation_term` — RelationTerm
+
+One relation (OBO ``[Typedef]``) of a pinned relation ontology such as RO.
+
+A catalog entry, not a dataset record: it describes a relation as published by the
+source so that project predicates can be resolved against it by label. Logical
+characteristics are copied verbatim from the source and are documentation only; no
+inference uses them in schema 0.1.0.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `schema_version` | `'0.1.0'` | yes |  |
+| `relation_id` | `CURIE` | yes |  |
+| `label` | `string` | yes |  |
+| `definition` | `string \| null` | no | Source text definition. |
+| `synonyms` | `list[string]` | no | EXACT synonyms only. |
+| `obsolete` | `boolean` | no |  |
+| `replaced_by` | `list[CURIE]` | no |  |
+| `parent_ids` | `list[CURIE]` | no | ``is_a`` parents. |
+| `inverse_ids` | `list[CURIE]` | no | ``inverse_of`` targets. |
+| `domain_ids` | `list[CURIE]` | no |  |
+| `range_ids` | `list[CURIE]` | no |  |
+| `transitive` | `boolean` | no |  |
+| `symmetric` | `boolean` | no |  |
+| `asymmetric` | `boolean` | no |  |
+| `functional` | `boolean` | no |  |
+| `source` | `SourceRecordRef` | yes |  |
+
+JSON Schema: [`schemas/0.1.0/relation_term.schema.json`](../../schemas/0.1.0/relation_term.schema.json)
 
 ## Nested types
 

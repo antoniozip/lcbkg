@@ -1,5 +1,15 @@
 {
   "$defs": {
+    "Directness": {
+      "description": "Mechanistic directness of a regulatory or interaction claim.",
+      "enum": [
+        "direct",
+        "indirect",
+        "unknown"
+      ],
+      "title": "Directness",
+      "type": "string"
+    },
     "EntityType": {
       "description": "Biological or contextual entity class (PLAN.md 2.2).\n\nGene, transcript, protein, protein form, complex and molecular activity are deliberately\ndistinct and must never be merged by shared symbol.",
       "enum": [
@@ -95,6 +105,63 @@
       ],
       "title": "ReviewStatus",
       "type": "string"
+    },
+    "SourceRecordRef": {
+      "additionalProperties": false,
+      "description": "Pointer to the original upstream record an item was derived from.",
+      "properties": {
+        "raw_record_pointer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Location of the raw record inside the snapshot (file path + line/offset).",
+          "title": "Raw Record Pointer"
+        },
+        "record_id": {
+          "description": "Identifier of the original upstream record.",
+          "minLength": 1,
+          "title": "Record Id",
+          "type": "string"
+        },
+        "source_name": {
+          "description": "Upstream resource name, e.g. 'SIGNOR'.",
+          "minLength": 1,
+          "title": "Source Name",
+          "type": "string"
+        },
+        "source_version": {
+          "description": "Release identifier, or dated content-hashed snapshot id when the source has no official version. Never invented.",
+          "minLength": 1,
+          "title": "Source Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_name",
+        "source_version",
+        "record_id"
+      ],
+      "title": "SourceRecordRef",
+      "type": "object"
+    },
+    "VariableKind": {
+      "description": "Which property of an entity a regulatory claim refers to (AGENTS.md 9).",
+      "enum": [
+        "activity",
+        "abundance",
+        "concentration",
+        "localization",
+        "modification_state",
+        "process_rate"
+      ],
+      "title": "VariableKind",
+      "type": "string"
     }
   },
   "$id": "urn:lcbkg:schema:0.1.0:predicate_definition",
@@ -102,6 +169,15 @@
   "additionalProperties": false,
   "description": "Semantics of one predicate.",
   "properties": {
+    "allowed_object_variables": {
+      "default": [],
+      "description": "Affected object variables a causal predicate admits; empty means unconstrained. A single value is used when an assertion leaves it unknown.",
+      "items": {
+        "$ref": "#/$defs/VariableKind"
+      },
+      "title": "Allowed Object Variables",
+      "type": "array"
+    },
     "causal_sign": {
       "anyOf": [
         {
@@ -132,6 +208,18 @@
       "title": "Definition",
       "type": "string"
     },
+    "definition_source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SourceRecordRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Record the label/definition were copied from (e.g. the pinned RO term); null for project-local predicates."
+    },
     "domain_types": {
       "description": "Allowed subject entity types.",
       "items": {
@@ -151,6 +239,18 @@
     },
     "family": {
       "$ref": "#/$defs/PredicateFamily"
+    },
+    "implied_directness": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Directness"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Directness implied by a causal predicate (direct or indirect); null when the predicate leaves directness open."
     },
     "label": {
       "minLength": 1,
@@ -192,6 +292,19 @@
       "const": "0.1.0",
       "title": "Schema Version",
       "type": "string"
+    },
+    "scope_note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Project usage note (curation guidance, not a definition).",
+      "title": "Scope Note"
     },
     "symmetric": {
       "default": false,

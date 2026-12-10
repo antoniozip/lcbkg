@@ -1,0 +1,18 @@
+# SIGNOR 4.0 quarterly release Oct2026 (official archived release file; CC BY 4.0 per
+# https://signor.uniroma2.it/documentation). One causal relation per row, 27 TSV columns.
+[source]
+resource = "SIGNOR"
+release = "Oct2026"
+url = "https://signor.uniroma2.it/releases/Oct2026_release.txt"
+file_name = "Oct2026_release.txt"
+sha256 = "63db6f65e9148e81354f564c3c3cdfc9ee45dc421553bd0926e5fae511ef9d06"
+size_bytes = 21425930
+license_id = "CC-BY-4.0"
+terms_url = "https://creativecommons.org/licenses/by/4.0/"
+redistribution = "permitted_with_conditions"
+citation = "Lo Surdo P, et al. SIGNOR 4.0: the 2025 update with focus on phosphorylation data. Nucleic Acids Res. 2026;54(D1):D682-D690. doi:10.1093/nar/gkaf1237. PMID:41243950"
+limitations = [
+  "TAX_ID is the organism of the experiment, not the taxon of the entities; -1 or empty means not stated.",
+  "Some relations are curator inferences from protein family members (NOTES), without premises.",
+  "Entities are referenced by id only; complex, family, phenotype and stimulus definitions are separate, unversioned SIGNOR files.",
+]

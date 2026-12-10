@@ -12,6 +12,14 @@ Layout: ``<raw_root>/<resource-lowercase>/<release>/`` holds the data file, a
 * ``read_verified_text`` hashes and decodes the same bytes it returns, so adapters
   never parse a file that changed after verification. Symlinks are rejected.
 * Nothing is invented: missing retrieval time or any mismatch is an error.
+* Sources that serve a file only through an HTML form (e.g. SIGNOR entity lists) are
+  fetched with an URL-encoded POST (``post_form``); the request is recorded in the
+  manifest. A redirect of such a POST is refused (urllib would silently turn it into a
+  GET of another URL, falsifying the recorded request).
+* Unversioned sources are pinned as dated snapshots (``release_kind = "dated_snapshot"``,
+  label ``snapshot-YYYY-MM-DD`` = pin date): the label names the directory and
+  ``snapshot_id``, but the manifest's official ``release`` stays null; the SHA-256 pin
+  identifies the content.
 """
 
 from __future__ import annotations
@@ -19,12 +27,15 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import os
+import re
 import tempfile
 import tomllib
+import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from lcbkg.contracts import SourceManifest
 from lcbkg.contracts.base import SCHEMA_VERSION, CanonicalModel
@@ -44,10 +55,15 @@ class SnapshotError(RuntimeError):
 
 
 class SourceConfig(CanonicalModel):
-    """Pinned description of one official source release."""
+    """Pinned description of one source file: an official release or a dated snapshot."""
 
     resource: str = Field(pattern=SAFE_NAME)
-    release: str = Field(pattern=SAFE_NAME, description="Official release id (never invented).")
+    release: str = Field(
+        pattern=SAFE_NAME,
+        description="Official release id (never invented), or for a dated snapshot the "
+        "label snapshot-YYYY-MM-DD (pin date).",
+    )
+    release_kind: Literal["official", "dated_snapshot"] = "official"
     url: str = Field(pattern=r"^(https?|file)://\S+$")
     file_name: str = Field(pattern=SAFE_NAME)
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -61,6 +77,42 @@ class SourceConfig(CanonicalModel):
     citation: str | None = None
     taxon_coverage: tuple[str, ...] = ()
     limitations: tuple[str, ...] = ()
+    post_form: dict[str, str] | None = Field(
+        default=None,
+        description="Form fields of an URL-encoded HTTP POST, for sources that serve the "
+        "file only through a form; null for a plain GET. Fields are sent sorted by name; "
+        "names and values must be non-empty (no repeated or order-dependent fields).",
+    )
+
+    @model_validator(mode="after")
+    def _release_label_matches_kind(self) -> SourceConfig:
+        snapshot = re.fullmatch(r"snapshot-\d{4}-\d{2}-\d{2}", self.release) is not None
+        if self.release_kind == "dated_snapshot" and not snapshot:
+            raise ValueError("a dated_snapshot release must be labeled snapshot-YYYY-MM-DD")
+        if self.release_kind == "official" and self.release.startswith("snapshot-"):
+            raise ValueError("snapshot-* labels require release_kind = 'dated_snapshot'")
+        return self
+
+    @model_validator(mode="after")
+    def _post_only_over_http(self) -> SourceConfig:
+        if self.post_form is not None:
+            if not self.url.startswith(("http://", "https://")):
+                raise ValueError("post_form requires an http(s) url")
+            if not self.post_form or not all(k and v for k, v in self.post_form.items()):
+                raise ValueError("post_form must have non-empty field names and values")
+        return self
+
+    def access_note(self) -> str | None:
+        """Human-readable description of a non-GET retrieval, for the manifest."""
+        if self.post_form is None:
+            return None
+        fields = _form_body(self.post_form).decode("ascii")
+        return f"Retrieved by HTTP POST to {self.url} with URL-encoded form fields {fields}."
+
+
+def _form_body(form: dict[str, str]) -> bytes:
+    """The exact request body sent for ``form`` (also used in the manifest note)."""
+    return urllib.parse.urlencode(sorted(form.items())).encode("ascii")
 
 
 def load_source_config(path: Path) -> SourceConfig:
@@ -136,6 +188,44 @@ def verify_snapshot(config: SourceConfig, raw_root: Path) -> Path:
     return _data_path(config, raw_root)
 
 
+def _request(config: SourceConfig) -> urllib.request.Request:
+    if config.post_form is None:
+        return urllib.request.Request(config.url)
+    return urllib.request.Request(
+        config.url,
+        data=_form_body(config.post_form),
+        method="POST",
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+
+
+class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects: urllib would re-issue a POST as a GET to another URL."""
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: object,
+        code: int,
+        msg: str,
+        headers: object,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        raise SnapshotError(
+            f"POST to {req.full_url} redirected ({code}) to {newurl}; re-pin explicitly"
+        )
+
+
+_POST_OPENER = urllib.request.build_opener(_RefuseRedirect())
+
+
+def _open(config: SourceConfig) -> Any:
+    request = _request(config)
+    if config.post_form is None:
+        return urllib.request.urlopen(request, timeout=120)
+    return _POST_OPENER.open(request, timeout=120)
+
+
 def _download(config: SourceConfig, directory: Path) -> tuple[Path, str]:
     """Download to a unique temp file with a size cap; return ``(path, final_url)``."""
     handle, name = tempfile.mkstemp(dir=directory, prefix=".download-")
@@ -145,9 +235,11 @@ def _download(config: SourceConfig, directory: Path) -> tuple[Path, str]:
     try:
         with (
             os.fdopen(handle, "wb") as out,
-            urllib.request.urlopen(config.url, timeout=120) as response,
+            _open(config) as response,
         ):
             final_url = str(response.geturl())
+            if config.post_form is not None and final_url != config.url:
+                raise SnapshotError(f"POST answered from {final_url}; re-pin explicitly")
             while chunk := response.read(CHUNK):
                 size += len(chunk)
                 if size > config.size_bytes:
@@ -243,7 +335,7 @@ def build_manifest(config: SourceConfig, raw_root: Path, adapter_version: str) -
     return SourceManifest(
         schema_version=SCHEMA_VERSION,
         resource=config.resource,
-        release=config.release,
+        release=config.release if config.release_kind == "official" else None,
         declared_version=config.data_version,
         snapshot_id=f"{config.resource.lower()}-{config.release}-{config.sha256[:12]}",
         retrieval_timestamp=retrieved_at(config, raw_root),
@@ -259,5 +351,5 @@ def build_manifest(config: SourceConfig, raw_root: Path, adapter_version: str) -
         adapter_version=adapter_version,
         taxon_coverage=config.taxon_coverage,
         citation=config.citation,
-        limitations=config.limitations,
+        limitations=(*config.limitations, *filter(None, [config.access_note()])),
     )

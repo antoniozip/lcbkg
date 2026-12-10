@@ -120,6 +120,21 @@ class PrefixRegistry:
             return CurieIssue("prefix_not_releasable", curie, msg)
         return None
 
+    def normalize(self, curie: str) -> str | None:
+        """Rewrite a CURIE to its preferred prefix (synonym/case variants) if valid.
+
+        Returns ``None`` if the prefix is unregistered or the local id is invalid. For
+        adapters only: validation itself never rewrites identifiers.
+        """
+        prefix, sep, local_id = curie.partition(":")
+        if not sep:
+            return None
+        canonical = prefix if prefix in self._by_prefix else self._aliases.get(prefix.lower())
+        if canonical is None:
+            return None
+        candidate = f"{canonical}:{local_id}"
+        return candidate if self.check(candidate) is None else None
+
     def expand(self, curie: str) -> str:
         """Expand a CURIE with a registered preferred prefix to an IRI."""
         prefix, _, local_id = curie.partition(":")

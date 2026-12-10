@@ -11,6 +11,7 @@ Mapping (schema 0.1.0):
 * An assertion node does **not** emit a direct ``subject predicate object`` triple: that
   would drop its context and qualifiers.
 * Source manifests are build metadata and are not converted.
+* Nested blank nodes get deterministic labels (parent, field, canonical content).
 * The persisted serialization is N-Triples (:func:`serialize`). rdflib's Turtle writer
   rounds ``xsd:double`` values to 7 significant digits, so Turtle is lossy for floats
   and must not be used as a stored representation.
@@ -24,6 +25,7 @@ from __future__ import annotations
 
 import datetime as dt
 import enum
+import hashlib
 from typing import Any
 
 from pydantic import BaseModel
@@ -32,6 +34,7 @@ from rdflib.compare import to_canonical_graph
 from rdflib.term import Node
 
 from lcbkg.contracts import RECORD_TYPES
+from lcbkg.contracts.canonical import canonical_json
 from lcbkg.contracts.introspect import (
     ID_FIELDS,
     curie_fields,
@@ -86,6 +89,17 @@ def _literal(value: Any) -> Literal:
     raise TypeError(f"unsupported literal type: {type(value).__name__}")
 
 
+def _nested_bnode(parent: Node, field_name: str, item: BaseModel) -> BNode:
+    """Deterministic blank node for a nested model: parent + field + canonical content.
+
+    Contracts forbid duplicate list items, so labels are unique within a parent field;
+    identical inputs therefore always yield identical labels (no canonicalization pass).
+    """
+    content = canonical_json(item.model_dump(mode="json"))
+    digest = hashlib.sha256(f"{parent}|{field_name}|{content}".encode()).hexdigest()
+    return BNode(f"b{digest[:32]}")
+
+
 def _add_fields(
     graph: Graph, node: Node, record: BaseModel, registry: PrefixRegistry, skip: str | None
 ) -> None:
@@ -102,7 +116,7 @@ def _add_fields(
                 continue
             obj: Node
             if isinstance(item, BaseModel):
-                obj = BNode()
+                obj = _nested_bnode(node, name, item)
                 _add_fields(graph, obj, item, registry, None)
             elif isinstance(item, enum.Enum):
                 obj = enum_iri(item)
@@ -225,13 +239,16 @@ def from_graph(graph: Graph, registry: PrefixRegistry) -> Dataset:
     return dataset
 
 
-def serialize(graph: Graph) -> str:
-    """Serialize to N-Triples, the lossless persisted form.
+def serialize(graph: Graph, *, canonicalize: bool = False) -> str:
+    """Serialize to N-Triples (sorted lines), the lossless persisted form.
 
-    Blank nodes are relabelled canonically (RDF graph canonicalization) and lines are
-    sorted, so isomorphic graphs yield byte-identical output.
+    Graphs from :func:`to_graph` already carry deterministic blank-node labels, so plain
+    sorting gives byte-identical output for identical inputs. ``canonicalize=True``
+    additionally relabels blank nodes by RDF graph canonicalization, for graphs from other
+    sources (e.g. re-parsed text, whose labels rdflib renames); it is slow on large graphs.
     """
-    text = to_canonical_graph(graph).serialize(format="nt")
+    source = to_canonical_graph(graph) if canonicalize else graph
+    text = source.serialize(format="nt")
     return "".join(sorted(line + "\n" for line in text.splitlines() if line.strip()))
 
 

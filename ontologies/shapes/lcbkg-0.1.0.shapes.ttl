@@ -149,6 +149,19 @@
         sh:minCount 1 ;
         sh:nodeKind sh:BlankNodeOrIRI ;
         sh:node <urn:lcbkg:shape:0.1:SourceRecordRefShape>
+    ] ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:obsolete> ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:boolean
+    ] ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:replaced_by> ;
+        sh:nodeKind sh:IRI
+    ] ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:consider> ;
+        sh:nodeKind sh:IRI
     ] .
 
 <urn:lcbkg:shape:0.1:EvidenceShape> a sh:NodeShape ;
@@ -356,6 +369,56 @@
         sh:maxCount 1 ;
         sh:nodeKind sh:IRI ;
         sh:in ( <urn:lcbkg:vocab:0.1:ReviewStatus.unreviewed> <urn:lcbkg:vocab:0.1:ReviewStatus.source_curated> <urn:lcbkg:vocab:0.1:ReviewStatus.project_reviewed> <urn:lcbkg:vocab:0.1:ReviewStatus.rejected> )
+    ] .
+
+<urn:lcbkg:shape:0.1:OntologyRelationShape> a sh:NodeShape ;
+    sh:targetClass <urn:lcbkg:schema:0.1:OntologyRelation> ;
+    sh:nodeKind sh:IRI ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:schema_version> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( "0.1.0"^^xsd:string )
+    ] ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:subject_id> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:class <urn:lcbkg:schema:0.1:Entity>
+    ] ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:axiom_type> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:in ( <urn:lcbkg:vocab:0.1:OntologyAxiomType.subclass_of> <urn:lcbkg:vocab:0.1:OntologyAxiomType.existential_restriction> )
+    ] ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:relation_id> ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI
+    ] ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:relation_label> ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string
+    ] ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:object_id> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:class <urn:lcbkg:schema:0.1:Entity>
+    ] ;
+    sh:property [
+        sh:path <urn:lcbkg:schema:0.1:source> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:BlankNodeOrIRI ;
+        sh:node <urn:lcbkg:shape:0.1:SourceRecordRefShape>
     ] .
 
 <urn:lcbkg:shape:0.1:ParticipantShape> a sh:NodeShape ;

@@ -49,6 +49,8 @@ REFERENCES: dict[tuple[str, str], tuple[str, ...]] = {
     ("Participant", "entity_id"): ("Entity",),
     ("MappingRecord", "subject_id"): ("Entity",),
     ("ModelAssumption", "supporting_assertion_ids"): ("Assertion",),
+    ("OntologyRelation", "subject_id"): ("Entity",),
+    ("OntologyRelation", "object_id"): ("Entity",),
 }
 
 _XSD = {

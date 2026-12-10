@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import Field, model_validator
+from pydantic import Field, StrictBool, model_validator
 
 from lcbkg.contracts.base import (
     CanonicalModel,
@@ -36,6 +36,26 @@ class Entity(CanonicalModel):
     synonyms: tuple[str, ...] = ()
     xrefs: tuple[Curie, ...] = ()
     sources: tuple[SourceRecordRef, ...] = Field(min_length=1)
+    obsolete: StrictBool = Field(
+        default=False, description="True if the source marks the term/record as obsolete."
+    )
+    replaced_by: tuple[Curie, ...] = Field(
+        default=(), description="Source-declared replacement(s) of an obsolete entity."
+    )
+    consider: tuple[Curie, ...] = Field(
+        default=(), description="Source-suggested alternatives for an obsolete entity."
+    )
+
+    @model_validator(mode="after")
+    def _replacements_only_when_obsolete(self) -> Entity:
+        if not self.obsolete and (self.replaced_by or self.consider):
+            raise invariant_error(
+                "replacement_on_active_entity",
+                "replaced_by/consider are only allowed on obsolete entities",
+            )
+        if self.entity_id in (*self.replaced_by, *self.consider):
+            raise invariant_error("self_replacement", "an entity cannot replace itself")
+        return self
 
     @model_validator(mode="after")
     def _species_qualified_types_need_taxon(self) -> Entity:

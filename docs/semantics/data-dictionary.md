@@ -28,6 +28,9 @@ Identity is ``entity_id`` plus ``entity_type`` and (for molecular entities) ``ta
 | `synonyms` | `list[string]` | no |  |
 | `xrefs` | `list[CURIE]` | no |  |
 | `sources` | `list[SourceRecordRef]` | yes |  |
+| `obsolete` | `boolean` | no | True if the source marks the term/record as obsolete. |
+| `replaced_by` | `list[CURIE]` | no | Source-declared replacement(s) of an obsolete entity. |
+| `consider` | `list[CURIE]` | no | Source-suggested alternatives for an obsolete entity. |
 
 JSON Schema: [`schemas/0.1.0/entity.schema.json`](../../schemas/0.1.0/entity.schema.json)
 
@@ -166,6 +169,23 @@ An explicit assumption used when compiling or simulating a model.
 | `review_status` | `ReviewStatus` | no |  |
 
 JSON Schema: [`schemas/0.1.0/model_assumption.schema.json`](../../schemas/0.1.0/model_assumption.schema.json)
+
+### `ontology_relation` — OntologyRelation
+
+One class-level axiom between two ontology classes.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `schema_version` | `'0.1.0'` | yes |  |
+| `ontology_relation_id` | `CURIE` | yes |  |
+| `subject_id` | `CURIE` | yes |  |
+| `axiom_type` | `OntologyAxiomType` | yes |  |
+| `relation_id` | `CURIE \| null` | no | Relation of an existential restriction, resolved from the source's own relation definitions; null for subclass_of. |
+| `relation_label` | `string \| null` | no | Relation name as written in the source (e.g. 'part_of'). |
+| `object_id` | `CURIE` | yes |  |
+| `source` | `SourceRecordRef` | yes |  |
+
+JSON Schema: [`schemas/0.1.0/ontology_relation.schema.json`](../../schemas/0.1.0/ontology_relation.schema.json)
 
 ### `build_manifest` — BuildManifest
 
@@ -470,6 +490,16 @@ Values: `exact`, `close`, `broad`, `narrow`, `unresolved`
 Distinguishes ontology classes from particular experimental instances.
 
 Values: `class`, `instance`
+
+### OntologyAxiomType
+
+Kind of class-level ontology axiom (ADR 0008).
+
+``subclass_of``: SubClassOf(subject, object) (OBO ``is_a``).
+``existential_restriction``: SubClassOf(subject, relation some object) (OBO
+``relationship``). Neither is an instance-level claim about a cell or experiment.
+
+Values: `subclass_of`, `existential_restriction`
 
 ### ParticipantRole
 

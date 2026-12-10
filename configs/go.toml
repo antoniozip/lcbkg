@@ -1,0 +1,7 @@
+# Canonical store build of the normalized GO release (run `lcbkg source normalize` first).
+# SHACL over ~1.2M triples is slow; the structural SHACL check is run separately (S2-01b notes).
+[build]
+input = "data/normalized/go/2026-08-05"
+release = true
+emit_rdf = true
+shacl = false

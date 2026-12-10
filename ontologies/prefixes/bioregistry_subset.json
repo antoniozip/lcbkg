@@ -2,6 +2,15 @@
   "bioregistry_version": "0.16.1",
   "prefixes": [
     {
+      "bioregistry_prefix": "bfo",
+      "license": "CC-BY-4.0",
+      "name": "Basic Formal Ontology",
+      "pattern": "^\\d{7}$",
+      "prefix": "BFO",
+      "synonyms": [],
+      "uri_prefix": "http://purl.obolibrary.org/obo/BFO_"
+    },
+    {
       "bioregistry_prefix": "chebi",
       "license": "CC-BY-4.0",
       "name": "Chemical Entities of Biological Interest",
@@ -43,6 +52,24 @@
       "prefix": "doi",
       "synonyms": [],
       "uri_prefix": "https://doi.org/"
+    },
+    {
+      "bioregistry_prefix": "eccode",
+      "license": "CC-BY-4.0",
+      "name": "Enzyme Nomenclature",
+      "pattern": "^\\d{1,2}(((\\.\\d{1,3}){1,3})|(\\.\\d+){2}\\.[nB]\\d{1,3}|\\.-\\.-\\.-|\\.\\d{1,3}\\.-\\.-|\\.\\d{1,3}\\.\\d{1,3}\\.-)?$",
+      "prefix": "EC",
+      "synonyms": [
+        "EC",
+        "EC number",
+        "EC-CODE",
+        "ECCODE",
+        "EC_CODE",
+        "ec-code",
+        "eccode",
+        "intenz"
+      ],
+      "uri_prefix": "https://www.enzyme-database.org/query.php?ec="
     },
     {
       "bioregistry_prefix": "eco",

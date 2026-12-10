@@ -1,0 +1,146 @@
+{
+  "$defs": {
+    "OntologyAxiomType": {
+      "description": "Kind of class-level ontology axiom (ADR 0008).\n\n``subclass_of``: SubClassOf(subject, object) (OBO ``is_a``).\n``existential_restriction``: SubClassOf(subject, relation some object) (OBO\n``relationship``). Neither is an instance-level claim about a cell or experiment.",
+      "enum": [
+        "subclass_of",
+        "existential_restriction"
+      ],
+      "title": "OntologyAxiomType",
+      "type": "string"
+    },
+    "SourceRecordRef": {
+      "additionalProperties": false,
+      "description": "Pointer to the original upstream record an item was derived from.",
+      "properties": {
+        "raw_record_pointer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Location of the raw record inside the snapshot (file path + line/offset).",
+          "title": "Raw Record Pointer"
+        },
+        "record_id": {
+          "description": "Identifier of the original upstream record.",
+          "minLength": 1,
+          "title": "Record Id",
+          "type": "string"
+        },
+        "source_name": {
+          "description": "Upstream resource name, e.g. 'SIGNOR'.",
+          "minLength": 1,
+          "title": "Source Name",
+          "type": "string"
+        },
+        "source_version": {
+          "description": "Release identifier, or dated content-hashed snapshot id when the source has no official version. Never invented.",
+          "minLength": 1,
+          "title": "Source Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_name",
+        "source_version",
+        "record_id"
+      ],
+      "title": "SourceRecordRef",
+      "type": "object"
+    }
+  },
+  "$id": "urn:lcbkg:schema:0.1.0:ontology_relation",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One class-level axiom between two ontology classes.",
+  "properties": {
+    "axiom_type": {
+      "$ref": "#/$defs/OntologyAxiomType"
+    },
+    "object_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+      "title": "Object Id",
+      "type": "string"
+    },
+    "ontology_relation_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+      "title": "Ontology Relation Id",
+      "type": "string"
+    },
+    "relation_id": {
+      "anyOf": [
+        {
+          "description": "Compact URI (prefix:local_id).",
+          "examples": [
+            "NCBITaxon:9606",
+            "GO:0005737"
+          ],
+          "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Relation of an existential restriction, resolved from the source's own relation definitions; null for subclass_of.",
+      "title": "Relation Id"
+    },
+    "relation_label": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Relation name as written in the source (e.g. 'part_of').",
+      "title": "Relation Label"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/SourceRecordRef"
+    },
+    "subject_id": {
+      "description": "Compact URI (prefix:local_id).",
+      "examples": [
+        "NCBITaxon:9606",
+        "GO:0005737"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+      "title": "Subject Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "ontology_relation_id",
+    "subject_id",
+    "axiom_type",
+    "object_id",
+    "source"
+  ],
+  "title": "OntologyRelation",
+  "type": "object"
+}

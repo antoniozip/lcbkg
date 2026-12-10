@@ -91,6 +91,21 @@
   "additionalProperties": false,
   "description": "A biological or contextual entity.\n\nIdentity is ``entity_id`` plus ``entity_type`` and (for molecular entities) ``taxon_id``.\n``label`` and ``synonyms`` are display data only and never establish identity.\n``xrefs`` are cross-references as asserted by the source; they are not identity merges\n(identity mappings are separate ``MappingRecord`` items).",
   "properties": {
+    "consider": {
+      "default": [],
+      "description": "Source-suggested alternatives for an obsolete entity.",
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+        "type": "string"
+      },
+      "title": "Consider",
+      "type": "array"
+    },
     "entity_id": {
       "description": "Compact URI (prefix:local_id).",
       "examples": [
@@ -116,8 +131,29 @@
       "default": null,
       "title": "Label"
     },
+    "obsolete": {
+      "default": false,
+      "description": "True if the source marks the term/record as obsolete.",
+      "title": "Obsolete",
+      "type": "boolean"
+    },
     "ontological_level": {
       "$ref": "#/$defs/OntologicalLevel"
+    },
+    "replaced_by": {
+      "default": [],
+      "description": "Source-declared replacement(s) of an obsolete entity.",
+      "items": {
+        "description": "Compact URI (prefix:local_id).",
+        "examples": [
+          "NCBITaxon:9606",
+          "GO:0005737"
+        ],
+        "pattern": "^[A-Za-z][A-Za-z0-9_.\\-]*:[^\\s<>\\\"{}|\\\\^`]+$",
+        "type": "string"
+      },
+      "title": "Replaced By",
+      "type": "array"
     },
     "schema_version": {
       "const": "0.1.0",

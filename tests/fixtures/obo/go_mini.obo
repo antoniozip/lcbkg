@@ -1,0 +1,86 @@
+format-version: 1.2
+data-version: releases/2099-01-01
+ontology: go
+remark: SYNTHETIC test fixture in GO OBO syntax (S2-01b). Not GO content; ids GO:99990xx are placeholders.
+
+[Term]
+id: GO:9999001
+name: synthetic cellular component
+namespace: cellular_component
+def: "Synthetic root component." [GOC:test]
+
+[Term]
+id: GO:9999002
+name: synthetic organelle
+namespace: cellular_component
+synonym: "synth organelle" EXACT []
+synonym: "organelle-like" RELATED []
+xref: Wikipedia:Synthetic
+is_a: GO:9999001 ! synthetic cellular component
+
+[Term]
+id: GO:9999003
+name: synthetic organelle membrane
+namespace: cellular_component
+alt_id: GO:9999013
+is_a: GO:9999001
+relationship: part_of GO:9999002 ! synthetic organelle
+
+[Term]
+id: GO:9999010
+name: synthetic process
+namespace: biological_process
+intersection_of: GO:9999001
+intersection_of: part_of GO:9999002
+
+[Term]
+id: GO:9999011
+name: regulation of synthetic process
+namespace: biological_process
+is_a: GO:9999010
+relationship: regulates GO:9999010
+
+[Term]
+id: GO:9999020
+name: synthetic kinase activity
+namespace: molecular_function
+xref: Reactome:R-HSA-12345
+xref: RHEA:12345
+xref: EC:2.7.11.1
+
+[Term]
+id: GO:9999030
+name: obsolete synthetic thing
+namespace: biological_process
+is_obsolete: true
+replaced_by: GO:9999010
+consider: GO:9999011
+
+[Term]
+id: GO:9999040
+name: term with unknown relation
+namespace: biological_process
+relationship: frobnicates GO:9999010
+
+[Term]
+id: GO:9999041
+name: term with bad consider id
+namespace: biological_process
+is_obsolete: true
+consider: GO:999
+
+[Term]
+id: GO:9999042
+name: term in unknown namespace
+namespace: external
+
+[Typedef]
+id: part_of
+name: part of
+xref: BFO:0000050
+is_transitive: true
+
+[Typedef]
+id: regulates
+name: regulates
+xref: RO:0002211

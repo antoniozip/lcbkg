@@ -152,7 +152,13 @@ def test_ntriples_round_trip_preserves_float_precision(
     values = [0.1 + 0.2, 6.02214076e23, 123456789.12345679, 1e-300]
     ds = _with_evidence_values(dataset, values)
     text = serialize(to_graph(ds, registry))
-    assert serialize(parse(text)) == text  # deterministic for a fixed graph
+    assert serialize(to_graph(ds, registry)) == text  # deterministic labels, no canon pass
+    from rdflib.compare import isomorphic
+
+    assert isomorphic(parse(text), to_graph(ds, registry))
+    assert serialize(parse(text), canonicalize=True) == serialize(
+        to_graph(ds, registry), canonicalize=True
+    )
     restored = from_graph(parse(text), registry)
     got = sorted(m.value for m in restored.of("evidence")[0].measurements)  # type: ignore[attr-defined]
     assert got == sorted(values)

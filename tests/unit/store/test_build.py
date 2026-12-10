@@ -60,6 +60,8 @@ def test_content_hash_ignores_input_order_and_formatting(source: Path, tmp_path:
     rng = random.Random(0)
     for name in FILES.values():
         path = source / name
+        if not path.exists():
+            continue
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
         rng.shuffle(rows)
         path.write_text("".join(json.dumps(r, indent=None) + "\n" for r in rows), "utf-8")

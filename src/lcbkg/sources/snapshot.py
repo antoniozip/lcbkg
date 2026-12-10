@@ -16,6 +16,9 @@ Layout: ``<raw_root>/<resource-lowercase>/<release>/`` holds the data file, a
   fetched with an URL-encoded POST (``post_form``); the request is recorded in the
   manifest. A redirect of such a POST is refused (urllib would silently turn it into a
   GET of another URL, falsifying the recorded request).
+* Gzip-compressed files (``compression = "gzip"``) are pinned and verified as the
+  compressed bytes; :func:`iter_verified_lines` decompresses those same verified bytes as
+  a stream, so a decompressed copy never needs to be stored or trusted.
 * Unversioned sources are pinned as dated snapshots (``release_kind = "dated_snapshot"``,
   label ``snapshot-YYYY-MM-DD`` = pin date): the label names the directory and
   ``snapshot_id``, but the manifest's official ``release`` stays null; the SHA-256 pin
@@ -25,13 +28,17 @@ Layout: ``<raw_root>/<resource-lowercase>/<release>/`` holds the data file, a
 from __future__ import annotations
 
 import datetime as dt
+import gzip
 import hashlib
+import io
 import os
 import re
 import tempfile
 import tomllib
 import urllib.parse
 import urllib.request
+import zlib
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Literal
 
@@ -71,6 +78,11 @@ class SourceConfig(CanonicalModel):
     data_version: str | None = Field(
         default=None, description="Expected OBO 'data-version' header, if the format has one."
     )
+    compression: Literal["none", "gzip"] = Field(
+        default="none",
+        description="Compression of the pinned file; the pin (sha256, size) is over the "
+        "bytes as downloaded.",
+    )
     license_id: str | None = None
     terms_url: str | None = None
     redistribution: Redistribution = Redistribution.UNKNOWN
@@ -91,6 +103,12 @@ class SourceConfig(CanonicalModel):
             raise ValueError("a dated_snapshot release must be labeled snapshot-YYYY-MM-DD")
         if self.release_kind == "official" and self.release.startswith("snapshot-"):
             raise ValueError("snapshot-* labels require release_kind = 'dated_snapshot'")
+        return self
+
+    @model_validator(mode="after")
+    def _version_header_needs_plain_text(self) -> SourceConfig:
+        if self.data_version is not None and self.compression != "none":
+            raise ValueError("data_version (an OBO header check) requires compression = 'none'")
         return self
 
     @model_validator(mode="after")
@@ -158,11 +176,11 @@ def _declared_version(text: str, origin: str) -> str | None:
         raise SnapshotError(f"{origin}: unreadable OBO header: {exc}") from exc
 
 
-def read_verified_text(config: SourceConfig, raw_root: Path) -> str:
-    """Read the snapshot once, verify those exact bytes, and return them decoded.
+def read_verified_bytes(config: SourceConfig, raw_root: Path) -> bytes:
+    """Read the snapshot once and return those exact bytes after verifying them.
 
     Raises:
-        SnapshotError: if absent, incomplete, altered, undecodable or of another version.
+        SnapshotError: if absent, incomplete or altered.
     """
     path = _data_path(config, raw_root)
     if not path.is_file():
@@ -171,6 +189,45 @@ def read_verified_text(config: SourceConfig, raw_root: Path) -> str:
         raise SnapshotError(f"incomplete snapshot (no {RETRIEVED_AT}): {path.parent}")
     data = path.read_bytes()
     _check_bytes(config, data, str(path))
+    return data
+
+
+def iter_verified_lines(config: SourceConfig, raw_root: Path) -> Iterator[str]:
+    """Yield the verified snapshot's UTF-8 lines (newline kept), decompressing if pinned so.
+
+    The bytes are verified before the first line is yielded; decompression streams from
+    those in-memory bytes.
+
+    Raises:
+        SnapshotError: if the snapshot fails verification, or the stream is not valid
+            gzip or UTF-8 (raised while iterating, at the offending point).
+    """
+    data = read_verified_bytes(config, raw_root)
+    origin = str(_data_path(config, raw_root))
+    text: io.TextIOWrapper[gzip.GzipFile] | io.TextIOWrapper[io.BytesIO]
+    if config.compression == "gzip":
+        stream = gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb")
+        text = io.TextIOWrapper(stream, encoding="utf-8", errors="strict", newline="")
+    else:
+        text = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8", errors="strict", newline="")
+    try:
+        yield from text
+    except (OSError, EOFError, UnicodeDecodeError, zlib.error) as exc:
+        raise SnapshotError(f"{origin}: unreadable {config.compression} stream: {exc}") from exc
+
+
+def read_verified_text(config: SourceConfig, raw_root: Path) -> str:
+    """Read the snapshot once, verify those exact bytes, and return them decoded.
+
+    Only for uncompressed snapshots; use :func:`iter_verified_lines` for gzip.
+
+    Raises:
+        SnapshotError: if absent, incomplete, altered, undecodable or of another version.
+    """
+    if config.compression != "none":
+        raise SnapshotError(f"{config.file_name} is {config.compression}-compressed; stream it")
+    path = _data_path(config, raw_root)
+    data = read_verified_bytes(config, raw_root)
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError as exc:
@@ -183,8 +240,17 @@ def read_verified_text(config: SourceConfig, raw_root: Path) -> str:
 
 
 def verify_snapshot(config: SourceConfig, raw_root: Path) -> Path:
-    """Verify a snapshot (see :func:`read_verified_text`) and return its path."""
-    read_verified_text(config, raw_root)
+    """Verify a snapshot and return its path.
+
+    Uncompressed snapshots are also decoded and version-checked
+    (:func:`read_verified_text`); compressed ones are checked by hash and size and then
+    fully decompressed and decoded once, so a pinned but unreadable file fails here.
+    """
+    if config.compression == "none":
+        read_verified_text(config, raw_root)
+    else:
+        for _ in iter_verified_lines(config, raw_root):
+            pass
     return _data_path(config, raw_root)
 
 

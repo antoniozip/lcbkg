@@ -54,7 +54,38 @@ The design choices below were made by the user on 2026-12-10 and are recorded in
    - **Cell and tissue.** BTO `CELL_DATA`/`TISSUE_DATA` stay on `Evidence`; `Context` cell type and tissue stay unknown until a BTO → CL/Uberon mapping exists.
    - **Publications.** PMIDs → `pubmed:` ids. "Other" means no publication id. Other id kinds are kept only with a registered prefix.
    - **Scores.** SIGNOR scores are never used as confidence.
-6. **UniProt (S2-02b).** Swiss-Prot human and rodent taxonomic-division flat files, CC BY 4.0, pinned by an archived release path (not `current_release`). The exact release, URLs and file names are verified at pin time and appended to this ADR.
+6. **UniProt (S2-02b).** Swiss-Prot human and rodent taxonomic-division flat files, release **2026_04**, CC BY 4.0. Source contract: `docs/sources/uniprot.md`.
+   - **Pinning (amended at pin time, user decision 2026-12-10).** The plan was an archived release path. At pin time, `previous_releases/release-2026_03/knowledgebase/` held only whole-release tarballs (`uniprot_sprot-only2026_03.tar.gz`, 1.7 GB, all species); no division files exist outside `current_release/`. The division files are therefore pinned from `current_release/knowledgebase/taxonomic_divisions/` by SHA-256 and size:
+     - the release id comes from `relnotes.txt` and the divisions `RELEASE.metalink` (`<version>2026_04</version>`), whose MD5s matched;
+     - after UniProt 2026_05 a re-fetch fails on the hash, and the workstation snapshot is the record.
+
+     Rejected alternative: filtering the immutable 2026_03 tarball. It is re-fetchable, but it is an older release and needs tar extraction plus a taxon filter.
+   - **Snapshots.** `SourceConfig.compression = "gzip"` (additive). The pin is over the bytes as downloaded. `iter_verified_lines` verifies those bytes, then decompresses them as a stream; corrupt gzip or UTF-8 fails while reading. `read_verified_text` refuses compressed snapshots.
+   - **Records.** For each reviewed entry:
+     - one `protein` entity `uniprot:<primary>`, taxon from `OX` only, label = the recommended name;
+     - synonyms are the entry's own short and alternative names; names of chains and domains (`Contains:`/`Includes:`) and gene symbols are excluded;
+     - gene xrefs: HGNC/MGI/RGD/NCBI Gene;
+     - `exact` `source_secondary_id` mappings for secondary accessions;
+     - `protein_isoform` entities `uniprot.isoform:<id>` for the entry's own isoform ids, each with a `broad` `source_xref` mapping to the entry (not an identity).
+
+     Secondary accessions claimed by several entries yield no mapping (quarantined). Peptide chains (`PRO_`) are not represented yet.
+   - **Prefixes.** `hgnc`, `MGI`, `rgd` and `uniprot.isoform` were added from the pinned Bioregistry 0.16.1 by `scripts/extract_prefixes.py`. Its `uniprot.isoform` pattern is malformed: an ungrouped alternation, and literal `,` and space characters inside its character classes. It rejects 1,723 valid isoform ids of 2026_04. A new `pattern_overrides` entry in `local_prefixes.json` replaces it with the registry's own `uniprot` pattern plus `-\d+`. The override is bound to the exact upstream pattern it replaces, and loading fails if that pattern changes.
+   - **Finding for S2-02c.** SIGNOR Oct2026 protein ids resolve as follows (integration test):
+     - 8,206 to human entries and none to rodent entries;
+     - 27 isoforms;
+     - 18 chains;
+     - 43 unresolved, mostly viral.
+
+     SIGNOR uses human accessions also on mouse/rat/other-organism rows. The curator has normalized the protein to its human entry, while `TAX_ID` records the experimental organism. S2-02c keeps both facts and makes the species difference visible. It never rewrites the entity to an ortholog.
+
+     433 secondary accessions are claimed by both divisions (cross-species demerges). A per-file adapter cannot see this. The adapter therefore emits every claim, and a new dataset-wide build-validation check (`secondary_id_shared` / `secondary_id_is_primary`, `lcbkg.validate.checks`) quarantines every `source_secondary_id` claim on an accession that has several claimants or is a loaded entity. On human + rodents together that is 2,679 claims. An earlier per-file quarantine was replaced: it left single claims from the other division standing as cross-species routes. Lookups before build (S2-02c) must apply the same unique-owner rule.
+   - **Review fixes (S2-02b code review):**
+     - unparsed `DE` text is an entry-level syntax error, not a silent drop;
+     - one isoform under several own ids becomes one entity plus `exact` aliases;
+     - CC lines wrapped after a hyphen are rejoined without a space;
+     - only `{ECO:…}` evidence tags are stripped;
+     - gzip `verify` decompresses fully, and `zlib.error` is reported;
+     - CURIE patterns match ASCII only (`\d` no longer accepts non-ASCII digits).
 
 ## Alternatives considered
 
@@ -85,9 +116,12 @@ Additive. Deleting the configs and `post_form` support removes the source with n
 
 - Offline unit tests: POST request shape (method, body, content type), GET unchanged, `post_form` validation, the manifest note, and loading of the repository configs.
 - Offline unit tests also cover: a dated snapshot gives `manifest.release = null`, label/kind validation, a POST answered from another URL is refused with nothing written, and the redirect handler raises.
+- S2-02b: offline unit tests on a synthetic flat-file fixture (`tests/fixtures/uniprot/`), covering names, taxa, isoforms, secondary accessions, quarantine accounting, build validation, gzip verification and the prefix override guards. Opt-in `tests/integration/test_uniprot_real.py` pins the 2026_04 accounting and checks that the records pass build validation unchanged. It also checks that same-named proteins stay distinct per species, and it records the SIGNOR resolution counts.
 - Integration (run 2026-12-10 on the workstation): all five snapshots fetched with `lcbkg source fetch --config configs/sources/<name>.toml`, with matching SHA-256 (exit 0); `pytest -m integration tests/integration/test_signor_snapshots.py` passes.
 
 ## Open questions
 
 - The SIGNOR curation manual's exact definition of `DIRECT`. It does not change decision 5 (unknown is the conservative reading) but should be quoted in the source contract.
 - Prefix registry additions needed by S2-02c: BTO, PubChem compound, DrugBank, RNAcentral, NCBI Bookshelf, PMC. They are to be taken from the pinned Bioregistry, not written from memory.
+- Bioregistry 0.16.1 records SIGNOR's license as CC-BY-NC-4.0, while SIGNOR's own documentation and about pages state CC BY 4.0 (checked 2026-12-10). The pin follows the resource's own statement; confirm with SIGNOR if the license matters for a release.
+- Re-pin UniProt from `previous_releases/release-2026_04/` once it exists, if an immutable URL is required (tarball + filter).

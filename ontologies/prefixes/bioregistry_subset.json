@@ -108,6 +108,15 @@
       "uri_prefix": "http://purl.obolibrary.org/obo/GO_"
     },
     {
+      "bioregistry_prefix": "hgnc",
+      "license": "CC0-1.0",
+      "name": "HUGO Gene Nomenclature Committee",
+      "pattern": "^\\d{1,5}$",
+      "prefix": "hgnc",
+      "synonyms": [],
+      "uri_prefix": "https://www.genenames.org/data/gene-symbol-report/#!/hgnc_id/"
+    },
+    {
       "bioregistry_prefix": "hp",
       "license": "hpo",
       "name": "Human Phenotype Ontology",
@@ -117,6 +126,18 @@
         "hpo"
       ],
       "uri_prefix": "http://purl.obolibrary.org/obo/HP_"
+    },
+    {
+      "bioregistry_prefix": "mgi",
+      "license": "CC-BY-4.0",
+      "name": "Mouse Genome Informatics",
+      "pattern": "^\\d+$",
+      "prefix": "MGI",
+      "synonyms": [
+        "MGD",
+        "MGI"
+      ],
+      "uri_prefix": "http://www.informatics.jax.org/accession/MGI:"
     },
     {
       "bioregistry_prefix": "mod",
@@ -229,6 +250,17 @@
       "uri_prefix": "https://reactome.org/content/detail/"
     },
     {
+      "bioregistry_prefix": "rgd",
+      "license": "CC-BY-4.0",
+      "name": "Rat Genome Database",
+      "pattern": "^\\d{4,}$",
+      "prefix": "rgd",
+      "synonyms": [
+        "RGD"
+      ],
+      "uri_prefix": "http://rgd.mcw.edu/rgdweb/report/gene/main.html?id="
+    },
+    {
       "bioregistry_prefix": "rhea",
       "license": "CC-BY-4.0",
       "name": "Rhea reaction",
@@ -291,6 +323,17 @@
         "uniprot/swiss-prot"
       ],
       "uri_prefix": "http://purl.uniprot.org/uniprot/"
+    },
+    {
+      "bioregistry_prefix": "uniprot.isoform",
+      "license": null,
+      "name": "UniProt Isoform",
+      "pattern": "^([A-N,R-Z][0-9][A-Z][A-Z, 0-9][A-Z, 0-9][0-9])|([O,P,Q][0-9][A-Z, 0-9][A-Z, 0-9][A-Z, 0-9][0-9])(\\-\\d+)$",
+      "prefix": "uniprot.isoform",
+      "synonyms": [
+        "UPISO"
+      ],
+      "uri_prefix": "http://purl.uniprot.org/isoforms/"
     }
   ]
 }

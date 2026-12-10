@@ -1,0 +1,104 @@
+ID   SYNK1_HUMAN             Reviewed;         120 AA.
+AC   Q9ZZZ1; Q9ZZZ2
+AC   Q9ZZZ3;
+DT   01-JAN-2099, integrated into UniProtKB/Swiss-Prot.
+DE   RecName: Full=Synthetic kinase alpha {ECO:0000303|PubMed:1};
+DE            Short=SK-alpha;
+DE            EC=2.7.11.1;
+DE   AltName: Full=Synthetic AMP kinase;
+DE   AltName: CD_antigen=CD999;
+DE   Includes:
+DE     RecName: Full=Synthetic kinase domain;
+DE   Contains:
+DE     RecName: Full=Synthetic chain peptide;
+DE              Short=SCP;
+DE   Flags: Precursor;
+GN   Name=SYNK1; Synonyms=SK1;
+OS   Homo sapiens (Human).
+OC   Eukaryota; Metazoa; Chordata; Mammalia; Primates; Hominidae; Homo.
+OX   NCBI_TaxID=9606;
+CC   -!- FUNCTION: Synthetic test record.
+CC   -!- ALTERNATIVE PRODUCTS:
+CC       Event=Alternative splicing; Named isoforms=5;
+CC       Name=1;
+CC         IsoId=Q9ZZZ1-1; Sequence=Displayed;
+CC       Name=2; Synonyms=Short form {ECO:0000303|PubMed:2};
+CC         IsoId=Q9ZZZ1-2; Sequence=VSP_000001;
+CC       Name=3; Synonyms=Bcl-
+CC       X(L) form;
+CC         IsoId=Q9ZZZ1-3, Q9ZZZ1-5, O9ZZZ8-1; Sequence=VSP_000002;
+CC       Name=4;
+CC         IsoId=P9ZZZ9-1; Sequence=External;
+CC       Name=6;
+CC         IsoId=Q9ZZZ2-1; Sequence=Not described;
+CC   ---------------------------------------------------------------------------
+CC   Copyrighted by the UniProt Consortium, see https://www.uniprot.org/terms
+CC   Distributed under the Creative Commons Attribution (CC BY 4.0) License
+CC   ---------------------------------------------------------------------------
+DR   HGNC; HGNC:99999; SYNK1.
+DR   GeneID; 999999; -.
+DR   Ensembl; ENST00000999999; ENSP00000999999; ENSG00000999999.
+PE   1: Evidence at protein level;
+KW   Kinase.
+FT   CHAIN           1..120
+FT                   /note="Synthetic kinase alpha"
+FT                   /id="PRO_0000999999"
+SQ   SEQUENCE   120 AA;  13000 MW;  0000000000000000 CRC64;
+     MSTNPKPQRK TKRNTNRRPQ DVKFPGGGQI VGGVYLLPRR GPRLGVRATR KTSERSQPRG
+     RRQPIPKARR PEGRTWAQPG YPWPLYGNEG CGWAGWLLSP RGSRPSWGPT DPRRRSRNLG
+//
+ID   SYNK1_MOUSE             Reviewed;         118 AA.
+AC   P9ZZZ5; Q9ZZZ3; A9ZZZ4;
+DE   RecName: Full=Synthetic kinase alpha;
+GN   Name=Synk1;
+OS   Mus musculus (Mouse).
+OX   NCBI_TaxID=10090;
+DR   MGI; MGI:9999999; Synk1.
+SQ   SEQUENCE   10 AA;  1100 MW;  0000000000000000 CRC64;
+     MSTNPKPQRK
+//
+ID   SYNK1_RAT               Reviewed;         118 AA.
+AC   A9ZZZ4;
+DE   RecName: Full=Synthetic kinase alpha rat form;
+OX   NCBI_TaxID=10116 {ECO:0000312|RGD:12};
+CC   -!- ALTERNATIVE PRODUCTS:
+CC       Event=Alternative splicing; Named isoforms=2;
+CC       Name=A;
+CC         IsoId=A9ZZZ4-1; Sequence=Displayed;
+CC       Name=B;
+CC         IsoId=A9ZZZ4-2; Sequence=Not described;
+DR   RGD; 12; Synk1.
+DR   RGD; 1234567; Synk1.
+//
+ID   SYNU1_HUMAN             Unreviewed;       50 AA.
+AC   B9ZZZ0;
+DE   SubName: Full=Unreviewed synthetic protein;
+OX   NCBI_TaxID=9606;
+//
+ID   SYNT2_HUMAN             Reviewed;         50 AA.
+AC   C9ZZZ0;
+DE   RecName: Full=Synthetic protein with two organisms;
+OX   NCBI_TaxID=9606; NCBI_TaxID=10090;
+//
+ID   SYND1_HUMAN             Reviewed;         50 AA.
+AC   D9ZZZ0;
+DE   RecName: Full=Synthetic duplicated protein one;
+OX   NCBI_TaxID=9606;
+//
+ID   SYND2_HUMAN             Reviewed;         50 AA.
+AC   D9ZZZ0;
+DE   RecName: Full=Synthetic duplicated protein two;
+OX   NCBI_TaxID=9606;
+//
+ID   SYNE1_HUMAN             Reviewed;         50 AA.
+AC   E9ZZZ0;
+DE   RecName: Full=Synthetic malformed protein;
+OX   NCBI_TaxID=9606;
+xx   lowercase line code
+//
+ID   SYNF1_HUMAN             Reviewed;         50 AA.
+AC   F9ZZZ0;
+DE   RecName: Full=Synthetic protein with a broken name
+OX   NCBI_TaxID=9606;
+//
+

@@ -13,6 +13,10 @@ Checks, each with a stable reason code:
   (assertion subject/object, evidence, premises, participants, mapping subject,
   assumption support). Re-evaluated until no further record is quarantined.
 * ``cross_species_exact_mapping``: an exact mapping between entities of different taxa.
+* ``secondary_id_shared`` / ``secondary_id_is_primary``: a ``source_secondary_id``
+  mapping whose object is claimed as secondary by several subjects (e.g. an accession
+  demerged into entries of different species, possibly from different source files), or
+  is itself a loaded entity. All claims are quarantined: such a lookup is ambiguous.
 * ``synthetic_in_release``: synthetic fixture evidence in release mode.
 
 Context identifiers (taxon, cell type, compartment, tissue, state, intervention) and
@@ -37,7 +41,7 @@ from lcbkg.contracts import (
     ReactionEvent,
 )
 from lcbkg.contracts.introspect import iter_curies
-from lcbkg.contracts.vocab import ExtractionMethod, MappingRelation
+from lcbkg.contracts.vocab import ExtractionMethod, MappingMethod, MappingRelation
 from lcbkg.normalize.ids import KINDS, is_minted, mint_id
 from lcbkg.validate.dataset import Dataset, LoadedRecord, Quarantined
 from lcbkg.validate.prefixes import PrefixRegistry
@@ -217,11 +221,24 @@ def validate_dataset(
         for item in dataset.records["entity"]
         if item.record_id and isinstance(item.record, Entity)
     }
+    secondary_claims: dict[str, list[LoadedRecord]] = defaultdict(list)
     for item in dataset.records["mapping"]:
         assert isinstance(item.record, MappingRecord)
         mismatch = _cross_species(item.record, entities)
         if mismatch:
             reject(item, "cross_species_exact_mapping", mismatch)
+        if item.record.method is MappingMethod.SOURCE_SECONDARY_ID and item.record.object_id:
+            secondary_claims[item.record.object_id].append(item)
+    for secondary, claims in secondary_claims.items():
+        subjects = sorted(
+            {c.record.subject_id for c in claims if isinstance(c.record, MappingRecord)}
+        )
+        if secondary in entities:
+            for item in claims:
+                reject(item, "secondary_id_is_primary", f"{secondary} is a loaded entity")
+        elif len(subjects) > 1:
+            for item in claims:
+                reject(item, "secondary_id_shared", f"{secondary} claimed by {subjects}")
 
     changed = True
     while changed:  # fixpoint: references to quarantined records also fail

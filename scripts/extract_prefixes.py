@@ -19,10 +19,12 @@ import bioregistry
 
 PREFIXES = sorted(
     [
+        "bfo",
         "chebi",
         "cl",
         "complexportal",
         "doi",
+        "eccode",
         "eco",
         "ensembl",
         "go",

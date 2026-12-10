@@ -27,6 +27,7 @@ FILES: dict[str, str] = {
     "mapping": "mappings.jsonl",
     "model_assumption": "assumptions.jsonl",
     "source_manifest": "manifests.jsonl",
+    "ontology_relation": "ontology_relations.jsonl",
 }
 
 

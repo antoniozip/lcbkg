@@ -55,10 +55,16 @@ class PrefixRegistry:
         for shorter, longer in itertools.pairwise(uris):
             if longer.startswith(shorter):
                 raise ValueError(f"nested uri_prefix makes contraction ambiguous: {longer}")
-        self._aliases: dict[str, str] = {}
+        self._aliases: dict[str, str] = {}  # case-insensitive, for check() suggestions only
+        self._exact_aliases: dict[str, str] = {}  # exact-case synonyms, used by normalize()
         for entry in entries:
             for alias in (entry.prefix, *entry.synonyms):
                 self._aliases.setdefault(alias.lower(), entry.prefix)
+                owner = self._exact_aliases.setdefault(alias, entry.prefix)
+                if owner != entry.prefix:
+                    raise ValueError(
+                        f"prefix synonym {alias!r} claimed by {owner} and {entry.prefix}"
+                    )
         # Longest URI prefix first so contraction picks the most specific namespace.
         self._by_uri = sorted(entries, key=lambda e: len(e.uri_prefix), reverse=True)
 
@@ -119,6 +125,25 @@ class PrefixRegistry:
             msg = f"prefix '{prefix}' is not allowed in releases"
             return CurieIssue("prefix_not_releasable", curie, msg)
         return None
+
+    def normalize(self, curie: str) -> str | None:
+        """Rewrite a CURIE to its preferred prefix (synonym/case variants) if valid.
+
+        Accepted rewrites: exact-case registered synonyms (e.g. ``RHEA`` -> ``rhea``) and
+        case variants of a preferred prefix. Returns ``None`` if the prefix is
+        unregistered, project-local (``lcbkg``, ``example``) or the local id is invalid.
+        For adapters only: validation itself never rewrites identifiers.
+        """
+        prefix, sep, local_id = curie.partition(":")
+        if not sep:
+            return None
+        canonical = self._exact_aliases.get(prefix)
+        if canonical is None:  # case variants only of the preferred prefix itself
+            canonical = next((p for p in self._by_prefix if p.lower() == prefix.lower()), None)
+        if canonical is None or self._by_prefix[canonical].origin == "local":
+            return None
+        candidate = f"{canonical}:{local_id}"
+        return candidate if self.check(candidate) is None else None
 
     def expand(self, curie: str) -> str:
         """Expand a CURIE with a registered preferred prefix to an IRI."""

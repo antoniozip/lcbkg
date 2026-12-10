@@ -16,6 +16,7 @@ from lcbkg.contracts.entity import Entity
 from lcbkg.contracts.evidence import Evidence, QuantitativeMeasurement, SourceScore, Uncertainty
 from lcbkg.contracts.manifest import FileChecksum, LicenseInfo, SourceManifest
 from lcbkg.contracts.mapping import MappingRecord
+from lcbkg.contracts.ontology import OntologyRelation
 from lcbkg.contracts.reaction import Participant, ReactionEvent
 
 #: Top-level record types, keyed by their stable schema file stem.
@@ -27,6 +28,7 @@ RECORD_TYPES: dict[str, type[BaseModel]] = {
     "mapping": MappingRecord,
     "source_manifest": SourceManifest,
     "model_assumption": ModelAssumption,
+    "ontology_relation": OntologyRelation,
 }
 
 __all__ = [
@@ -42,6 +44,7 @@ __all__ = [
     "LicenseInfo",
     "MappingRecord",
     "ModelAssumption",
+    "OntologyRelation",
     "Participant",
     "Qualifiers",
     "QuantitativeMeasurement",

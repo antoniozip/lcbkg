@@ -13,7 +13,9 @@ from lcbkg.contracts.build import BuildConfig
 from lcbkg.store.build import build
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "synthetic_v0_1"
-PINNED_CONTENT_HASH = "6d76b12333920092f6a7f3f0fe585dabacdcde57644ade919d61597b1e3cb110"
+# Updated in S2-01b: entities gained "obsolete": false and the (empty) ontology_relations.jsonl
+# record file was added; all other record files are byte-identical to the previous pin.
+PINNED_CONTENT_HASH = "6a7ad692f315552f775787b95510035109e436641d58877efde13513a9139026"
 
 
 def test_synthetic_fixture_content_hash_is_pinned(tmp_path: Path) -> None:

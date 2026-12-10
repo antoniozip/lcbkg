@@ -34,6 +34,7 @@ KINDS: dict[str, str] = {
     "reaction_event": "r",
     "mapping": "m",
     "model_assumption": "x",
+    "ontology_relation": "o",
 }
 
 #: Fields that never contribute to identity, besides the id field and schema_version.
@@ -44,6 +45,7 @@ IDENTITY_EXCLUDED: dict[str, frozenset[str]] = {
     "evidence": frozenset({"retrieval_date"}),
     "mapping": frozenset(),
     "model_assumption": frozenset(),
+    "ontology_relation": frozenset(),
 }
 
 

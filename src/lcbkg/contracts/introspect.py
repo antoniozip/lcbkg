@@ -20,6 +20,7 @@ ID_FIELDS: dict[str, str] = {
     "reaction_event": "event_id",
     "mapping": "mapping_id",
     "model_assumption": "assumption_id",
+    "ontology_relation": "ontology_relation_id",
 }
 
 

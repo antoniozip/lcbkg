@@ -113,6 +113,7 @@ class MappingMethod(StrEnum):
     """How an identifier mapping was obtained."""
 
     SOURCE_XREF = "source_xref"
+    SOURCE_SECONDARY_ID = "source_secondary_id"
     CURATED_MAPPING_SET = "curated_mapping_set"
     MANUAL_CURATION = "manual_curation"
     LEXICAL_MATCH = "lexical_match"
@@ -224,3 +225,15 @@ class PredicateFamily(StrEnum):
     FUNCTIONAL = "functional"
     OBSERVATIONAL = "observational"
     EVIDENCE = "evidence"
+
+
+class OntologyAxiomType(StrEnum):
+    """Kind of class-level ontology axiom (ADR 0008).
+
+    ``subclass_of``: SubClassOf(subject, object) (OBO ``is_a``).
+    ``existential_restriction``: SubClassOf(subject, relation some object) (OBO
+    ``relationship``). Neither is an instance-level claim about a cell or experiment.
+    """
+
+    SUBCLASS_OF = "subclass_of"
+    EXISTENTIAL_RESTRICTION = "existential_restriction"

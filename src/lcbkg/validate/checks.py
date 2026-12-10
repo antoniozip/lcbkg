@@ -33,6 +33,7 @@ from lcbkg.contracts import (
     Evidence,
     MappingRecord,
     ModelAssumption,
+    OntologyRelation,
     ReactionEvent,
 )
 from lcbkg.contracts.introspect import iter_curies
@@ -128,6 +129,9 @@ def _required_refs(record: BaseModel) -> list[tuple[str, str, frozenset[str]]]:
         refs += [("participants", p.entity_id, entity) for p in record.participants]
     if isinstance(record, MappingRecord):
         refs.append(("subject_id", record.subject_id, frozenset({"entity"})))
+    if isinstance(record, OntologyRelation):
+        entity = frozenset({"entity"})
+        refs += [("subject_id", record.subject_id, entity), ("object_id", record.object_id, entity)]
     if isinstance(record, ModelAssumption):
         assertion = frozenset({"assertion"})
         refs += [

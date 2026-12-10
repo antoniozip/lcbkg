@@ -69,9 +69,10 @@ class MappingRecord(CanonicalModel):
 
     @model_validator(mode="after")
     def _provenance_requirements(self) -> MappingRecord:
-        if self.method is MappingMethod.SOURCE_XREF and self.source is None:
+        sourced = {MappingMethod.SOURCE_XREF, MappingMethod.SOURCE_SECONDARY_ID}
+        if self.method in sourced and self.source is None:
             raise invariant_error(
-                "source_xref_without_source", "method 'source_xref' requires source"
+                "source_xref_without_source", f"method '{self.method.value}' requires source"
             )
         justified = bool(self.justification and self.justification.strip())
         if self.relation is MappingRelation.EXACT and self.source is None and not justified:

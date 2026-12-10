@@ -37,6 +37,8 @@ uv run lcbkg source fetch --config configs/sources/go.toml      # network; downl
 uv run lcbkg source verify --config configs/sources/go.toml     # offline hash/size/version check
 uv run lcbkg source manifest --config configs/sources/go.toml   # SourceManifest record (JSON)
 uv run pytest -q -m integration                                  # parse the real pinned GO/RO snapshots if present
+uv run lcbkg source normalize --config configs/sources/go.toml --output data/normalized/go/2026-08-05
+uv run lcbkg build --config configs/go.toml --output data/releases/go-2026-08-05   # release-mode store of GO
 ```
 
 Raw snapshots live under `data/raw/<resource>/<release>/` (git-ignored). The primary working copy is on the Linux workstation, not on cloud-synced storage.

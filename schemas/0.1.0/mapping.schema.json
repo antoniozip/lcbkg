@@ -4,6 +4,7 @@
       "description": "How an identifier mapping was obtained.",
       "enum": [
         "source_xref",
+        "source_secondary_id",
         "curated_mapping_set",
         "manual_curation",
         "lexical_match"

@@ -2,7 +2,7 @@
   "prefixes": [
     {
       "description": "Project-minted content-derived identifiers (ADR 0002). Provisional URN namespace; no resolvable IRI has been registered.",
-      "pattern": "^[aemrx]-[0-9a-f]{32}$",
+      "pattern": "^[aemorx]-[0-9a-f]{32}$",
       "prefix": "lcbkg",
       "release_allowed": true,
       "uri_prefix": "urn:lcbkg:id:"

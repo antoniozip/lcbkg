@@ -12,6 +12,12 @@ from typing import Any
 from lcbkg.contracts.predicate import PredicateRegistry
 from lcbkg.project.causal import ProjectionPolicy, project_causal
 from lcbkg.query.context import ContextMode, ContextQuery
+from lcbkg.query.hierarchy import (
+    FIELD_ENTITY_TYPES,
+    FOLLOWED_RELATION_LABELS,
+    ContextHierarchy,
+    HierarchyError,
+)
 from lcbkg.query.lookup import EntityIndex
 from lcbkg.query.paths import find_paths
 from lcbkg.validate.dataset import Dataset
@@ -24,6 +30,11 @@ CONTEXT_OPTIONS = {
     "state": "biological_state_id",
     "intervention": "intervention_id",
 }
+EXPANDABLE_OPTIONS = sorted(o for o, f in CONTEXT_OPTIONS.items() if f in FIELD_ENTITY_TYPES)
+#: Committed RO predicate registry of the source checkout (editable install).
+DEFAULT_RELATION_REGISTRY = (
+    Path(__file__).resolve().parents[3] / "ontologies" / "predicates" / "lcbkg_predicates.jsonl"
+)
 
 
 class QueryError(RuntimeError):
@@ -48,6 +59,22 @@ def add_query_parser(sub: Any) -> None:
     for option in CONTEXT_OPTIONS:
         paths.add_argument(f"--{option.replace('_', '-')}", dest=option)
     paths.add_argument("--permissive", action="store_true", help="Include unknown context.")
+    paths.add_argument(
+        "--expand",
+        action="append",
+        default=[],
+        choices=EXPANDABLE_OPTIONS,
+        help="Match descendants of this context option's value via --hierarchy (repeatable).",
+    )
+    paths.add_argument(
+        "--hierarchy", type=Path, help="Dataset or store with ontology terms and axioms (GO)."
+    )
+    paths.add_argument(
+        "--relation-registry",
+        type=Path,
+        default=DEFAULT_RELATION_REGISTRY,
+        help="Resolved predicate registry used to identify followed relations by label.",
+    )
     paths.add_argument("--direct-only", action="store_true")
     paths.add_argument("--include-inferred", action="store_true")
     paths.add_argument("--include-hypotheses", action="store_true")
@@ -107,13 +134,73 @@ def _lookup(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+def _followed_relations(path: Path) -> dict[str, str]:
+    """Identifiers of :data:`FOLLOWED_RELATION_LABELS` in a resolved predicate registry."""
+    if not path.is_file():
+        raise QueryError(f"relation registry not found: {path} (use --relation-registry)")
+    registry = PredicateRegistry.load(path)
+    found: dict[str, str] = {}
+    for label in FOLLOWED_RELATION_LABELS:
+        ids = [d.predicate_id for d in registry if d.label == label]
+        if len(ids) != 1:
+            raise QueryError(f"{path}: expected exactly one predicate labeled {label!r}: {ids}")
+        found[label] = ids[0]
+    return found
+
+
+def _file_hashes(directory: Path) -> dict[str, str]:
+    """SHA-256 of the record and manifest files read from a dataset or store directory."""
+    from lcbkg.store.canonical import MANIFEST_FILE, file_checksum
+    from lcbkg.validate.dataset import FILES
+
+    names = sorted({*FILES.values(), MANIFEST_FILE})
+    return {n: file_checksum(directory / n).sha256 for n in names if (directory / n).is_file()}
+
+
+def _load_hierarchy(args: argparse.Namespace) -> tuple[ContextHierarchy | None, dict[str, Any]]:
+    if not args.expand:
+        if args.hierarchy is not None:
+            raise QueryError("--hierarchy is only used with --expand")
+        return None, {}
+    if args.hierarchy is None:
+        raise QueryError("--expand requires --hierarchy")
+    from lcbkg.store.canonical import file_checksum
+
+    relations = _followed_relations(args.relation_registry)
+    dataset, origin = load_input(args.hierarchy)
+    hierarchy = ContextHierarchy.from_dataset(dataset, frozenset(relations.values()))
+    unused = hierarchy.summary()["unused_followed_relation_ids"]
+    if unused:
+        raise QueryError(
+            f"followed relations {unused} match no axiom in {args.hierarchy}; the relation "
+            "registry and the hierarchy source disagree on identifiers"
+        )
+    report = {
+        "input": origin,
+        "path": str(args.hierarchy),
+        "files": _file_hashes(args.hierarchy),
+        "relation_registry": {
+            "path": str(args.relation_registry),
+            "sha256": file_checksum(args.relation_registry).sha256,
+        },
+        "followed_relations": [{"label": k, "id": v} for k, v in relations.items()],
+        **hierarchy.summary(),
+    }
+    return hierarchy, report
+
+
 def _paths(args: argparse.Namespace) -> dict[str, Any]:
     dataset, origin = load_input(args.input)
     predicates = PredicateRegistry.load(args.predicates)
-    context = ContextQuery(
-        mode=ContextMode.PERMISSIVE if args.permissive else ContextMode.STRICT,
-        **{field: getattr(args, opt) for opt, field in CONTEXT_OPTIONS.items()},
-    )
+    try:
+        context = ContextQuery(
+            mode=ContextMode.PERMISSIVE if args.permissive else ContextMode.STRICT,
+            expand=tuple(CONTEXT_OPTIONS[o] for o in dict.fromkeys(args.expand)),
+            **{field: getattr(args, opt) for opt, field in CONTEXT_OPTIONS.items()},
+        )
+    except ValueError as exc:
+        raise QueryError(str(exc)) from exc
+    hierarchy, hierarchy_report = _load_hierarchy(args)
     index = EntityIndex(dataset)
     source = _resolve(index, args.source, context.taxon_id)
     target = _resolve(index, args.target, context.taxon_id)
@@ -123,7 +210,10 @@ def _paths(args: argparse.Namespace) -> dict[str, Any]:
         include_inferred=args.include_inferred,
         include_hypotheses=args.include_hypotheses,
     )
-    projection = project_causal(dataset, predicates, policy)
+    try:
+        projection = project_causal(dataset, predicates, policy, hierarchy)
+    except HierarchyError as exc:
+        raise QueryError(str(exc)) from exc
     result = find_paths(
         projection, source, target, max_length=args.max_length, max_paths=args.max_paths
     )
@@ -159,6 +249,7 @@ def _paths(args: argparse.Namespace) -> dict[str, Any]:
             "definitions": len(predicates),
         },
         "undefined_predicates": undefined,
+        "context_hierarchy": hierarchy_report or None,
         "conflicts": [dataclasses.asdict(c) for c in projection.conflicts],
         "contests": [dataclasses.asdict(c) for c in projection.contests],
         "counts": {"included": len(projection.edges), "excluded": len(projection.exclusions)},

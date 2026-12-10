@@ -10,7 +10,8 @@ explicit reasons. In strict mode an assertion is included only if all hold:
   is ``sign_conflict``, absence is ``unsigned`` (no sign is forced);
 * its affected variable (``object_variable``) is known (``affected_variable_unknown``;
   permissive mode includes it with a flag) - the rule deferred in ADR 0003;
-* its context matches the query (``unknown:*`` / ``incompatible:*``);
+* its context matches the query (``unknown:*`` / ``incompatible:*``; with explicit
+  hierarchy expansion also ``broader:*``, see :mod:`lcbkg.query.context`);
 * its epistemic status is observed or imported_curated, unless inferred claims or
   hypotheses are explicitly included (``inferred_excluded`` / ``hypothesis_excluded``);
 * subject and object satisfy the predicate's domain and range (``domain_violation`` /
@@ -23,9 +24,12 @@ explicit reasons. In strict mode an assertion is included only if all hold:
 Disagreements are surfaced, never averaged:
 
 * :class:`Conflict`: included edges with opposite signs for the same source and target
-  whose affected variables are equal or unknown (unknown may hide a conflict);
+  whose affected variables are equal or unknown (unknown may hide a conflict) and whose
+  contexts can coincide (:func:`~lcbkg.query.context.merge_contexts`: claims in two
+  sibling compartments, or two species, do not conflict);
 * :class:`Contest`: an included edge opposed by an *excluded* assertion in a compatible
-  context (opposite-sign hypothesis/inferred claim, or a negated finding). The opposing
+  context (it matches the query and can share the edge's context; opposite-sign
+  hypothesis/inferred claim, or a negated finding). The opposing
   claim must be about the same mechanism: compatible affected variable and compatible
   directness (a direct activation and an indirect inhibition can coexist), and a negated
   finding contests only an edge of its own sign, or any edge if it is unsigned.
@@ -39,7 +43,8 @@ from dataclasses import dataclass, field
 from lcbkg.contracts import Assertion, Entity, ReactionEvent
 from lcbkg.contracts.predicate import PredicateRegistry
 from lcbkg.contracts.vocab import Directness, EntityType, EpistemicStatus, PredicateFamily
-from lcbkg.query.context import ContextMode, ContextQuery, match_context
+from lcbkg.query.context import ContextMode, ContextQuery, match_context, merge_contexts
+from lcbkg.query.hierarchy import ContextHierarchy
 from lcbkg.validate.dataset import Dataset
 
 
@@ -111,6 +116,7 @@ class CausalProjection:
     conflicts: tuple[Conflict, ...]
     contests: tuple[Contest, ...]
     notes: tuple[str, ...]
+    hierarchy: ContextHierarchy | None = field(default=None, repr=False, compare=False)
 
     def disputed_ids(self) -> frozenset[str]:
         """Assertion ids of included edges involved in a conflict or contest."""
@@ -147,6 +153,7 @@ def _assess(
     predicates: PredicateRegistry,
     policy: ProjectionPolicy,
     types: dict[str, EntityType],
+    hierarchy: ContextHierarchy | None,
 ) -> _Assessment:
     reasons: list[str] = []
     flags: list[str] = []
@@ -203,9 +210,12 @@ def _assess(
         flags.append("hypothesis")
         if not policy.include_hypotheses:
             reasons.append("hypothesis_excluded")
-    match = match_context(a.context, policy.context)
+    match = match_context(a.context, policy.context, hierarchy)
     reasons.extend(match.reasons)
-    flags.extend(f"unknown_context:{f}" for f in match.unknown_fields if match.matched)
+    if match.matched:
+        flags.extend(f"unknown_context:{f}" for f in match.unknown_fields)
+        flags.extend(f"broader_context:{f}" for f in match.broader_fields)
+    flags.extend(f"context_expanded:{f}" for f in match.expanded_fields)
     return _Assessment(
         a,
         tuple(sorted(set(reasons))),
@@ -231,7 +241,7 @@ def _edge(item: _Assessment) -> CausalEdge:
         subject_variable=q.subject_variable.value if q.subject_variable else None,
         object_variable=item.object_variable,
         epistemic_status=q.epistemic_status.value,
-        context={k: v for k, v in a.context.model_dump().items() if v is not None},
+        context=_context_dict(a),
         evidence_ids=tuple(sorted(a.evidence_ids)),
         inference_rule_id=a.inference.rule_id if a.inference else None,
         inference_premise_ids=tuple(sorted(a.inference.premise_ids)) if a.inference else (),
@@ -240,13 +250,29 @@ def _edge(item: _Assessment) -> CausalEdge:
 
 
 def project_causal(
-    dataset: Dataset, predicates: PredicateRegistry, policy: ProjectionPolicy | None = None
+    dataset: Dataset,
+    predicates: PredicateRegistry,
+    policy: ProjectionPolicy | None = None,
+    hierarchy: ContextHierarchy | None = None,
 ) -> CausalProjection:
-    """Build the signed causal projection of a validated dataset."""
+    """Build the signed causal projection of a validated dataset.
+
+    Raises:
+        ValueError: if the policy expands context fields without a ``hierarchy``.
+        HierarchyError: if an expanded query value is not a usable hierarchy term.
+    """
     policy = policy or ProjectionPolicy()
+    expand = policy.context.expand
+    if expand and hierarchy is None:
+        raise ValueError(f"expanding {list(expand)} requires a context hierarchy")
+    if hierarchy is not None and not expand:
+        raise ValueError("a context hierarchy is only used with ContextQuery.expand")
+    for name in expand:
+        assert hierarchy is not None
+        hierarchy.check_query_term(name, getattr(policy.context, name))
     types = _node_types(dataset)
     assessed = [
-        _assess(a, predicates, policy, types)
+        _assess(a, predicates, policy, types, hierarchy)
         for a in sorted(
             (a for a in dataset.of("assertion") if isinstance(a, Assertion)),
             key=lambda a: a.assertion_id,
@@ -259,12 +285,31 @@ def project_causal(
         policy=policy,
         edges=tuple(edges),
         exclusions=tuple(Exclusion(x.assertion.assertion_id, x.reasons) for x in excluded),
-        conflicts=_conflicts(edges),
-        contests=_contests(edges, excluded),
-        notes=(
-            "Context values are compared exactly; ontology hierarchy expansion is not applied.",
-            "Edges existing in the same context do not establish co-occurrence in one cell.",
-        ),
+        conflicts=_conflicts(edges, expand, hierarchy),
+        contests=_contests(edges, excluded, expand, hierarchy),
+        notes=(_context_note(policy.context), _CO_OCCURRENCE_NOTE),
+        hierarchy=hierarchy,
+    )
+
+
+_CO_OCCURRENCE_NOTE = (
+    "Edges existing in the same context do not establish co-occurrence in one cell."
+)
+
+
+def _context_note(query: ContextQuery) -> str:
+    if not query.expand:
+        return "Context values are compared exactly; ontology hierarchy expansion is not applied."
+    broader = (
+        "excluded (broader:<field>)"
+        if query.mode is ContextMode.STRICT
+        else "included with broader_context flags"
+    )
+    return (
+        f"Context fields {', '.join(query.expand)} are expanded by ontology hierarchy: "
+        "values that are the queried term or its is_a/part_of descendants match "
+        f"(context_expanded flags); broader values are {broader}; other fields are compared "
+        "exactly."
     )
 
 
@@ -277,7 +322,22 @@ def _directness_compatible(a: str, b: Directness) -> bool:
     return a == unknown or b is Directness.UNKNOWN or a == b.value
 
 
-def _conflicts(edges: list[CausalEdge]) -> tuple[Conflict, ...]:
+def _context_dict(a: Assertion) -> dict[str, str]:
+    return {k: v for k, v in a.context.model_dump().items() if v is not None}
+
+
+def _same_context(
+    a: dict[str, str],
+    b: dict[str, str],
+    expand: tuple[str, ...],
+    hierarchy: ContextHierarchy | None,
+) -> bool:
+    return merge_contexts(a, b, expand, hierarchy)[0] is not None
+
+
+def _conflicts(
+    edges: list[CausalEdge], expand: tuple[str, ...], hierarchy: ContextHierarchy | None
+) -> tuple[Conflict, ...]:
     groups: dict[tuple[str, str], list[CausalEdge]] = defaultdict(list)
     for e in edges:
         groups[(e.source, e.target)].append(e)
@@ -287,7 +347,9 @@ def _conflicts(edges: list[CausalEdge]) -> tuple[Conflict, ...]:
         neg: set[str] = set()
         for p in (e for e in group if e.sign > 0):
             for n in (e for e in group if e.sign < 0):
-                if _variables_compatible(p.object_variable, n.object_variable):
+                if _variables_compatible(p.object_variable, n.object_variable) and _same_context(
+                    p.context, n.context, expand, hierarchy
+                ):
                     pos.add(p.assertion_id)
                     neg.add(n.assertion_id)
         if pos:
@@ -299,7 +361,12 @@ def _conflicts(edges: list[CausalEdge]) -> tuple[Conflict, ...]:
     return tuple(out)
 
 
-def _contests(edges: list[CausalEdge], excluded: list[_Assessment]) -> tuple[Contest, ...]:
+def _contests(
+    edges: list[CausalEdge],
+    excluded: list[_Assessment],
+    expand: tuple[str, ...],
+    hierarchy: ContextHierarchy | None,
+) -> tuple[Contest, ...]:
     out = []
     for e in edges:
         opposite: list[str] = []
@@ -311,6 +378,8 @@ def _contests(edges: list[CausalEdge], excluded: list[_Assessment]) -> tuple[Con
             if not _variables_compatible(e.object_variable, x.object_variable):
                 continue
             if not _directness_compatible(e.directness, x.directness):
+                continue
+            if not _same_context(e.context, _context_dict(a), expand, hierarchy):
                 continue
             if a.qualifiers.negated and x.causal and x.sign in (None, e.sign):
                 negating.append(a.assertion_id)

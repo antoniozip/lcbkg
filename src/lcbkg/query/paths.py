@@ -14,7 +14,9 @@ Paths are *candidate mechanisms*, not validated causal chains:
   are still pruned.
 * The composed sign is the product of edge signs and is only reported when, at every
   join, the upstream edge's affected variable equals the downstream edge's subject
-  variable; otherwise it is ``None`` with a caveat. It is never a net biological effect.
+  variable, and (for paths of several edges) the final edge's affected variable is known;
+  otherwise it is ``None`` with a caveat. A one-edge path keeps its stated sign. It is
+  never a net biological effect.
 * Co-occurrence of the edges in one cell or at one time is not implied.
 """
 
@@ -78,6 +80,9 @@ def _make_path(
                 f"variable mismatch at join {i + 1}: {up.object_variable} -> "
                 f"{down.subject_variable}; composed sign unresolved"
             )
+    if len(edges) > 1 and edges[-1].object_variable is None:
+        resolved = False
+        caveats.append("affected variable of the final edge is unknown; composed sign unresolved")
     sign: int | None = None
     if resolved:
         sign = 1

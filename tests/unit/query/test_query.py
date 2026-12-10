@@ -536,3 +536,33 @@ def test_cli_reports_registry_and_undefined_predicates(
     assert out["undefined_predicates"] == ["example:associated_with"]
     assert len(out["predicate_registry"]["sha256"]) == 64
     assert cli.main([*args, "--max-length", "9"]) == 2
+
+
+# --- sign composition across an unknown final variable (S2-02d review) ---------------
+
+
+def _edge(aid: str, source: str, target: str, sign: int, subj: str | None, obj: str | None):  # type: ignore[no-untyped-def]
+    from lcbkg.project.causal import CausalEdge
+
+    return CausalEdge(
+        assertion_id=aid, source=source, target=target, predicate_id="example:p", sign=sign,
+        directness="direct", subject_variable=subj, object_variable=obj,
+        epistemic_status="imported_curated", context={}, evidence_ids=(),
+        inference_rule_id=None, inference_premise_ids=(), flags=(),
+    )  # fmt: skip
+
+
+def test_no_composed_sign_into_an_unknown_final_variable() -> None:
+    from lcbkg.query.paths import _make_path
+
+    up = _edge("example:a1", "A", "B", -1, None, "activity")
+    down = _edge("example:a2", "B", "C", -1, "activity", None)  # joins match; final unknown
+    path = _make_path(("A", "B", "C"), (up, down), set())
+    assert path.composed_sign is None  # would otherwise be +1: an invented net effect
+    assert any("final edge is unknown" in c for c in path.caveats)
+    known = _make_path(
+        ("A", "B", "C"), (up, _edge("example:a3", "B", "C", -1, "activity", "activity")), set()
+    )
+    assert known.composed_sign == 1
+    single = _make_path(("B", "C"), (down,), set())
+    assert single.composed_sign == -1  # a one-edge path keeps its stated sign

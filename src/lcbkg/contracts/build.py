@@ -6,9 +6,9 @@ and code. Wall-clock run metadata is kept out of it (``build_run.json``).
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from lcbkg.contracts.base import CanonicalModel, NonEmptyStr, SchemaVersion, invariant_error
 from lcbkg.contracts.manifest import FileChecksum
@@ -17,12 +17,41 @@ from lcbkg.contracts.manifest import FileChecksum
 class BuildConfig(CanonicalModel):
     """Resolved build configuration. Paths are recorded exactly as configured."""
 
-    input: NonEmptyStr = Field(description="Input dataset directory (JSONL per record type).")
+    input: NonEmptyStr | None = Field(
+        default=None, description="Input dataset directory (JSONL per record type)."
+    )
+    inputs: tuple[NonEmptyStr, ...] = Field(
+        default=(),
+        description="Several input dataset directories validated together as one dataset "
+        "(e.g. identity + relation sources); exclusive with 'input'.",
+    )
     release: bool = Field(
         default=False, description="Release mode: reject example: ids and synthetic evidence."
     )
     emit_rdf: bool = Field(default=True, description="Write canonical N-Triples (graph.nt).")
     shacl: bool = Field(default=True, description="Validate the RDF projection with SHACL.")
+
+    @model_validator(mode="after")
+    def _one_input_form(self) -> BuildConfig:
+        if (self.input is None) == (not self.inputs):
+            raise ValueError("set exactly one of 'input' or 'inputs'")
+        if len(set(self.inputs)) != len(self.inputs):
+            raise ValueError("'inputs' must not repeat a directory")
+        return self
+
+    @model_serializer(mode="wrap")
+    def _omit_unused_input_form(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # Keep single-input manifests byte-identical to those written before 'inputs'.
+        data: dict[str, Any] = handler(self)
+        if data.get("input") is None:
+            data.pop("input", None)
+        if not data.get("inputs"):
+            data.pop("inputs", None)
+        return data
+
+    def input_dirs(self) -> tuple[str, ...]:
+        """Configured input directories, in order."""
+        return (self.input,) if self.input is not None else self.inputs
 
 
 class SourceSnapshotRef(CanonicalModel):

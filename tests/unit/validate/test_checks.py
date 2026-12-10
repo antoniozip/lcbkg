@@ -238,3 +238,13 @@ def test_same_source_record_retrieved_twice_is_one_evidence(workdir: Path) -> No
     _write(workdir / "evidence.jsonl", [*rows, *extra])
     dupes = [q for q in _run(workdir).quarantined if q.record_id == minted]
     assert [q.reason_codes for q in dupes] == [("duplicate_id",), ("duplicate_id",)]
+
+
+def test_records_with_repeated_dangling_references_are_quarantined(workdir: Path) -> None:
+    """Regression (S2-02d): a record referencing one missing entity in two places (e.g. a
+    reaction participant in two roles) produced identical messages and crashed validation."""
+    (workdir / "entities.jsonl").unlink()
+    report = _run(workdir)
+    dangling = [q for q in report.quarantined if "dangling_reference" in q.reason_codes]
+    assert any(q.record_type == "reaction_event" for q in dangling)
+    assert all(len(set(q.messages)) == len(q.messages) for q in dangling)

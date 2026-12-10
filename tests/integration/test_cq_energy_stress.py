@@ -1,0 +1,240 @@
+"""Opt-in competency question CQ3 (S2-02d): energy stress (AMPK) -> autophagy, in human.
+
+Runs on the store built by ``lcbkg build --config configs/energy_stress.toml --output
+data/releases/energy-stress-s2-02d`` (UniProt 2026_04 human + rodents, SIGNOR Oct2026, GO
+2026-08-05). Entities are addressed by their SIGNOR names. The expected answers were
+hand-checked on 2026-12-10 against the SIGNOR release rows and the cited publications
+(docs/reports/s2-02d-energy-stress.md). Results are candidate mechanisms from curated
+records, not validated causal chains or net effects.
+
+Skipped when the store or the SIGNOR snapshot is absent. Slow (store load).
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from lcbkg.contracts.predicate import PredicateRegistry
+from lcbkg.contracts.vocab import PredicateFamily
+from lcbkg.project.causal import CausalProjection, ProjectionPolicy, project_causal
+from lcbkg.query.commands import load_input
+from lcbkg.query.context import ContextMode, ContextQuery
+from lcbkg.query.evidence import TraceIndex, edge_trace, target_exclusions
+from lcbkg.query.lookup import EntityIndex
+from lcbkg.query.paths import find_paths
+from lcbkg.sources.snapshot import SnapshotError, load_source_config, read_verified_text
+
+pytestmark = [pytest.mark.integration, pytest.mark.slow, pytest.mark.scientific]
+
+REPO = Path(__file__).resolve().parents[2]
+STORE = REPO / "data" / "releases" / "energy-stress-s2-02d"
+PREDICATES = REPO / "ontologies" / "predicates" / "lcbkg_predicates.jsonl"
+HUMAN = "NCBITaxon:9606"
+#: Content hash of the store; reproduced byte-identically by a second build (2026-12-10).
+CONTENT_HASH = "821870bb2c2c8001312031358f80a1237fd8d6fa4e0d19ad742cc004f326f419"
+
+
+@pytest.fixture(scope="module")
+def world() -> dict[str, Any]:
+    if not (STORE / "build_manifest.json").is_file():
+        pytest.skip("energy-stress store not built")
+    dataset, _ = load_input(STORE)
+    predicates = PredicateRegistry.load(PREDICATES)
+    index = EntityIndex(dataset)
+
+    def one(label: str, entity_type: str) -> str:
+        hits = [h for h in index.lookup(label).hits if h.entity_type == entity_type]
+        assert len(hits) == 1, (label, hits)
+        return hits[0].entity_id
+
+    projections = {
+        mode: project_causal(
+            dataset, predicates, ProjectionPolicy(context=ContextQuery(taxon_id=HUMAN, mode=mode))
+        )
+        for mode in ContextMode
+    }
+    return {
+        "dataset": dataset,
+        "predicates": predicates,
+        "trace": TraceIndex(dataset),
+        "projections": projections,
+        "ampk": one("AMPK", "protein_complex"),
+        "mtorc1": one("mTORC1", "protein_complex"),
+        "ulk1_complex": one("ULK1/Atg13/Fip200", "protein_complex"),
+        "autophagy": one("Autophagy", "phenotype"),  # SIGNOR phenotype, not GO:0006914
+    }
+
+
+def _label(world: dict[str, Any], predicate_id: str) -> str:
+    return str(world["predicates"].get(predicate_id).label)
+
+
+def _records(world: dict[str, Any], edge: Any) -> dict[str, list[str]]:
+    trace = edge_trace(edge, world["trace"])
+    return {ev["source"]["record_id"]: ev["publication_ids"] for ev in trace["evidence"]}
+
+
+def test_store_is_the_pinned_build() -> None:
+    if not (STORE / "build_manifest.json").is_file():
+        pytest.skip("energy-stress store not built")
+    manifest = json.loads((STORE / "build_manifest.json").read_text("utf-8"))
+    assert manifest["content_hash"] == CONTENT_HASH
+    assert manifest["reason_codes"] == [{"code": "secondary_id_shared", "count": 2679}]
+    # Not release-ready by construction: SHACL not run, and quarantine is non-empty.
+    assert manifest["release_ready"] is False and manifest["shacl_conforms"] is None
+
+
+def test_signor_was_normalized_against_the_identity_in_the_store() -> None:
+    coverage = REPO / "data" / "normalized" / "signor" / "Oct2026" / "coverage.json"
+    if not (STORE / "build_manifest.json").is_file() or not coverage.is_file():
+        pytest.skip("store or normalized SIGNOR dataset not present")
+    manifest = json.loads((STORE / "build_manifest.json").read_text("utf-8"))
+    in_store = {
+        f"{s['resource']}@{s['snapshot_id']}"
+        for s in manifest["source_snapshots"]
+        if s["resource"].startswith("UniProtKB")
+    }
+    used = set(json.loads(coverage.read_text("utf-8"))["identity_datasets"])
+    assert used == in_store  # protein resolution and complex taxa match the built identity
+
+
+def test_strict_ampk_inhibits_mtorc1_with_evidence(world: dict[str, Any]) -> None:
+    strict: CausalProjection = world["projections"][ContextMode.STRICT]
+    result = find_paths(strict, world["ampk"], world["mtorc1"], max_length=1)
+    (path,) = result.paths
+    (edge,) = path.edges
+    assert _label(world, edge.predicate_id) == "directly negatively regulates activity of"
+    assert (edge.sign, edge.directness, edge.object_variable) == (-1, "direct", "activity")
+    assert edge.context == {"taxon_id": HUMAN}
+    assert _records(world, edge) == {
+        "SIGNOR-216430": ["pubmed:18439900"],  # primary study (AMPK phosphorylates raptor)
+        "SIGNOR-216422": ["pubmed:20083114"],  # review
+        "SIGNOR-209862": ["pubmed:23863160"],  # review
+    }
+    assert not path.disputed
+    # Non-human assertions into mTORC1 (from any subject) are excluded by context.
+    into = target_exclusions(strict, world["trace"], world["mtorc1"])
+    assert into["by_reason"]["incompatible:taxon_id"] == 4
+
+
+def test_strict_ampk_to_autophagy_is_empty_and_explained(world: dict[str, Any]) -> None:
+    strict = world["projections"][ContextMode.STRICT]
+    result = find_paths(strict, world["ampk"], world["autophagy"], max_length=3)
+    assert result.paths == () and not result.truncated
+    assert not any(e.target == world["autophagy"] for e in strict.edges)  # nothing gets in
+    into = target_exclusions(strict, world["trace"], world["autophagy"])
+    assert into["included_into_target"] == 0
+    # Every assertion into the phenotype states no affected variable (none is filled in).
+    assert into["by_reason"] == {"affected_variable_unknown": 10, "unknown:taxon_id": 2}
+    assert into["assertions"] == into["by_reason"]["affected_variable_unknown"] == 10
+    assert sum(into["by_reason_set"].values()) == into["assertions"]
+    # The label alone is ambiguous: a SIGNOR phenotype and a GO process share it.
+    assert EntityIndex(world["dataset"]).lookup("Autophagy").ambiguous
+
+
+def test_permissive_paths_are_flagged_and_not_composed(world: dict[str, Any]) -> None:
+    permissive = world["projections"][ContextMode.PERMISSIVE]
+    trace: TraceIndex = world["trace"]
+    two = find_paths(permissive, world["ampk"], world["autophagy"], max_length=2)
+    assert sorted([trace.label(n) for n in p.nodes] for p in two.paths) == [
+        ["AMPK", "ULK1/Atg13/Fip200", "Autophagy"],
+        ["AMPK", "mTORC1", "Autophagy"],
+    ]
+    for path in two.paths:
+        last = path.edges[-1]
+        assert _label(world, last.predicate_id) == "causally influences"
+        assert "affected_variable_unknown" in last.flags
+        assert path.composed_sign is None  # no net effect onto an unknown variable
+        assert any("final edge is unknown" in c for c in path.caveats)
+    signs = {tuple(trace.label(n) for n in p.nodes): [e.sign for e in p.edges] for p in two.paths}
+    assert signs == {
+        ("AMPK", "mTORC1", "Autophagy"): [-1, -1],
+        ("AMPK", "ULK1/Atg13/Fip200", "Autophagy"): [1, 1],
+    }
+    via_mtorc1 = next(p for p in two.paths if world["mtorc1"] in p.nodes)
+    assert _records(world, via_mtorc1.edges[1]) == {"SIGNOR-209922": ["pubmed:23863160"]}
+    three = find_paths(permissive, world["ampk"], world["autophagy"], max_length=3)
+    assert not three.truncated
+    assert sorted(tuple(trace.label(n) for n in p.nodes) for p in three.paths) == sorted(
+        [
+            ("AMPK", "mTORC1", "Autophagy"),
+            ("AMPK", "ULK1/Atg13/Fip200", "Autophagy"),
+            ("AMPK", "mTORC1", "ULK1/Atg13/Fip200", "Autophagy"),
+            ("AMPK", "ULK1/Atg13/Fip200", "mTORC1", "Autophagy"),
+            (
+                "AMPK",
+                "Progestin and adipoQ receptor family member 3",
+                "Vps34 Complex I",
+                "Autophagy",
+            ),
+        ]
+    )
+    assert all(p.composed_sign is None for p in three.paths)
+    unknown_context = [
+        p for p in three.paths if any("unknown_context:taxon_id" in e.flags for e in p.edges)
+    ]
+    assert len(unknown_context) == 1  # labelled, never counted as human
+
+
+def test_negative_controls_on_the_whole_strict_projection(world: dict[str, Any]) -> None:
+    strict: CausalProjection = world["projections"][ContextMode.STRICT]
+    predicates: PredicateRegistry = world["predicates"]
+    assert strict.edges
+    for edge in strict.edges:
+        definition = predicates.get(edge.predicate_id)
+        assert definition is not None and definition.family is PredicateFamily.CAUSAL
+        assert edge.context.get("taxon_id") == HUMAN  # mouse/rat/unknown never in strict human
+        assert edge.object_variable is not None  # variable-unknown edges excluded
+        assert edge.sign in (-1, 1)  # 'unknown' effects never signed
+    labels = {_label(world, e.predicate_id) for e in strict.edges}
+    assert "molecularly interacts with" not in labels  # 'form complex' is not causal
+    assert "causally influences" not in labels
+
+
+def _raw_rows() -> dict[int, dict[str, str]]:
+    config = load_source_config(REPO / "configs" / "sources" / "signor.toml")
+    try:
+        text = read_verified_text(config, REPO / "data" / "raw")
+    except SnapshotError as exc:
+        if "not found" in str(exc):
+            pytest.skip("SIGNOR snapshot not present")
+        raise
+    reader = csv.DictReader(io.StringIO(text, newline=""), delimiter="\t")
+    rows: dict[int, dict[str, str]] = {}
+    for row in reader:
+        rows[reader.line_num] = row  # end line of the row, as in the evidence pointer
+    return rows
+
+
+def test_every_evidence_on_the_answer_traces_to_its_release_row(world: dict[str, Any]) -> None:
+    rows = _raw_rows()
+    permissive = world["projections"][ContextMode.PERMISSIVE]
+    paths = find_paths(permissive, world["ampk"], world["autophagy"], max_length=3).paths
+    checked = 0
+    edges = {e.assertion_id: e for p in paths for e in p.edges}
+    for edge in edges.values():
+        trace = edge_trace(edge, world["trace"])
+        assert trace["evidence_missing"] == []
+        assert len(trace["evidence"]) == len(edge.evidence_ids)  # nothing silently dropped
+        for evidence in trace["evidence"]:
+            source = evidence["source"]
+            assert (source["resource"], source["version"]) == ("SIGNOR", "Oct2026")
+            row = rows[int(source["pointer"].rsplit(":", 1)[1])]
+            assert row["SIGNOR_ID"] == source["record_id"]
+            assert evidence["annotations"]["EFFECT"] == [row["EFFECT"]]
+            assert evidence["annotations"]["DIRECT"] == [row["DIRECT"]]
+            tokens = [p.strip() for p in row["PMID"].replace("|", ";").split(";")]
+            stated = {f"pubmed:{p}" for p in tokens if p.isdigit()}
+            assert {i for i in evidence["publication_ids"] if i.startswith("pubmed:")} == stated
+            taxon = row["TAX_ID"].strip()
+            expected = None if taxon in ("", "-1") else f"NCBITaxon:{taxon}"
+            assert evidence["context"].get("taxon_id") == expected
+            assert evidence["supporting_text"] == (row["SENTENCE"].strip() or None)
+            checked += 1
+    assert checked >= 5

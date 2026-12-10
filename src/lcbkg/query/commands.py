@@ -12,6 +12,7 @@ from typing import Any
 from lcbkg.contracts.predicate import PredicateRegistry
 from lcbkg.project.causal import ProjectionPolicy, project_causal
 from lcbkg.query.context import ContextMode, ContextQuery
+from lcbkg.query.evidence import TraceIndex, edge_trace, target_exclusions, taxon_flags
 from lcbkg.query.hierarchy import (
     FIELD_ENTITY_TYPES,
     FOLLOWED_RELATION_LABELS,
@@ -81,6 +82,11 @@ def add_query_parser(sub: Any) -> None:
     paths.add_argument("--max-length", type=int, default=4)
     paths.add_argument("--max-paths", type=int, default=100)
     paths.add_argument("--show-exclusions", action="store_true")
+    paths.add_argument(
+        "--evidence",
+        action="store_true",
+        help="Attach each edge's evidence trace (source record, publications, context, text).",
+    )
 
 
 def load_input(path: Path) -> tuple[Dataset, dict[str, Any]]:
@@ -189,6 +195,14 @@ def _load_hierarchy(args: argparse.Namespace) -> tuple[ContextHierarchy | None, 
     return hierarchy, report
 
 
+def _edge_payload(edge: Any, trace: TraceIndex, with_evidence: bool) -> dict[str, Any]:
+    out = dataclasses.asdict(edge)
+    out["query_flags"] = taxon_flags(edge, trace)
+    if with_evidence:
+        out["trace"] = edge_trace(edge, trace)
+    return out
+
+
 def _paths(args: argparse.Namespace) -> dict[str, Any]:
     dataset, origin = load_input(args.input)
     predicates = PredicateRegistry.load(args.predicates)
@@ -219,6 +233,7 @@ def _paths(args: argparse.Namespace) -> dict[str, Any]:
     )
     from lcbkg.store.canonical import file_checksum
 
+    trace = TraceIndex(dataset)
     used = {a.predicate_id for a in dataset.of("assertion")}  # type: ignore[attr-defined]
     undefined = sorted(p for p in used if predicates.get(p) is None)
     payload: dict[str, Any] = {
@@ -229,14 +244,16 @@ def _paths(args: argparse.Namespace) -> dict[str, Any]:
         "paths": [
             {
                 "nodes": p.nodes,
+                "labels": [trace.label(n) for n in p.nodes],
                 "assertion_ids": p.assertion_ids,
                 "composed_sign": p.composed_sign,
                 "disputed": p.disputed,
                 "caveats": p.caveats,
-                "edges": [dataclasses.asdict(e) for e in p.edges],
+                "edges": [_edge_payload(e, trace, args.evidence) for e in p.edges],
             }
             for p in result.paths
         ],
+        "excluded_into_target": target_exclusions(projection, trace, target),
         "truncated": result.truncated,
         "truncation_reason": result.truncation_reason,
         "search": {

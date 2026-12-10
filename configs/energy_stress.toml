@@ -1,0 +1,17 @@
+# S2-02d store for the end-to-end question (CQ3, energy stress -> autophagy; ADR 0009).
+# Inputs are normalized datasets (run `lcbkg source normalize` for each; see README):
+#   UniProtKB/Swiss-Prot 2026_04 human and rodents (protein identity, S2-02b),
+#   SIGNOR Oct2026 normalized against exactly these two identity datasets (S2-02c),
+#   GO 2026-08-05 (classes and class axioms; compartment hierarchy).
+# RDF/SHACL are off: the canonical JSONL store is the queried artifact; the RDF projection of
+# GO alone is ~1.2M triples (S2-01b notes) and is validated separately.
+[build]
+inputs = [
+  "data/normalized/uniprot/human-2026_04",
+  "data/normalized/uniprot/rodents-2026_04",
+  "data/normalized/signor/Oct2026",
+  "data/normalized/go/2026-08-05",
+]
+release = true
+emit_rdf = false
+shacl = false

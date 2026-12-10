@@ -374,3 +374,16 @@ def test_manifest_records_declared_version_structurally(upstream: Path, tmp_path
     manifest = build_manifest(_config(upstream), raw, "snapshot/test")
     assert manifest.declared_version == "releases/2099-01-01"
     assert manifest.urls == (_config(upstream).url,)  # no redirect, no RESOLVED_URL
+
+
+@pytest.mark.parametrize("division", ["human", "rodents"])
+def test_uniprot_configs_load(division: str) -> None:
+    config = load_source_config(REPO / "configs" / "sources" / f"uniprot_sprot_{division}.toml")
+    assert (config.resource, config.release) == (f"UniProtKB-SwissProt-{division}", "2026_04")
+    assert (config.compression, config.license_id, config.data_version) == (
+        "gzip",
+        "CC-BY-4.0",
+        None,
+    )
+    assert config.file_name == f"uniprot_sprot_{division}.dat.gz"
+    assert config.url.endswith("/taxonomic_divisions/" + config.file_name)

@@ -28,7 +28,9 @@ PREFIXES = sorted(
         "eco",
         "ensembl",
         "go",
+        "hgnc",
         "hp",
+        "mgi",
         "mod",
         "mondo",
         "ncbigene",
@@ -37,11 +39,13 @@ PREFIXES = sorted(
         "pr",
         "pubmed",
         "reactome",
+        "rgd",
         "rhea",
         "ro",
         "signor",
         "uberon",
         "uniprot",
+        "uniprot.isoform",
     ]
 )
 OUT = Path(__file__).resolve().parents[1] / "ontologies" / "prefixes"

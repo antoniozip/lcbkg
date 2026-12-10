@@ -127,6 +127,34 @@ def test_cross_species_exact_mapping_rejected(workdir: Path) -> None:
     assert _codes(_run(workdir))["example:map-003"] == ("cross_species_exact_mapping",)
 
 
+@pytest.mark.scientific
+def test_secondary_id_claimed_across_species_or_primary_rejected(workdir: Path) -> None:
+    """A secondary accession demerged into two species' entries must not resolve to either."""
+    rows = _rows(workdir / "mappings.jsonl")
+    base = {
+        **rows[0],
+        "relation": "exact",
+        "method": "source_secondary_id",
+        "candidate_ids": [],
+        "justification": "secondary accession",
+    }
+    rows += [
+        {**base, "mapping_id": "example:sec-1", "subject_id": "example:protein-kin1",
+         "object_id": "example:old-acc"},
+        {**base, "mapping_id": "example:sec-2", "subject_id": "example:protein-kin1-rat",
+         "object_id": "example:old-acc"},
+        {**base, "mapping_id": "example:sec-3", "subject_id": "example:protein-kin1",
+         "object_id": "example:protein-sensor"},
+        {**base, "mapping_id": "example:sec-4", "subject_id": "example:protein-kin1",
+         "object_id": "example:unique-old-acc"},
+    ]  # fmt: skip
+    _write(workdir / "mappings.jsonl", rows)
+    codes = _codes(_run(workdir))
+    assert codes["example:sec-1"] == codes["example:sec-2"] == ("secondary_id_shared",)
+    assert codes["example:sec-3"] == ("secondary_id_is_primary",)
+    assert "example:sec-4" not in codes
+
+
 def test_minted_id_mismatch_detected(workdir: Path) -> None:
     rows = _rows(workdir / "assertions.jsonl")
     good = Assertion.model_validate(rows[0])

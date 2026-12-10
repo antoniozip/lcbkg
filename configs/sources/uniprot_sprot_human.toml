@@ -1,0 +1,23 @@
+# UniProtKB/Swiss-Prot taxonomic division "human", release 2026_04 (04-Nov-2026).
+# UniProt archives (previous_releases/) hold only whole-release tarballs, so the division
+# file is pinned from current_release/ by SHA-256 (user decision 2026-12-10, ADR 0009).
+# Release id from current_release/relnotes.txt and the divisions RELEASE.metalink
+# (<version>2026_04</version>; its MD5 matched the download). After UniProt's next release
+# this URL serves other bytes and a re-fetch fails: the workstation copy is the record.
+[source]
+resource = "UniProtKB-SwissProt-human"
+release = "2026_04"
+url = "https://ftp.uniprot.org/pub/databases/uniprot/current_release/knowledgebase/taxonomic_divisions/uniprot_sprot_human.dat.gz"
+file_name = "uniprot_sprot_human.dat.gz"
+sha256 = "01a6dff2d9cd50910e30e8f6389f236880a1ef3bf4fb3459c667c3e25a9c4cda"
+size_bytes = 119015991
+compression = "gzip"
+license_id = "CC-BY-4.0"
+terms_url = "http://creativecommons.org/licenses/by/4.0/"  # as declared in the release metalink
+redistribution = "permitted_with_conditions"
+citation = "UniProt Consortium. UniProt: the Universal Protein Knowledgebase in 2027. Nucleic Acids Res. 2026 (online 2026-12-08). doi:10.1093/nar/gkag1225. PMID:43150870 (verified via PubMed 2026-12-10)"
+limitations = [
+  "Reviewed (Swiss-Prot) entries of one UniProt taxonomic division only; TrEMBL is not included.",
+  "Pinned from the mutable current_release path; not re-fetchable after UniProt release 2026_05.",
+]
+taxon_coverage = ["NCBITaxon:9606"]

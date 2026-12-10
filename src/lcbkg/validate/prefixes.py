@@ -3,7 +3,9 @@
 Sources: a pinned Bioregistry extract (``ontologies/prefixes/bioregistry_subset.json``)
 plus project-local prefixes (``ontologies/prefixes/local_prefixes.json``). CURIEs must use
 the registry's preferred prefix exactly; synonyms and case variants are reported, not
-silently rewritten (normalization is an adapter responsibility).
+silently rewritten (normalization is an adapter responsibility). A malformed upstream
+local-id pattern may be replaced by a reviewed ``pattern_overrides`` entry in the local
+file; it is bound to the exact upstream pattern it replaces.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 _IRI_UNSAFE = re.compile(r'[\s<>"{}|\\^`]')
 
@@ -39,6 +42,34 @@ class CurieIssue:
     code: str
     curie: str
     message: str
+
+
+def _pattern_overrides(
+    bio_rows: list[dict[str, Any]], rows: list[dict[str, Any]]
+) -> dict[str, str]:
+    """Validated local replacements of malformed upstream local-id patterns.
+
+    Each override names a pinned Bioregistry prefix, the exact upstream pattern it
+    replaces (so a registry update fails loudly instead of being silently masked), a
+    compilable replacement and a reason.
+
+    Raises:
+        ValueError: on an unknown prefix, a stale ``upstream_pattern``, a duplicate,
+            a missing reason or an invalid regular expression.
+    """
+    upstream = {row["prefix"]: row["pattern"] for row in bio_rows}
+    out: dict[str, str] = {}
+    for row in rows:
+        prefix = row["prefix"]
+        if prefix not in upstream:
+            raise ValueError(f"pattern override for unregistered prefix {prefix!r}")
+        if row["upstream_pattern"] != upstream[prefix]:
+            raise ValueError(f"pattern override for {prefix!r} is stale: upstream pattern changed")
+        if prefix in out or not str(row.get("reason", "")).strip():
+            raise ValueError(f"pattern override for {prefix!r} is duplicated or lacks a reason")
+        re.compile(row["pattern"])
+        out[prefix] = row["pattern"]
+    return out
 
 
 class PrefixRegistry:
@@ -76,11 +107,12 @@ class PrefixRegistry:
             local = json.loads((directory / "local_prefixes.json").read_text("utf-8"))
         except FileNotFoundError as exc:
             raise FileNotFoundError(f"prefix registry files not found in {directory}") from exc
+        overrides = _pattern_overrides(bio["prefixes"], local.get("pattern_overrides", []))
         entries = [
             PrefixInfo(
                 prefix=row["prefix"],
                 uri_prefix=row["uri_prefix"],
-                pattern=row["pattern"],
+                pattern=overrides.get(row["prefix"], row["pattern"]),
                 synonyms=tuple(row["synonyms"]),
                 release_allowed=True,
                 origin="bioregistry",
@@ -118,7 +150,8 @@ class PrefixRegistry:
                 msg = f"prefix '{prefix}' is not the preferred form; use '{canonical}'"
                 return CurieIssue("noncanonical_prefix", curie, msg)
             return CurieIssue("unknown_prefix", curie, f"prefix '{prefix}' is not registered")
-        if entry.pattern and re.fullmatch(entry.pattern, local_id) is None:
+        # ASCII: ``\d`` must not accept non-ASCII digits in identifiers.
+        if entry.pattern and re.fullmatch(entry.pattern, local_id, flags=re.ASCII) is None:
             msg = f"local id '{local_id}' does not match {entry.pattern}"
             return CurieIssue("local_id_pattern_mismatch", curie, msg)
         if release and not entry.release_allowed:

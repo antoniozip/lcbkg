@@ -48,9 +48,11 @@ uv run lcbkg predicates resolve            # resolve the curated spec by label a
 uv run lcbkg predicates resolve --check    # fail if ontologies/predicates/*.jsonl are stale
 uv run lcbkg source fetch --config configs/sources/signor.toml   # SIGNOR Oct2026 relation release
 for l in complexes families phenotypes stimuli; do uv run lcbkg source fetch --config configs/sources/signor_$l.toml; done   # unversioned lists, dated snapshots (POST form)
+for d in human rodents; do uv run lcbkg source fetch --config configs/sources/uniprot_sprot_$d.toml; done   # UniProtKB/Swiss-Prot 2026_04 divisions (gzip)
+uv run lcbkg source normalize --config configs/sources/uniprot_sprot_human.toml --output data/normalized/uniprot/human-2026_04   # protein identity
 ```
 
-SIGNOR (CC BY 4.0) is pinned but not yet normalized; see `docs/sources/signor.md` and ADR 0009.
+SIGNOR (CC BY 4.0) is pinned but not yet normalized; see `docs/sources/signor.md` and ADR 0009. UniProtKB/Swiss-Prot (CC BY 4.0) supplies protein identity and protein taxon: proteins, isoforms, secondary accessions and gene cross-references (`docs/sources/uniprot.md`). The division files are pinned from UniProt's mutable `current_release` path, so keep the fetched snapshot: after UniProt's next release it cannot be downloaded again with the same hash.
 
 The project predicate registry (`ontologies/predicates/lcbkg_predicates.jsonl`, 33 RO/BFO relations) is generated from the curated spec `ontologies/predicates/lcbkg_predicates.spec.toml`, which names relations by their exact RO label and adds project semantics (family, sign, implied directness/affected variable, entity-type domain/range). Identifiers and definitions come from the pinned `ro.obo`; never edit the generated registry by hand. Its curated semantics are unreviewed. Use it with `lcbkg query paths --predicates ontologies/predicates/lcbkg_predicates.jsonl`.
 

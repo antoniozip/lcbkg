@@ -68,6 +68,37 @@ def _normalize_ro(config: SourceConfig, raw_root: Path, output: Path) -> int:
     return 1 if result.quarantine else 0
 
 
+UNIPROT_RESOURCE_PREFIX = "UniProtKB-SwissProt-"
+
+
+def _normalize_uniprot(config: SourceConfig, raw_root: Path, output: Path) -> int:
+    from lcbkg.sources.snapshot import iter_verified_lines
+    from lcbkg.sources.uniprot import ADAPTER_VERSION as UNIPROT_ADAPTER
+    from lcbkg.sources.uniprot import normalize_uniprot
+    from lcbkg.validate.prefixes import PrefixRegistry
+
+    manifest = build_manifest(config, raw_root, UNIPROT_ADAPTER)
+    lines = iter_verified_lines(config, raw_root)
+    result = normalize_uniprot(lines, config, PrefixRegistry.load(), manifest)
+    write_dataset(
+        output,
+        {
+            "entity": list(result.entities),
+            "mapping": list(result.mappings),
+            "source_manifest": [manifest],
+        },
+        result.quarantine,
+        result.coverage,
+    )
+    entries = result.coverage["entries"]
+    sys.stdout.write(
+        f"entries: {entries['input']}  accepted: {entries['accepted']}  "
+        f"quarantined: {entries['quarantined']}  entities: {len(result.entities)}  "
+        f"mappings: {len(result.mappings)} -> {output}\n"
+    )
+    return 1 if result.quarantine else 0
+
+
 def _normalize(config: SourceConfig, raw_root: Path, output: Path) -> int:
     from lcbkg.sources.go import ADAPTER_VERSION as GO_ADAPTER
     from lcbkg.sources.go import normalize_go
@@ -75,6 +106,8 @@ def _normalize(config: SourceConfig, raw_root: Path, output: Path) -> int:
 
     if config.resource == "RO":
         return _normalize_ro(config, raw_root, output)
+    if config.resource.startswith(UNIPROT_RESOURCE_PREFIX):
+        return _normalize_uniprot(config, raw_root, output)
     if config.resource != "GO":
         raise SnapshotError(f"no normalizer for resource {config.resource!r} yet")
     text = read_verified_text(config, raw_root)

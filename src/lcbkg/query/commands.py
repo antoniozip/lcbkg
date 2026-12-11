@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from lcbkg.contracts.predicate import PredicateRegistry
-from lcbkg.project.causal import ProjectionPolicy, project_causal
+from lcbkg.project.causal import CausalProjection, ProjectionPolicy, project_causal
 from lcbkg.query.context import ContextMode, ContextQuery
 from lcbkg.query.evidence import TraceIndex, edge_trace, target_exclusions, taxon_flags
 from lcbkg.query.hierarchy import (
@@ -203,6 +203,12 @@ def _edge_payload(edge: Any, trace: TraceIndex, with_evidence: bool) -> dict[str
     return out
 
 
+def _node_type(projection: CausalProjection, node: str) -> str | None:
+    """Entity type value of a path node (None if the node has no loaded entity record)."""
+    kind = projection.node_types.get(node)
+    return kind.value if kind is not None else None
+
+
 def _paths(args: argparse.Namespace) -> dict[str, Any]:
     dataset, origin = load_input(args.input)
     predicates = PredicateRegistry.load(args.predicates)
@@ -245,10 +251,12 @@ def _paths(args: argparse.Namespace) -> dict[str, Any]:
             {
                 "nodes": p.nodes,
                 "labels": [trace.label(n) for n in p.nodes],
+                "node_types": [_node_type(projection, n) for n in p.nodes],
                 "assertion_ids": p.assertion_ids,
                 "composed_sign": p.composed_sign,
                 "disputed": p.disputed,
                 "caveats": p.caveats,
+                "flags": p.flags,
                 "edges": [_edge_payload(e, trace, args.evidence) for e in p.edges],
             }
             for p in result.paths
@@ -259,6 +267,7 @@ def _paths(args: argparse.Namespace) -> dict[str, Any]:
         "search": {
             "expansions": result.expansions,
             "pruned_mixed_context": result.pruned_mixed_context,
+            "pruned_family_intermediate": result.pruned_family_intermediate,
         },
         "predicate_registry": {
             "path": str(args.predicates),

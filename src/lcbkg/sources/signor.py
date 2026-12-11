@@ -7,7 +7,9 @@ share an assertion and list all their evidence). The predicate and qualifiers co
 curated ``EFFECT`` x ``DIRECT`` map (:mod:`lcbkg.sources.signor_map`).
 
 * Proteins are never created here: they resolve against the UniProt identity datasets.
-  Complexes (taxon from members, :mod:`lcbkg.sources.signor_complexes`), phenotypes,
+  Complexes (taxon from members, :mod:`lcbkg.sources.signor_complexes`), protein families
+  (taxon from members, :mod:`lcbkg.sources.signor_families`; a family claim stays a claim
+  about the family, never copied to its members, ADR 0010), phenotypes,
   chemicals (ChEBI/PubChem) and RNAs (RNAcentral, taxon from the id suffix) are created
   with their SIGNOR display names as labels.
 * ``TAX_ID`` is the experimental organism: it sets ``Context.taxon_id`` (``-1``/empty =
@@ -17,7 +19,7 @@ curated ``EFFECT`` x ``DIRECT`` map (:mod:`lcbkg.sources.signor_map`).
 
 Rows are quarantined with every applicable reason: family-inferred rows
 (``source_inferred_without_premises``), entity types without a faithful representation
-(``unsupported_entity_type``: protein families, stimuli, fusion proteins, antibodies),
+(``unsupported_entity_type``: stimuli, fusion proteins, antibodies),
 peptide chains, unresolved or ambiguous identifiers, dangling SIGNOR ids, unmapped effects,
 invalid taxa and duplicate SIGNOR ids. Accounting: rows = accepted + quarantined; accepted
 rows -> evidence 1:1 -> assertions many:1.
@@ -44,15 +46,23 @@ from lcbkg.contracts.vocab import (
     ReviewStatus,
 )
 from lcbkg.normalize.ids import with_minted_id
-from lcbkg.sources.signor_complexes import COMPLEX_RE, ComplexResult, build_complexes, protein_curie
+from lcbkg.sources.signor_complexes import (
+    COMPLEX_RE,
+    FAMILY_RE,
+    ComplexResult,
+    Member,
+    build_complexes,
+    protein_curie,
+)
 from lcbkg.sources.signor_entities import Identity, ListEntry
+from lcbkg.sources.signor_families import FamilyResult, build_families
 from lcbkg.sources.signor_map import EffectMap, MappingGapError
 from lcbkg.sources.snapshot import SourceConfig
 from lcbkg.validate.dataset import Quarantined
 from lcbkg.validate.prefixes import PrefixRegistry
 
-ADAPTER_VERSION = "signor-tsv/0.1.0"
-UNSUPPORTED_TYPES = frozenset({"proteinfamily", "stimulus", "fusion protein", "antibody"})
+ADAPTER_VERSION = "signor-tsv/0.2.0"
+UNSUPPORTED_TYPES = frozenset({"stimulus", "fusion protein", "antibody"})
 CHEMICAL_TYPES = frozenset({"chemical", "smallmolecule"})
 RNA_TYPES = frozenset({"mirna", "ncrna"})
 #: The pinned release header (Oct2026); any other header fails loudly.
@@ -113,8 +123,10 @@ class _Normalizer:
         complexes: ComplexResult,
         phenotypes: dict[str, ListEntry],
         phenotype_conflicts: frozenset[str] = frozenset(),
+        families: FamilyResult | None = None,
     ) -> None:
         self.phenotype_conflicts = phenotype_conflicts
+        self.families = families or FamilyResult()
         self.identity = identity
         self.effects = effects
         self.predicates = predicates
@@ -133,6 +145,7 @@ class _Normalizer:
         expected: dict[str, tuple[str, ...]] = {
             "protein": ("UNIPROT",),
             "complex": ("SIGNOR",),
+            "proteinfamily": ("SIGNOR",),
             "phenotype": ("SIGNOR",),
         }
         expected |= dict.fromkeys(CHEMICAL_TYPES, ("ChEBI", "PUBCHEM"))
@@ -159,6 +172,12 @@ class _Normalizer:
                 listed = value in self.complexes.listed
                 return None, "signor_entity_quarantined" if listed else "dangling_signor_entity"
             return _Side(f"signor:{value}", EntityType.PROTEIN_COMPLEX, taxon), ""
+        if kind == "proteinfamily" and FAMILY_RE.fullmatch(value):
+            taxon = self.families.taxa.get(value)
+            if taxon is None:
+                listed = value in self.families.listed
+                return None, "signor_entity_quarantined" if listed else "dangling_signor_entity"
+            return _Side(f"signor:{value}", EntityType.PROTEIN_FAMILY, taxon), ""
         if kind == "phenotype":
             if value in self.phenotype_conflicts:
                 return None, "signor_entity_quarantined"
@@ -336,6 +355,7 @@ def normalize_signor(
     release: SignorSnapshot,
     complexes_list: SignorSnapshot,
     phenotypes_list: SignorSnapshot,
+    families_list: SignorSnapshot,
     identity: Identity,
     effects: EffectMap,
     predicates: PredicateRegistry,
@@ -351,7 +371,10 @@ def normalize_signor(
 
     complex_entries, complex_conflicts = read_entity_list(complexes_list.text)
     phenotype_entries, phenotype_conflicts = read_entity_list(phenotypes_list.text)
-    complexes = build_complexes(complex_entries, identity, registry)
+    family_entries, family_conflicts = read_entity_list(families_list.text)
+    families = build_families(family_entries, identity)
+    families.listed |= set(family_conflicts)
+    complexes = build_complexes(complex_entries, identity, registry, families)
     complexes.listed |= set(complex_conflicts)
     norm = _Normalizer(
         identity,
@@ -361,9 +384,11 @@ def normalize_signor(
         complexes,
         phenotype_entries,
         frozenset(phenotype_conflicts),
+        families,
     )
     by_label = {d.label: d.predicate_id for d in predicates}
     has_component = by_label["has component"]
+    has_member = by_label["has member"]
     result = SignorResult()
     collector = _Collector()
     rows = _rows(release.text)
@@ -431,52 +456,38 @@ def normalize_signor(
         )
         norm.counts["predicate"][predicates.get(mapped.predicate_id).label] += 1  # type: ignore[union-attr]
 
-    membership = 0
-    for complex_id, members in sorted(complexes.members.items()):
-        entry = complex_entries[complex_id]
-        evidence = _evidence(complexes_list, complex_id, entry.line_no)
-        result.evidence.append(evidence)
-        for member in members:
-            if member.entity_type is EntityType.CHEMICAL_ENTITY:
-                used.add(member.curie)
-            qualifiers = Qualifiers(epistemic_status=EpistemicStatus.IMPORTED_CURATED)
-            collector.add(
-                _assertion(
-                    f"signor:{complex_id}",
-                    has_component,
-                    member.curie,
-                    Context(),
-                    qualifiers,
-                    evidence.evidence_id,
-                )
-            )
-            membership += 1
-    for complex_id, (code, detail) in sorted(complexes.rejected.items()):
-        entry = complex_entries[complex_id]
-        result.quarantine.append(
-            Quarantined(
-                record_type="entity",
-                record_id=f"signor:{complex_id}",
-                location=f"{complexes_list.config.file_name}:{entry.line_no}",
-                reason_codes=(code,),
-                messages=(detail,),
-                raw={"signor_id": complex_id, "name": entry.name, "members": entry.detail},
-            )
-        )
-    for complex_id, value, code in complexes.member_problems:
-        result.quarantine.append(
-            Quarantined(
-                record_type="membership",
-                record_id=f"signor:{complex_id}",
-                location=f"{complexes_list.config.file_name}:{complex_entries[complex_id].line_no}",
-                reason_codes=(code,),
-                messages=(f"member {value}",),
-                raw={"complex": complex_id, "member": value},
-            )
-        )
+    used.update(
+        m.curie
+        for members in complexes.members.values()
+        for m in members
+        if m.entity_type is EntityType.CHEMICAL_ENTITY
+    )
+    membership = _membership(
+        result, collector, complexes_list, complex_entries, complexes.members, has_component
+    )
+    family_membership = _membership(
+        result, collector, families_list, family_entries, families.members, has_member
+    )
+    _list_quarantine(
+        result,
+        complexes_list,
+        complex_entries,
+        complexes.rejected,
+        complexes.member_problems,
+        "complex",
+    )
+    _list_quarantine(
+        result,
+        families_list,
+        family_entries,
+        families.rejected,
+        families.member_problems,
+        "family",
+    )
     for list_name, conflicts in (
         ("complexes", complex_conflicts),
         ("phenotypes", phenotype_conflicts),
+        ("families", family_conflicts),
     ):
         for signor_id in conflicts:
             result.quarantine.append(
@@ -500,10 +511,97 @@ def normalize_signor(
         complexes_list,
         phenotypes_list,
     )
+    result.entities += _family_entities(families, family_entries, families_list)
     result.coverage = _coverage(
         result, rows, accepted_rows, membership, taxon_differs, norm, complexes, release
     )
+    result.coverage["families"] = {
+        "accepted": len(families.taxa),
+        "rejected": dict(sorted(Counter(c for c, _ in families.rejected.values()).items())),
+        "member_problems": dict(sorted(Counter(c for *_, c in families.member_problems).items())),
+    }
+    result.coverage["family_membership_assertions"] = family_membership
     return result
+
+
+def _membership(
+    result: SignorResult,
+    collector: _Collector,
+    snapshot: SignorSnapshot,
+    entries: dict[str, ListEntry],
+    members: dict[str, list[Member]],
+    predicate_id: str,
+) -> int:
+    """Membership assertions of accepted groups: one evidence record per list row."""
+    count = 0
+    for group_id, group in sorted(members.items()):
+        evidence = _evidence(snapshot, group_id, entries[group_id].line_no)
+        result.evidence.append(evidence)
+        for member in group:
+            qualifiers = Qualifiers(epistemic_status=EpistemicStatus.IMPORTED_CURATED)
+            collector.add(
+                _assertion(
+                    f"signor:{group_id}",
+                    predicate_id,
+                    member.curie,
+                    Context(),
+                    qualifiers,
+                    evidence.evidence_id,
+                )
+            )
+            count += 1
+    return count
+
+
+def _list_quarantine(
+    result: SignorResult,
+    snapshot: SignorSnapshot,
+    entries: dict[str, ListEntry],
+    rejected: dict[str, tuple[str, str]],
+    member_problems: list[tuple[str, str, str]],
+    kind: str,
+) -> None:
+    """Quarantine records for rejected groups and member problems of a SIGNOR list."""
+    file_name = snapshot.config.file_name
+    for group_id, (code, detail) in sorted(rejected.items()):
+        entry = entries[group_id]
+        result.quarantine.append(
+            Quarantined(
+                record_type="entity",
+                record_id=f"signor:{group_id}",
+                location=f"{file_name}:{entry.line_no}",
+                reason_codes=(code,),
+                messages=(detail,),
+                raw={"signor_id": group_id, "name": entry.name, "members": entry.detail},
+            )
+        )
+    for group_id, value, code in member_problems:
+        result.quarantine.append(
+            Quarantined(
+                record_type="membership",
+                record_id=f"signor:{group_id}",
+                location=f"{file_name}:{entries[group_id].line_no}",
+                reason_codes=(code,),
+                messages=(f"member {value}",),
+                raw={kind: group_id, "member": value},
+            )
+        )
+
+
+def _family_entities(
+    families: FamilyResult, entries: dict[str, ListEntry], snapshot: SignorSnapshot
+) -> list[Entity]:
+    """``protein_family`` entities of accepted families, labelled with the family name."""
+    return [
+        _entity(
+            f"signor:{family_id}",
+            EntityType.PROTEIN_FAMILY,
+            entries[family_id].name,
+            _source(snapshot, family_id, entries[family_id].line_no),
+            taxon_id=taxon,
+        )
+        for family_id, taxon in sorted(families.taxa.items())
+    ]
 
 
 def _source(snapshot: SignorSnapshot, record_id: str, line_no: int | None) -> SourceRecordRef:

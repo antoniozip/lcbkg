@@ -26,7 +26,7 @@ DEFAULT_SPEC = Path("ontologies/predicates/lcbkg_predicates.spec.toml")
 DEFAULT_EFFECT_MAP = Path("ontologies/mappings/signor_effects.toml")
 DEFAULT_PREDICATES = Path("ontologies/predicates/lcbkg_predicates.jsonl")
 #: SIGNOR entity-list configs, looked up next to the release config.
-SIGNOR_LISTS = ("signor_complexes.toml", "signor_phenotypes.toml")
+SIGNOR_LISTS = ("signor_complexes.toml", "signor_phenotypes.toml", "signor_families.toml")
 
 
 def add_source_parser(sub: Any) -> None:
@@ -129,11 +129,12 @@ def _normalize_signor(config: SourceConfig, args: argparse.Namespace) -> int:
             SignorSnapshot(cfg, build_manifest(cfg, args.raw_root, SIGNOR_ADAPTER), text)
         )
     predicates = PredicateRegistry.load(args.predicates)
-    release, complexes, phenotypes = snapshots
+    release, complexes, phenotypes, families = snapshots
     result = normalize_signor(
         release,
         complexes,
         phenotypes,
+        families,
         identity=Identity.load(args.identity),
         effects=load_effect_map(args.effect_map, predicates),
         predicates=predicates,

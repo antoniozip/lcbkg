@@ -27,7 +27,7 @@ from lcbkg.query.commands import load_input
 from lcbkg.query.context import ContextMode, ContextQuery
 from lcbkg.query.evidence import TraceIndex, edge_trace, target_exclusions
 from lcbkg.query.lookup import EntityIndex
-from lcbkg.query.paths import find_paths
+from lcbkg.query.paths import FAMILY_NODE_CAVEAT, find_paths
 from lcbkg.sources.snapshot import SnapshotError, load_source_config, read_verified_text
 
 pytestmark = [pytest.mark.integration, pytest.mark.slow, pytest.mark.scientific]
@@ -36,8 +36,9 @@ REPO = Path(__file__).resolve().parents[2]
 STORE = REPO / "data" / "releases" / "energy-stress-s2-02d"
 PREDICATES = REPO / "ontologies" / "predicates" / "lcbkg_predicates.jsonl"
 HUMAN = "NCBITaxon:9606"
-#: Content hash of the store; reproduced byte-identically by a second build (2026-12-10).
-CONTENT_HASH = "821870bb2c2c8001312031358f80a1237fd8d6fa4e0d19ad742cc004f326f419"
+#: Content hash of the store (S2-02e rebuild with protein families, ADR 0010); reproduced
+#: byte-identically by a second build (2026-12-11). S2-02d: 821870bb2c2c...f419.
+CONTENT_HASH = "202c94d5a28b6b6d6fa0344f52d995fc4219eedde6f45055899972cf0b88732f"
 
 
 @pytest.fixture(scope="module")
@@ -118,15 +119,21 @@ def test_strict_ampk_inhibits_mtorc1_with_evidence(world: dict[str, Any]) -> Non
         "SIGNOR-209862": ["pubmed:23863160"],  # review
     }
     assert not path.disputed
-    # Non-human assertions into mTORC1 (from any subject) are excluded by context.
+    # Non-human assertions into mTORC1 (from any subject) are excluded by context. Two of
+    # the six were recovered by S2-02e: a mouse AKT-family row (SIGNOR-252817) and a mouse
+    # row on SMAD1/5/8/SMAD4, a complex with a family member (SIGNOR-256487).
     into = target_exclusions(strict, world["trace"], world["mtorc1"])
-    assert into["by_reason"]["incompatible:taxon_id"] == 4
+    assert into["by_reason"]["incompatible:taxon_id"] == 6
 
 
 def test_strict_ampk_to_autophagy_is_empty_and_explained(world: dict[str, Any]) -> None:
     strict = world["projections"][ContextMode.STRICT]
     result = find_paths(strict, world["ampk"], world["autophagy"], max_length=3)
     assert result.paths == () and not result.truncated
+    # Never through a family (ADR 0010): steps that would have continued through one.
+    assert result.pruned_family_intermediate == 5
+    two = find_paths(strict, world["ampk"], world["autophagy"], max_length=2)
+    assert two.pruned_family_intermediate == 1  # AMPK -> FOXO, the only family next to AMPK
     assert not any(e.target == world["autophagy"] for e in strict.edges)  # nothing gets in
     into = target_exclusions(strict, world["trace"], world["autophagy"])
     assert into["included_into_target"] == 0
@@ -180,6 +187,33 @@ def test_permissive_paths_are_flagged_and_not_composed(world: dict[str, Any]) ->
         p for p in three.paths if any("unknown_context:taxon_id" in e.flags for e in p.edges)
     ]
     assert len(unknown_context) == 1  # labelled, never counted as human
+
+
+def test_family_edges_next_to_ampk_are_family_level_claims(world: dict[str, Any]) -> None:
+    """S2-02e: AMPK -> FOXO family, a strict one-edge answer with the family caveat.
+
+    Six of its seven records cite one primary study on FOXO3 (PMID 17711846); the claim is
+    stored on the FOXO family, never copied to its members (hand-checked 2026-12-11).
+    """
+    strict: CausalProjection = world["projections"][ContextMode.STRICT]
+    trace: TraceIndex = world["trace"]
+    foxo = next(
+        e.target
+        for e in strict.edges
+        if e.source == world["ampk"] and trace.label(e.target) == "FOXO"
+    )
+    (path,) = find_paths(strict, world["ampk"], foxo, max_length=1).paths
+    (edge,) = path.edges
+    assert _label(world, edge.predicate_id) == "directly positively regulates activity of"
+    assert FAMILY_NODE_CAVEAT in path.caveats
+    records = _records(world, edge)
+    assert len(records) == 7
+    assert sum(pubs == ["pubmed:17711846"] for pubs in records.values()) == 6
+    assert not any(
+        a.predicate_id == edge.predicate_id and a.subject_id == world["ampk"]
+        and a.evidence_ids == edge.evidence_ids and a.object_id != foxo
+        for a in world["dataset"].of("assertion")
+    )  # fmt: skip
 
 
 def test_negative_controls_on_the_whole_strict_projection(world: dict[str, Any]) -> None:

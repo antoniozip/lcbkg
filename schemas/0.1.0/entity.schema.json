@@ -11,6 +11,7 @@
         "protein_isoform",
         "proteoform",
         "protein_complex",
+        "protein_family",
         "chemical_entity",
         "molecular_activity",
         "reaction",

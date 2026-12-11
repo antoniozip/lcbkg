@@ -24,6 +24,7 @@ class EntityType(StrEnum):
     PROTEIN_ISOFORM = "protein_isoform"
     PROTEOFORM = "proteoform"
     PROTEIN_COMPLEX = "protein_complex"
+    PROTEIN_FAMILY = "protein_family"
     CHEMICAL_ENTITY = "chemical_entity"
     MOLECULAR_ACTIVITY = "molecular_activity"
     REACTION = "reaction"
@@ -54,6 +55,7 @@ SPECIES_QUALIFIED_TYPES: frozenset[EntityType] = frozenset(
         EntityType.PROTEIN_ISOFORM,
         EntityType.PROTEOFORM,
         EntityType.PROTEIN_COMPLEX,
+        EntityType.PROTEIN_FAMILY,
     }
 )
 

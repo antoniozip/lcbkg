@@ -502,7 +502,7 @@ Biological or contextual entity class (PLAN.md 2.2).
 Gene, transcript, protein, protein form, complex and molecular activity are deliberately
 distinct and must never be merged by shared symbol.
 
-Values: `gene`, `transcript`, `rna`, `variant`, `protein`, `protein_isoform`, `proteoform`, `protein_complex`, `chemical_entity`, `molecular_activity`, `reaction`, `transport_event`, `binding_event`, `modification_event`, `cellular_component`, `biological_process`, `physiological_property`, `taxon`, `cell_type`, `anatomical_entity`, `developmental_stage`, `cell_state`, `intervention`, `phenotype`, `disease`
+Values: `gene`, `transcript`, `rna`, `variant`, `protein`, `protein_isoform`, `proteoform`, `protein_complex`, `protein_family`, `chemical_entity`, `molecular_activity`, `reaction`, `transport_event`, `binding_event`, `modification_event`, `cellular_component`, `biological_process`, `physiological_property`, `taxon`, `cell_type`, `anatomical_entity`, `developmental_stage`, `cell_state`, `intervention`, `phenotype`, `disease`
 
 ### EpistemicStatus
 

@@ -21,6 +21,13 @@ def add_derive_parser(sub: Any) -> None:
     )
     bridge.add_argument("--signor", type=Path, required=True, help="Normalized SIGNOR dataset.")
     bridge.add_argument("--go", type=Path, required=True, help="Normalized GO dataset.")
+    bridge.add_argument(
+        "--identity",
+        type=Path,
+        action="append",
+        required=True,
+        help="Protein identity datasets SIGNOR was normalized against (repeatable).",
+    )
     bridge.add_argument("--mapping", type=Path, default=DEFAULT_MAPPING)
     bridge.add_argument("--predicates", type=Path, default=DEFAULT_PREDICATES)
     bridge.add_argument("--output", type=Path, required=True)
@@ -36,8 +43,10 @@ def run_derive(args: argparse.Namespace) -> int:
 
     signor, _ = load_dataset(args.signor)
     go, _ = load_dataset(args.go)
+    identity = [load_dataset(d)[0] for d in args.identity]
     table = load_phenotype_map(args.mapping, signor, go)
-    result = derive_phenotype_bridge(signor, go, table, PredicateRegistry.load(args.predicates))
+    registry = PredicateRegistry.load(args.predicates)
+    result = derive_phenotype_bridge(signor, go, table, registry, identity=identity)
     write_dataset(
         args.output,
         {"assertion": list(result.assertions), "mapping": list(result.mappings)},

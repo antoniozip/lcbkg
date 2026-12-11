@@ -150,6 +150,7 @@ def test_cli_is_deterministic(  # Review Focus 5
     for name in ("a", "b"):
         out = tmp_path / name
         args = ["derive", "signor-phenotype-go", "--signor", str(sdir), "--go", str(gdir)]
+        args += ["--identity", str(sdir)]  # proteins of the synthetic set are in it
         assert cli.main([*args, "--mapping", str(table), "--output", str(out)]) == 0
         outs.append(out)
     files = sorted(p.name for p in outs[0].iterdir())
@@ -194,3 +195,24 @@ def test_strict_default_excludes_bridges_and_include_inferred_admits_them_flagge
     assert all(
         "inferred" in e.flags and e.object_variable == "process_rate" for e in edges.values()
     )
+
+
+@pytest.mark.scientific
+def test_subject_types_come_from_identity_datasets(
+    registry: PredicateRegistry,
+    signor_phenotypes: list[Entity],
+    go: Dataset,
+    write_table: Callable[..., Path],
+) -> None:
+    """Proteins live in the UniProt identity datasets, not in SIGNOR (real-data regression)."""
+    influences = _pid(registry, "causally influences")
+    assertion, evidence = premise(P, PH1, influences, sign=1)
+    signor = dataset(*signor_phenotypes, assertion, evidence)  # no protein entity here
+    identity = dataset(entity(P, EntityType.PROTEIN, "synthetic protein", taxon_id=HUMAN))
+    table = load_phenotype_map(write_table(ROWS), signor, go)
+    without = derive_phenotype_bridge(signor, go, table, registry)
+    assert without.assertions == []
+    assert without.coverage["skipped"] == {"subject_type_unknown": 1}  # never hidden
+    result = derive_phenotype_bridge(signor, go, table, registry, identity=(identity,))
+    assert [a.subject_id for a in result.assertions] == [P]
+    assert result.coverage["inputs"]["identity"] == []  # no manifests in the synthetic set

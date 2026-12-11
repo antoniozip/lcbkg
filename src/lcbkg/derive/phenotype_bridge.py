@@ -12,14 +12,17 @@ The mapping row behind it is the table row for the premise's object (stored as m
 records, ``mapping_version`` = the table's SHA-256).
 
 Premises are skipped, counted by reason, when the phenotype is unmapped or not ``exact``,
-the premise is not curated/observed, negated or unsigned, or its subject is outside the
-bridge predicate's domain (e.g. a phenotype or a process). SIGNOR's own claims are never
+the premise is not curated/observed, negated or unsigned, its subject's entity type is
+unknown (``subject_type_unknown``: proteins are typed by the UniProt identity datasets,
+which must be passed as ``identity``), or its subject is outside the bridge predicate's
+domain (e.g. a phenotype or a process). SIGNOR's own claims are never
 changed; strict queries see bridge claims only with ``include_inferred``.
 """
 
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -122,7 +125,10 @@ def _skip_reason(
         return "negated"
     if premise.qualifiers.sign is None:
         return "unsigned"
-    if types.get(premise.subject_id) not in domain:
+    subject_type = types.get(premise.subject_id)
+    if subject_type is None:
+        return "subject_type_unknown"
+    if subject_type not in domain:
         return "subject_outside_domain"
     return None
 
@@ -135,9 +141,17 @@ def _snapshots(dataset: Dataset) -> list[str]:
 
 
 def derive_phenotype_bridge(
-    signor: Dataset, go: Dataset, table: PhenotypeMap, predicates: PredicateRegistry
+    signor: Dataset,
+    go: Dataset,
+    table: PhenotypeMap,
+    predicates: PredicateRegistry,
+    identity: Sequence[Dataset] = (),
 ) -> BridgeResult:
     """Apply the rule to every SIGNOR assertion into a phenotype.
+
+    ``identity`` are the datasets that type SIGNOR's protein identifiers (the UniProt
+    datasets SIGNOR was normalized against); without them protein subjects are counted as
+    ``subject_type_unknown`` and derive nothing.
 
     Raises:
         ValueError: if the predicate registry lacks the bridge predicate.
@@ -146,7 +160,7 @@ def derive_phenotype_bridge(
     domain = set(bridge.domain_types)
     types: dict[str, EntityType] = {
         e.entity_id: e.entity_type
-        for ds in (signor, go)
+        for ds in (signor, go, *identity)
         for e in ds.of("entity")
         if isinstance(e, Entity)
     }
@@ -175,7 +189,11 @@ def derive_phenotype_bridge(
         "assertions are inferred and enter strict projections only with include_inferred.",
         "rule_id": RULE_ID,
         "code_version": __version__,
-        "inputs": {"signor": _snapshots(signor), "go": _snapshots(go)},
+        "inputs": {
+            "signor": _snapshots(signor),
+            "go": _snapshots(go),
+            "identity": sorted(s for ds in identity for s in _snapshots(ds)),
+        },
         "mapping_table_sha256": table.sha256,
         "rows_by_relation": dict(sorted(Counter(r.relation for r in table.rows).items())),
         "premises": len(premises),

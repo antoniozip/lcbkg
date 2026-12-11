@@ -25,6 +25,7 @@ from lcbkg.validate.prefixes import PrefixRegistry
 #: UniProtKB accession syntax as documented by UniProt (6 or 10 characters).
 UNIPROT_RE = re.compile(r"[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2}")
 COMPLEX_RE = re.compile(r"SIGNOR-C\d+")
+FAMILY_RE = re.compile(r"SIGNOR-PF\d+")
 
 
 @dataclass(frozen=True)

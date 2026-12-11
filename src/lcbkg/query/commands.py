@@ -249,6 +249,7 @@ def _paths(args: argparse.Namespace) -> dict[str, Any]:
                 "composed_sign": p.composed_sign,
                 "disputed": p.disputed,
                 "caveats": p.caveats,
+                "flags": p.flags,
                 "edges": [_edge_payload(e, trace, args.evidence) for e in p.edges],
             }
             for p in result.paths
@@ -259,6 +260,7 @@ def _paths(args: argparse.Namespace) -> dict[str, Any]:
         "search": {
             "expansions": result.expansions,
             "pruned_mixed_context": result.pruned_mixed_context,
+            "pruned_family_intermediate": result.pruned_family_intermediate,
         },
         "predicate_registry": {
             "path": str(args.predicates),

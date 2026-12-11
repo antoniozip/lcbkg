@@ -17,6 +17,11 @@ Paths are *candidate mechanisms*, not validated causal chains:
   variable, and (for paths of several edges) the final edge's affected variable is known;
   otherwise it is ``None`` with a caveat. A one-edge path keeps its stated sign. It is
   never a net biological effect.
+* Protein families (ADR 0010): a claim on a family concerns an unspecified member, and two
+  claims on one family may concern different members. In strict mode a path may start or
+  end at a family but never passes through one (such steps are pruned and counted). In
+  permissive mode such paths are kept, flagged ``family_intermediate``, and get no
+  composed sign. A family at a path end adds a caveat.
 * Co-occurrence of the edges in one cell or at one time is not implied.
 """
 
@@ -26,11 +31,18 @@ import itertools
 from collections import defaultdict, deque
 from dataclasses import dataclass
 
+from lcbkg.contracts.vocab import EntityType
 from lcbkg.project.causal import CausalEdge, CausalProjection
-from lcbkg.query.context import merge_contexts
+from lcbkg.query.context import ContextMode, merge_contexts
 
 MAX_LENGTH_LIMIT = 6
 DEFAULT_MAX_EXPANSIONS = 100_000
+FAMILY_INTERMEDIATE = "family_intermediate"
+FAMILY_NODE_CAVEAT = "family node: claim about an unspecified member; not a claim about each member"
+FAMILY_INTERMEDIATE_CAVEAT = (
+    "passes through a protein family: the steps may concern different members; "
+    "composed sign unresolved"
+)
 
 _Frontier = tuple[str, tuple[str, ...], tuple[CausalEdge, ...], dict[str, str], bool]
 
@@ -44,6 +56,7 @@ class CausalPath:
     composed_sign: int | None
     disputed: bool
     caveats: tuple[str, ...]
+    flags: tuple[str, ...] = ()
 
     @property
     def assertion_ids(self) -> tuple[str, ...]:
@@ -63,6 +76,7 @@ class PathResult:
     truncation_reason: str | None
     expansions: int
     pruned_mixed_context: int
+    pruned_family_intermediate: int = 0
 
 
 def _make_path(
@@ -70,6 +84,7 @@ def _make_path(
     edges: tuple[CausalEdge, ...],
     disputed: set[str],
     hierarchy_join: bool = False,
+    families: frozenset[str] = frozenset(),
 ) -> CausalPath:
     caveats = ["composed sign is a product of edge signs, not a net effect"]
     resolved = True
@@ -83,21 +98,28 @@ def _make_path(
     if len(edges) > 1 and edges[-1].object_variable is None:
         resolved = False
         caveats.append("affected variable of the final edge is unknown; composed sign unresolved")
+    flags: tuple[str, ...] = ()
+    if families & set(nodes[1:-1]):
+        resolved = False
+        flags = (FAMILY_INTERMEDIATE,)
+        caveats.append(FAMILY_INTERMEDIATE_CAVEAT)
+    if families & {nodes[0], nodes[-1]}:
+        caveats.append(FAMILY_NODE_CAVEAT)
     sign: int | None = None
     if resolved:
         sign = 1
         for e in edges:
             sign *= e.sign
-    flags = {f for e in edges for f in e.flags}
-    if flags & {"inferred", "hypothesis"}:
+    edge_flags = {f for e in edges for f in e.flags}
+    if edge_flags & {"inferred", "hypothesis"}:
         caveats.append("contains inferred or hypothetical edges")
-    if "affected_variable_unknown" in flags:
+    if "affected_variable_unknown" in edge_flags:
         caveats.append("contains edges with unknown affected variable")
-    if any(f.startswith("unknown_context") for f in flags):
+    if any(f.startswith("unknown_context") for f in edge_flags):
         caveats.append("contains edges with unknown context")
-    if any(f.startswith("context_expanded") for f in flags):
+    if any(f.startswith("context_expanded") for f in edge_flags):
         caveats.append("contains edges matched via ontology hierarchy expansion")
-    if any(f.startswith("broader_context") for f in flags):
+    if any(f.startswith("broader_context") for f in edge_flags):
         caveats.append("contains edges stated only for a broader context than queried")
     if hierarchy_join:
         caveats.append(
@@ -107,7 +129,7 @@ def _make_path(
     is_disputed = any(e.assertion_id in disputed for e in edges)
     if is_disputed:
         caveats.append("contains edges in conflict with or contested by other claims")
-    return CausalPath(nodes, edges, sign, is_disputed, tuple(caveats))
+    return CausalPath(nodes, edges, sign, is_disputed, tuple(caveats), flags)
 
 
 def find_paths(
@@ -136,10 +158,14 @@ def find_paths(
     for out_edges in outgoing.values():
         out_edges.sort(key=lambda e: (e.target, e.assertion_id))
     disputed = set(projection.disputed_ids())
+    families = frozenset(
+        n for n, t in projection.node_types.items() if t is EntityType.PROTEIN_FAMILY
+    )
+    strict = projection.policy.context.mode is ContextMode.STRICT
 
     found: list[CausalPath] = []
     reason: str | None = None
-    expansions = pruned = 0
+    expansions = pruned = pruned_family = 0
     expand = projection.policy.context.expand
     hierarchy = projection.hierarchy
     queue: deque[_Frontier] = deque([(source, (source,), (), {}, False)])
@@ -163,7 +189,9 @@ def find_paths(
                 if len(found) >= max_paths:
                     reason = "max_paths"
                     break
-                found.append(_make_path(path_nodes, path_edges, disputed, joined or join))
+                found.append(_make_path(path_nodes, path_edges, disputed, joined or join, families))
+            elif strict and edge.target in families:
+                pruned_family += 1  # a strict path never passes through a family
             else:
                 queue.append((edge.target, path_nodes, path_edges, merged, joined or join))
     found.sort(key=lambda p: (len(p.edges), p.assertion_ids))
@@ -176,4 +204,5 @@ def find_paths(
         truncation_reason=reason,
         expansions=min(expansions, max_expansions),
         pruned_mixed_context=pruned,
+        pruned_family_intermediate=pruned_family,
     )

@@ -38,6 +38,7 @@ Disagreements are surfaced, never averaged:
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from lcbkg.contracts import Assertion, Entity, ReactionEvent
@@ -117,6 +118,8 @@ class CausalProjection:
     contests: tuple[Contest, ...]
     notes: tuple[str, ...]
     hierarchy: ContextHierarchy | None = field(default=None, repr=False, compare=False)
+    #: Entity type of every loaded node (path search keeps families at path ends, ADR 0010).
+    node_types: Mapping[str, EntityType] = field(default_factory=dict, repr=False, compare=False)
 
     def disputed_ids(self) -> frozenset[str]:
         """Assertion ids of included edges involved in a conflict or contest."""
@@ -289,6 +292,7 @@ def project_causal(
         contests=_contests(edges, excluded, expand, hierarchy),
         notes=(_context_note(policy.context), _CO_OCCURRENCE_NOTE),
         hierarchy=hierarchy,
+        node_types=types,
     )
 
 

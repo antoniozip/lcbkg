@@ -564,3 +564,32 @@ def test_family_row_is_a_claim_about_the_family(
     x10 = {e.evidence_id for e in result.evidence if e.source.record_id == "SIGNOR-X10"}
     holders = [a for a in result.assertions if x10 & set(a.evidence_ids)]
     assert holders == [assertion]  # no member-level copy of the family claim
+
+
+@pytest.mark.scientific
+def test_family_membership_never_enters_the_projection(
+    result: SignorResult, predicates: PredicateRegistry, tmp_path: Path
+) -> None:
+    report = _validated(result, tmp_path)
+    has_member = next(d.predicate_id for d in predicates if d.label == "has member")
+    policy = ProjectionPolicy(context=ContextQuery(mode=ContextMode.PERMISSIVE))
+    projection = project_causal(report.accepted, predicates, policy)
+    assert any(a.predicate_id == has_member for a in report.accepted.of("assertion"))
+    assert all(e.predicate_id != has_member for e in projection.edges)
+    assert projection.node_types["signor:SIGNOR-PF1"] is EntityType.PROTEIN_FAMILY
+
+
+def test_query_paths_reports_family_caveat_and_flags(
+    combined_dir: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from lcbkg.query.paths import FAMILY_NODE_CAVEAT
+
+    payload = _query(
+        combined_dir, capsys,
+        "--source", "signor:SIGNOR-PF1", "--target", "uniprot:Q9ZZZ7", "--taxon", HUMAN,
+        "--max-length", "1", "--permissive",
+    )  # fmt: skip
+    (path,) = payload["paths"]
+    assert FAMILY_NODE_CAVEAT in path["caveats"]
+    assert path["flags"] == []
+    assert payload["search"]["pruned_family_intermediate"] == 0

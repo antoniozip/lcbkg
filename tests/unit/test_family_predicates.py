@@ -32,6 +32,9 @@ FAMILY_PREDICATES = frozenset(
     }
 )
 
+#: Material-entity-to-process bridges (ADR 0011): families as subject, never as object.
+BRIDGE_PREDICATES = frozenset({"acts upstream of or within"})
+
 
 @pytest.fixture(scope="module")
 def registry() -> PredicateRegistry:
@@ -43,7 +46,9 @@ def test_family_allowed_exactly_where_adr_says(registry: PredicateRegistry) -> N
     for d in registry:
         in_domain = EntityType.PROTEIN_FAMILY in d.domain_types
         in_range = EntityType.PROTEIN_FAMILY in d.range_types
-        assert in_domain == (d.label in FAMILY_PREDICATES | {"has member"}), d.label
+        assert in_domain == (d.label in FAMILY_PREDICATES | {"has member"} | BRIDGE_PREDICATES), (
+            d.label
+        )
         assert in_range == (d.label in FAMILY_PREDICATES | {"has component"}), d.label
 
 

@@ -68,8 +68,8 @@ def test_registry_semantics() -> None:
     definitions = list(registry)
     families = Counter(d.family for d in definitions)
     # S2-02c added "regulates activity of", "regulates quantity of", "causally influences".
-    assert families[PredicateFamily.CAUSAL] == 19
-    assert len(definitions) == 37
+    assert families[PredicateFamily.CAUSAL] == 20
+    assert len(definitions) == 38
     assert all(d.definition_source and d.definition_source.source_name == "RO" for d in definitions)
     # Non-causal relations never carry a sign or implied qualifiers.
     for d in definitions:

@@ -15,7 +15,7 @@ inputs = [
   "data/normalized/uniprot/rodents-2026_04",
   "data/normalized/signor/Oct2026",
   "data/normalized/go/2026-08-05",
-  "data/derived/signor-phenotype-go/a95bdbe05213",
+  "data/derived/signor-phenotype-go/ab0ce82df637",
 ]
 release = true
 emit_rdf = false

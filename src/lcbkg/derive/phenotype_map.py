@@ -72,9 +72,16 @@ def _entities(dataset: Dataset) -> dict[str, Entity]:
     return {e.entity_id: e for e in dataset.of("entity") if isinstance(e, Entity)}
 
 
-def _check_row(row: MapRow, phenotypes: set[str], go: dict[str, Entity], where: str) -> None:
+def _check_row(
+    row: MapRow, phenotypes: dict[str, str | None], go: dict[str, Entity], where: str
+) -> None:
     if row.subject not in phenotypes:
         raise PhenotypeMapError(f"{where}: {row.signor_id} is not a SIGNOR phenotype entity")
+    if row.signor_name != phenotypes[row.subject]:
+        raise PhenotypeMapError(
+            f"{where}: signor_name {row.signor_name!r} differs from the SIGNOR label "
+            f"{phenotypes[row.subject]!r}"
+        )
     if row.relation not in RELATIONS:
         raise PhenotypeMapError(f"{where}: unknown relation {row.relation!r}")
     unknown = set(row.evidence) - EVIDENCE
@@ -116,7 +123,9 @@ def load_phenotype_map(path: Path, signor: Dataset, go: Dataset) -> PhenotypeMap
     if header is None or tuple(header) != COLUMNS:
         raise PhenotypeMapError(f"{path.name}: unexpected header {header!r}")
     phenotypes = {
-        e.entity_id for e in _entities(signor).values() if e.entity_type is EntityType.PHENOTYPE
+        e.entity_id: e.label
+        for e in _entities(signor).values()
+        if e.entity_type is EntityType.PHENOTYPE
     }
     go_terms = _entities(go)
     rows: list[MapRow] = []

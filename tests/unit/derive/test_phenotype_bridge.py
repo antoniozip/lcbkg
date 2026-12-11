@@ -216,3 +216,74 @@ def test_subject_types_come_from_identity_datasets(
     result = derive_phenotype_bridge(signor, go, table, registry, identity=(identity,))
     assert [a.subject_id for a in result.assertions] == [P]
     assert result.coverage["inputs"]["identity"] == []  # no manifests in the synthetic set
+
+
+@pytest.mark.scientific
+def test_chemical_subjects_are_outside_the_bridge_domain(
+    registry: PredicateRegistry,
+    signor_phenotypes: list[Entity],
+    go: Dataset,
+    write_table: Callable[..., Path],
+) -> None:
+    """RO's bridge relation means "enables a function"; a chemical never does (review I-1)."""
+    chem = "CHEBI:99999"
+    assertion, evidence = premise(chem, PH1, _pid(registry, "causally influences"), sign=1)
+    signor = dataset(
+        entity(chem, EntityType.CHEMICAL_ENTITY, "synthetic chemical"),
+        *signor_phenotypes,
+        assertion,
+        evidence,
+    )
+    table = load_phenotype_map(write_table(ROWS), signor, go)
+    result = derive_phenotype_bridge(signor, go, table, registry)
+    assert result.assertions == []
+    assert result.coverage["skipped"] == {"subject_outside_domain": 1}
+
+
+def _cli_inputs(
+    signor: Dataset, go: Dataset, write_table: Callable[..., Path], tmp_path: Path
+) -> dict[str, Path]:
+    return {
+        "signor": _write(tmp_path / "signor", signor),
+        "go": _write(tmp_path / "go", go),
+        "mapping": write_table(ROWS),
+        "output": tmp_path / "out",
+    }
+
+
+def _run(paths: dict[str, Path]) -> int:
+    args = ["derive", "signor-phenotype-go", "--signor", str(paths["signor"])]
+    args += ["--go", str(paths["go"]), "--identity", str(paths.get("identity", paths["signor"]))]
+    return cli.main([*args, "--mapping", str(paths["mapping"]), "--output", str(paths["output"])])
+
+
+@pytest.mark.parametrize(
+    ("breakage", "message"),
+    [
+        ("missing_identity", "entities.jsonl"),  # a mistyped --identity path
+        ("quarantined_input", "quarantined"),
+        ("bad_mapping", "signor_name"),
+        ("existing_output", "derive failed"),
+    ],
+)
+def test_cli_fails_loudly_on_bad_inputs(  # review I-2
+    signor: Dataset,
+    go: Dataset,
+    write_table: Callable[..., Path],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    breakage: str,
+    message: str,
+) -> None:
+    paths = _cli_inputs(signor, go, write_table, tmp_path)
+    if breakage == "missing_identity":
+        paths["identity"] = tmp_path / "no-such-dataset"
+    elif breakage == "quarantined_input":
+        with (paths["go"] / "entities.jsonl").open("a", encoding="utf-8") as handle:
+            handle.write("\n")
+    elif breakage == "bad_mapping":
+        paths["mapping"] = write_table([ROWS[0].replace("Synthetic_phenotype_1", "Wrong_name")])
+    else:
+        assert _run(paths) == 0
+    assert _run(paths) == 2
+    assert message in capsys.readouterr().err

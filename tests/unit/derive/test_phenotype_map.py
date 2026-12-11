@@ -69,6 +69,7 @@ def test_valid_table_loads_and_exposes_exact_targets(
             "label",
         ),  # Review Focus 2
         ([EXACT.replace("synthetic process one", "synthetic process one ")], "label"),
+        ([EXACT.replace("Synthetic_phenotype_1", "Synthetic_phenotype_2")], "signor_name"),
         ([EXACT.replace("GO:0000001", "GO:0000099")], "not in the GO dataset"),
         (
             [EXACT.replace("GO:0000001\tsynthetic process one", "GO:0000003\told process")],

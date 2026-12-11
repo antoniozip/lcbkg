@@ -14,22 +14,22 @@
 | SIGNOR (normalized, with protein families) | Oct2026; entity lists `snapshot-2026-12-10` |
 | GO | 2026-08-05 |
 | UniProtKB/Swiss-Prot human, rodents (identity) | 2026_04 |
-| Mapping table `ontologies/mappings/signor_phenotype_go.tsv` | SHA-256 prefix `a95bdbe05213` |
+| Mapping table `ontologies/mappings/signor_phenotype_go.tsv` | SHA-256 prefix `ab0ce82df637` |
 | Bridge predicate | *acts upstream of or within* (RO:0002264), sign per assertion (ADR 0011 decision 3 amendment) |
 
 ```bash
 uv run lcbkg derive signor-phenotype-go --signor data/normalized/signor/Oct2026 \
     --go data/normalized/go/2026-08-05 \
     --identity data/normalized/uniprot/human-2026_04 --identity data/normalized/uniprot/rodents-2026_04 \
-    --output data/derived/signor-phenotype-go/a95bdbe05213
+    --output data/derived/signor-phenotype-go/ab0ce82df637
 ```
 
 | Derivation fact | Value |
 |---|---|
-| Mapping rows | 227: 162 exact, 29 close, 13 broad, 4 narrow, 19 none |
+| Mapping rows | 227: 159 exact, 32 close, 13 broad, 4 narrow, 19 none |
 | SIGNOR claims into a phenotype (premises) | 1,507 |
-| Bridge claims derived | 1,194 |
-| Premises skipped | 313, all `not_exact` (phenotype not mapped exactly). None were negated, unsigned, uncurated or out of domain. |
+| Bridge claims derived | 1,142 |
+| Premises skipped | 365: 335 `not_exact` (phenotype not mapped exactly) and 30 `subject_outside_domain` (chemical subjects, see section 5). None were negated, unsigned or uncurated. |
 | Mapping records | 227, all labelled "agent-proposed, unreviewed" |
 
 The first real-data run derived only 343 claims: protein subjects had no entity type because the identity datasets were not loaded. That was fixed (regression test `test_subject_types_come_from_identity_datasets`). Unknown subject types are now counted, never silently treated as out of domain.
@@ -40,9 +40,9 @@ The first real-data run derived only 343 claims: protein subjects had no entity 
 
 | Build fact | Value |
 |---|---|
-| Records accepted | 461,810 (S2-02e: 460,389, + 1,194 bridge claims + 227 mapping records) |
+| Records accepted | 461,758 (S2-02e: 460,389, + 1,142 bridge claims + 227 mapping records) |
 | Quarantined | 2,679, all `secondary_id_shared` (unchanged) |
-| Content hash | `dd9a294a3eeb12819e831d6ac3538b09b253b41eacabf6fb78117d3824534a7c`; a second build is byte-identical (`cmp`, every record file and `build_manifest.json`) |
+| Content hash | `f8692a3c9281ef327fc5dba407f6c2339f48e9bd657db96767a443b597a63097`; a second build is byte-identical (`cmp`, every record file and `build_manifest.json`) |
 | Release-ready | no: SHACL off, and the store holds unreviewed agent-drafted mappings |
 
 ## 3. Energy-stress question (human context)
@@ -68,9 +68,22 @@ Mapping row behind all three: SIGNOR-PH31 Autophagy → GO:0006914 *autophagy*, 
 
 ## 4. Limitations
 
-- **Unreviewed mappings.** All 227 rows are the agent's judgement. 162 exact rows drive 1,194 inferred claims. A curator review (promotion workflow) is future work.
+- **Unreviewed mappings.** All 227 rows are the agent's judgement. 159 exact rows drive 1,142 inferred claims. A curator review (promotion workflow) is future work.
 - **No composed signs.** Bridge claims make a process reachable but do not compose with upstream steps, because SIGNOR states no subject variable. Answers list candidate mechanisms only.
 - **Reviews as evidence.** All three bridge premises rest on reviews, and two share one review. They are not independent replications.
 - **Phenotypes as causes** (84 SIGNOR rows) are not bridged.
 - **Inferred claims are hidden by default.** A strict query needs `--include-inferred` to see them.
 - **Query latency.** The probe that ran these queries (three projections) took about 50 minutes on the loaded workstation.
+
+## 5. Changes after the final review
+
+A fresh reviewer read the whole branch. It found no critical defects and four important ones. Two were fixed in code, each with a test that failed first; the other two were settled by the user.
+
+- **Chemicals are not bridged (user ruling, ADR 0011 second amendment).** RO defines *acts upstream of or within* through "the entity enables a function", and chemicals enable no function in this project's registry. 30 chemical premises are now skipped as out of domain and remain SIGNOR claims only.
+- **Three rows downgraded from `exact` to `close` (user ruling):**
+  - Pluripotency: a state, not a process;
+  - Receptor_mediated_endocytosis and Membrane_fusion: general names whose descriptions are viral entry steps, so host-only claims would otherwise become viral-entry claims.
+- **The derive command fails loudly.** It exits 2 on a missing input folder, an input with rejected records, a table error or an existing output. Before, a mistyped `--identity` path silently gave a near-empty dataset.
+- **SIGNOR names are checked.** The loader compares every `signor_name` with SIGNOR's label, so a swapped id is caught. All 227 real names match.
+
+The first version of this store had 1,194 bridge claims (hash `dd9a294a…`). The energy-stress paths in section 3 do not involve any changed row or a chemical subject.

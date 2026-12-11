@@ -20,16 +20,17 @@
 ## Rules used when drafting
 
 - **A name match alone never makes a row `exact`.** An `exact` row means SIGNOR's description and the GO definition describe the same process, judged per row and stated in `note`.
-- **The description wins over the name when they disagree.** For example:
+- **The description wins over the name when they name different processes at the same level of detail.** For example:
   - DNA_replication → *cell cycle DNA replication*;
-  - Protein_synthesis → *translation*;
-  - Receptor_mediated_endocytosis → *receptor-mediated endocytosis of virus by host cell*.
+  - Protein_synthesis → *translation*.
+- **A description that only states the genus does not override the name.** Apoptosis is described as "programmed cell death", so it maps `exact` to *apoptotic process*, not to the genus.
+- **When the name is general and the description is specific to another setting, the row is `close`, never `exact`.** Receptor_mediated_endocytosis and Membrane_fusion are described (and GO-cited by SIGNOR) as viral entry steps, so host-only claims would otherwise become viral-entry claims (review I-4).
 - **Phenotypes without a real description are never `exact`.** This applies to 7 empty descriptions and to descriptions that only repeat the name.
-- **Diseases, traits, cell types, structures and states get `none` or `close`.** Examples: lymphoma, immortality, Th17, colloid, oxidative stress.
+- **Diseases, traits, cell types, structures and states get `none` or `close`.** Examples: lymphoma, immortality, Th17, colloid, oxidative stress, pluripotency.
 - **A GO id cited by SIGNOR that is no longer a live process in the pinned GO gets the closest live term.** The relation records the change in scope (e.g. GO:0034470 → *RNA processing*, `broad`).
 - **At most one `exact` row per GO term.** Each GO id and label was copied from the pinned GO, never typed from memory, and the loader rechecks both.
 - **Candidates** came from `scripts/draft_phenotype_candidates.py` (label, EXACT synonym, definition and label-token matches) and from label searches of the pinned GO. They were suggestions only.
 
 ## Counts
 
-227 rows: 162 `exact`, 29 `close`, 13 `broad`, 4 `narrow`, 19 `none` (pinned in `tests/integration/test_phenotype_map_real.py`).
+227 rows: 159 `exact`, 32 `close`, 13 `broad`, 4 `narrow`, 19 `none` (pinned in `tests/integration/test_phenotype_map_real.py`).

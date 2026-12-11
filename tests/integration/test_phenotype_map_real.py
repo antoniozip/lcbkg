@@ -41,7 +41,8 @@ def test_table_covers_every_signor_phenotype_and_loads_against_pinned_go() -> No
     assert counts == EXPECTED_COUNTS
 
 
-#: Pinned after drafting (S2-02f); any change to the table must update this on purpose.
+#: Pinned after drafting (S2-02f) and the review downgrade of PH43, PH121 and PH122 to close;
+#: any change to the table must update this on purpose.
 EXPECTED_COUNTS: Counter[str] = Counter(
-    {"exact": 162, "close": 29, "none": 19, "broad": 13, "narrow": 4}
+    {"exact": 159, "close": 32, "none": 19, "broad": 13, "narrow": 4}
 )

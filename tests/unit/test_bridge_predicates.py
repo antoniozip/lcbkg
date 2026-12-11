@@ -21,9 +21,10 @@ MATERIAL = {
     EntityType.PROTEOFORM,
     EntityType.PROTEIN_COMPLEX,
     EntityType.PROTEIN_FAMILY,
-    EntityType.CHEMICAL_ENTITY,
     EntityType.RNA,
 }
+#: RO defines the relation through "c enables f"; the registry never lets a chemical enable
+#: a function, so chemicals are outside the bridge domain (ADR 0011 decision 3, review I-1).
 
 
 @pytest.fixture(scope="module")

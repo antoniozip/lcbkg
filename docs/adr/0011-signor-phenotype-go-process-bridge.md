@@ -32,18 +32,19 @@ AGENTS.md forbids merging by display name alone and treats agent-made claims as 
    - File: `ontologies/mappings/signor_phenotype_go.tsv`, one row per SIGNOR phenotype.
    - Columns: `signor_id`, `signor_name`, `relation` (`exact` / `close` / `broad` / `narrow` / `none`), `go_id`, `go_label`, `evidence`, `note`.
    - `evidence` is one or more of `name_label`, `name_exact_synonym`, `definition`, `agent_judgement`. A `none` row has no GO term and states why in `note`.
-   - Every GO id is checked at load time against the pinned GO dataset, by id **and** label, and must be a live `biological_process`. A mismatch fails loudly. GO ids are never written from memory; candidates come from searching the pinned GO.
+   - Every GO id is checked at load time against the pinned GO dataset, by id **and** label, and must be a live `biological_process`. Every `signor_name` is checked against the SIGNOR entity label (final review I-3). A mismatch fails loudly. GO ids are never written from memory; candidates come from searching the pinned GO.
    - All rows are drafted by the implementing agent. Every row is marked unreviewed (decision 6).
    - **When a row may be `exact` (implementer's call, within the user's option 3).** A name match is never enough on its own (AGENTS.md 2).
      - An `exact` row needs `agent_judgement`, with a `note` stating that the SIGNOR description and the GO definition describe the same process.
      - It may also cite `name_label`, `name_exact_synonym` or `definition` as supporting evidence.
      - So a phenotype without a lexical match (e.g. Apoptosis) can be `exact` on judgement. A phenotype without a description (7) cannot be `exact`: there is nothing to compare, so it gets `close`, `broad` or `none`.
      - Name and definition pointing to different terms (DNA_replication) is resolved in the note.
+     - A general name with a description specific to another setting (Receptor_mediated_endocytosis and Membrane_fusion, described as viral entry steps) is `close`, never `exact`. So is a state (Pluripotency). These three rows were downgraded from `exact` after the final review (I-4, user ruling).
    - **One `exact` per GO term.** At most one phenotype may be `exact` to a given GO term: two would make the phenotypes synonyms. Any further phenotype is `close`. The loader rejects a repeated `signor_id` and a second `exact` to the same `go_id`.
 
 3. **Bridge relation (implementer's call; amended during implementation, see below).**
    - One predicate is added to the spec, resolved by label from the pinned RO 2026-09-04: *acts upstream of or within* (RO:0002264), causal, **unsigned**. The direction of effect (+1/−1) is the assertion's sign, as for *regulates activity of*.
-   - Domain: material entities (protein, protein isoform, proteoform, protein complex, protein family, chemical entity, RNA). Range: `biological_process`. Allowed object variable: `process_rate`. No implied directness.
+   - Domain: material entities that can enable a function (protein, protein isoform, proteoform, protein complex, protein family, RNA). Chemical entities were in the approved draft and were removed by the second amendment below. Range: `biological_process`. Allowed object variable: `process_rate`. No implied directness.
    - RO's definition: "c acts upstream of or within p if c enables f, and f is causally upstream of or within p. c is a material entity and p is a process."
    - Why this relation:
      - *positively/negatively regulates* (RO) relate processes or activities, not molecules.
@@ -53,6 +54,10 @@ AGENTS.md forbids merging by display name alone and treats agent-made claims as 
      - In the pinned RO these have no text definition; RO defines them only as the positive/negative form of RO:0002264.
      - The predicate registry requires a definition copied from RO, and project-written definitions for RO terms are not allowed.
      - A +1/−1-signed RO:0002264 assertion carries the same meaning by RO's own axioms. The registry therefore has 38 predicates, 20 causal (not 39/21).
+   - **Second amendment (2026-12-11, final review I-1, user ruling).**
+     - RO defines the relation through "c **enables** f". The registry's *enables* excludes chemical entities, so a chemical subject would claim more than SIGNOR's *causally influences*.
+     - Chemical entities are removed from the domain. Their premises are counted as `subject_outside_domain` and remain SIGNOR claims only.
+     - Not chosen: bridging chemicals with *is small molecule activator/inhibitor of*, which adds an "upstream, not within" reading that SIGNOR does not state.
    - Counterexample in the spec: participation without a stated direction of effect does not qualify for a signed assertion.
 
 4. **Derivation rule** `lcbkg:rule-signor-phenotype-go-exact`. For every SIGNOR assertion whose **object** is a phenotype with an **exact** mapping, and whose sign is +1 or −1, the rule derives one assertion:
@@ -74,14 +79,14 @@ AGENTS.md forbids merging by display name alone and treats agent-made claims as 
    - rows already quarantined by the adapter.
 
 5. **Separate derived dataset.**
-   - `lcbkg derive signor-phenotype-go --signor <dir> --go <dir> --mapping <tsv> --output <dir>` writes:
+   - `lcbkg derive signor-phenotype-go --signor <dir> --go <dir> --identity <dir>… --mapping <tsv> --output <dir>` writes. `--identity` (amendment during implementation) names the UniProt datasets SIGNOR was normalized against; protein subjects are typed from them. The command exits 2 on a missing or quarantined input, a table error, or an existing output:
      - the derived assertions;
      - one `MappingRecord` per table row (`method = manual_curation`, `mapping_version` = the table's content hash, `justification` = evidence + note). `manual_curation` is used because every row is an individual judgement; the contract forbids `lexical_match` + `exact`, and no row is exact on a name match;
      - coverage counts.
    - The dataset is a separate build input. Removing it removes exactly the bridge claims and mappings.
    - The derivation is deterministic: identical inputs give identical records.
    - **Provenance (implementer's call).** The derived dataset is not an upstream source, so it writes no `SourceManifest`. Its `coverage.json` records:
-     - the snapshot ids of the SIGNOR and GO datasets it read;
+     - the snapshot ids of the SIGNOR, GO and identity datasets it read;
      - the mapping table's SHA-256;
      - the rule id and the code version.
 

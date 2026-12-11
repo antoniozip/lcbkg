@@ -62,11 +62,13 @@ def run() -> tuple[SignorResult, SignorSnapshot, SignorSnapshot]:
     release = _snapshot("signor.toml")
     complexes = _snapshot("signor_complexes.toml")
     phenotypes = _snapshot("signor_phenotypes.toml")
+    families = _snapshot("signor_families.toml")
     predicates = PredicateRegistry.load(PREDICATES)
     result = normalize_signor(
         release,
         complexes,
         phenotypes,
+        families,
         identity=Identity.load(IDENTITY),
         effects=load_effect_map(REPO / "ontologies/mappings/signor_effects.toml", predicates),
         predicates=predicates,

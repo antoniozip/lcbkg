@@ -27,3 +27,7 @@ SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	form complex	binding			9
 syn-mab	chemical	DB00001	DRUGBANK	SYNB	protein	Q9ZZZ7	UNIPROT	down-regulates activity				9606									1026	t		curator_marker_xyz		SIGNOR-X26
 SYNC2	complex	SIGNOR-C2	SIGNOR	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates				9606									1027	t		curator_marker_xyz		SIGNOR-X27
 SYNA	protein	Q9ZZZ1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates activity				9606									1028	x		curator_marker_xyz		SIGNOR-X28
+SYNFAM3	proteinfamily	SIGNOR-PF3	SIGNOR	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates activity				9606									1030	t		curator_marker_xyz		SIGNOR-X30
+SYNFAM99	proteinfamily	SIGNOR-PF99	SIGNOR	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates activity				9606									1031	t		curator_marker_xyz		SIGNOR-X31
+SYNFAM1	proteinfamily	SIGNOR-PF1	UNIPROT	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates activity				9606									1032	t		curator_marker_xyz		SIGNOR-X32
+SYNFAM6	proteinfamily	SIGNOR-PF6	SIGNOR	SYNB	protein	Q9ZZZ7	UNIPROT	up-regulates activity				9606									1033	t		curator_marker_xyz		SIGNOR-X33

@@ -7,7 +7,9 @@ several taxa, or that has no resolved protein member, gets no taxon and is quara
 (``complex_taxon_undetermined``); nothing is defaulted.
 
 Members: UniProt accessions (resolved through :class:`Identity`), nested ``SIGNOR-C``
-complexes and ChEBI chemicals. Any member that cannot be resolved makes the taxon
+complexes, ChEBI chemicals and accepted ``SIGNOR-PF`` protein families. A family member
+means the complex includes some member of the family (ADR 0010); the family's taxon counts
+like a resolved protein member's. Any member that cannot be resolved makes the taxon
 undetermined (the complex is quarantined with the blocking members listed): resolved
 members alone may not represent the complex's species. Self or duplicate members of an
 accepted complex are reported, not silently dropped.
@@ -17,10 +19,14 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from lcbkg.contracts.vocab import EntityType
 from lcbkg.sources.signor_entities import ISOFORM_RE, Identity, ListEntry, complex_members
 from lcbkg.validate.prefixes import PrefixRegistry
+
+if TYPE_CHECKING:
+    from lcbkg.sources.signor_families import FamilyResult
 
 #: UniProtKB accession syntax as documented by UniProt (6 or 10 characters).
 UNIPROT_RE = re.compile(r"[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2}")
@@ -54,10 +60,17 @@ def protein_curie(value: str) -> str:
 
 
 class _Resolver:
-    def __init__(self, entries: dict[str, ListEntry], identity: Identity, registry: PrefixRegistry):
+    def __init__(
+        self,
+        entries: dict[str, ListEntry],
+        identity: Identity,
+        registry: PrefixRegistry,
+        families: FamilyResult | None,
+    ):
         self.entries = entries
         self.identity = identity
         self.registry = registry
+        self.families = families
         self.memo: dict[str, tuple[set[str], list[str]]] = {}
 
     def member(self, value: str) -> tuple[Member | None, str]:
@@ -65,6 +78,12 @@ class _Resolver:
             if value not in self.entries:
                 return None, "dangling_signor_entity"
             return Member(f"signor:{value}", EntityType.PROTEIN_COMPLEX), ""
+        if FAMILY_RE.fullmatch(value):
+            families = self.families
+            if families is not None and value in families.taxa:
+                return Member(f"signor:{value}", EntityType.PROTEIN_FAMILY), ""
+            listed = families is not None and value in families.listed
+            return None, "signor_entity_quarantined" if listed else "dangling_signor_entity"
         base = ISOFORM_RE.match(value)
         if UNIPROT_RE.fullmatch(base.group("base") if base else value):
             resolution = self.identity.resolve(protein_curie(value))
@@ -108,6 +127,9 @@ class _Resolver:
             member, code = self.member(value)
             if member is None:
                 blockers.append(f"{value} ({code})")
+            elif member.entity_type is EntityType.PROTEIN_FAMILY:
+                assert self.families is not None  # member() accepts families only from it
+                found.add(self.families.taxa[value])
             elif member.entity_type is not EntityType.CHEMICAL_ENTITY:
                 taxon = self.identity.entities[member.curie].taxon_id
                 if taxon:
@@ -118,10 +140,13 @@ class _Resolver:
 
 
 def build_complexes(
-    entries: dict[str, ListEntry], identity: Identity, registry: PrefixRegistry
+    entries: dict[str, ListEntry],
+    identity: Identity,
+    registry: PrefixRegistry,
+    families: FamilyResult | None = None,
 ) -> ComplexResult:
-    """Resolve members and taxa of every listed complex."""
-    resolver = _Resolver(entries, identity, registry)
+    """Resolve members and taxa of every listed complex (families from ``families``)."""
+    resolver = _Resolver(entries, identity, registry, families)
     out = ComplexResult(listed=set(entries))
     for complex_id in sorted(entries):
         taxa, blockers = resolver.taxa(complex_id)

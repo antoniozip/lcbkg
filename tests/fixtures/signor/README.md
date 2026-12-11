@@ -15,3 +15,5 @@ Never promote these files into a data release.
 - `SIGNOR-PF4`: a secondary accession and an isoform id; accepted with two members.
 - `SIGNOR-PF5`: an ambiguous secondary accession; rejected.
 - `SIGNOR-PF6`: two conflicting rows; quarantined as a conflict.
+
+Rows `SIGNOR-X30` to `SIGNOR-X33` (S2-02e) use protein families: a rejected family, an unlisted family, a family with the wrong database, and a family with conflicting rows. Complex `SIGNOR-C9` lists the family `SIGNOR-PF1` as a member.

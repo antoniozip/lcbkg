@@ -91,7 +91,8 @@ Further rules:
 | Kind | How it is handled |
 |---|---|
 | Proteins and isoforms | Never created here. Resolved against the UniProt identity datasets; a secondary accession or isoform alias only with a unique owner across all of them. |
-| Complexes (`protein_complex`) | Taxon = the single taxon of all resolved UniProt members, also through nested complexes. Any unresolved member (e.g. a viral protein, a protein family) leaves the taxon undetermined, and the complex is quarantined. Membership becomes `has component` assertions with one evidence record per complex row (source `SIGNOR-complexes` snapshot). |
+| Complexes (`protein_complex`) | Taxon = the single taxon of all resolved UniProt members, also through nested complexes. An accepted protein family may be a member ("the complex includes some member of the family"); its taxon counts like a protein member's. Any unresolved member (e.g. a viral protein, a rejected family) leaves the taxon undetermined, and the complex is quarantined. Membership becomes `has component` assertions with one evidence record per complex row (source `SIGNOR-complexes` snapshot). |
+| Protein families (`protein_family`, ADR 0010) | A named group of proteins; a claim on it concerns an unspecified member, never each member, and is never copied to the members. Taxon = the single taxon of all members, which must all be UniProt accessions or isoform ids resolved through the identity datasets; otherwise the family is quarantined (`family_taxon_undetermined`) with every row using it. Membership becomes non-causal `has member` (RO:0002351) assertions with one evidence record per family row (source `SIGNOR-families` snapshot). In strict path queries a family may be a path end but never an intermediate. |
 | Phenotypes (`phenotype`) | No taxon, no mapping to GO. |
 | Chemicals (ChEBI, PubChem) and RNAs (RNAcentral) | Created with SIGNOR's display name as label. RNA taxon comes from the RNAcentral `_taxid` suffix. |
 
@@ -101,7 +102,7 @@ Further rules:
 
 **Quarantine reasons (rows):**
 - `source_inferred_without_premises` (NOTES "inferred from … family member", case-insensitive);
-- `unsupported_entity_type` (protein families, stimuli, fusion proteins, antibodies: no faithful entity type yet);
+- `unsupported_entity_type` (stimuli, fusion proteins, antibodies: no faithful entity type yet);
 - `unsupported_identifier_database`;
 - `protein_chain_not_represented`;
 - `unresolved_identifier`;
@@ -146,5 +147,5 @@ Together with the UniProt human and rodent datasets, all SIGNOR records pass bui
 - SIGNOR aggregates curated literature. Several rows citing one PMID are not independent replications (AGENTS.md 7).
 - The SIGNOR score is not imported as confidence.
 - Upstream data-entry slip: the ANNOTATOR cell of `SIGNOR-282579` contains a drug name instead of a user name. It is not read either way.
-- Protein families, stimuli, fusion proteins and antibodies have no faithful `EntityType`. Rows using them, and complexes containing family members, are quarantined until a typing decision (schema change) is made.
+- Stimuli, fusion proteins and antibodies have no faithful `EntityType`. Rows using them are quarantined until a typing decision (schema change) is made. Protein families are typed since S2-02e (ADR 0010).
 - Chemical and RNA entities are created from SIGNOR display names. A future ChEBI/RNAcentral adapter will produce the same identifiers, and S2-02d+ must merge or deduplicate them before building them together (otherwise `duplicate_id`).

@@ -118,6 +118,7 @@ def result(predicates: PredicateRegistry) -> SignorResult:
         _snapshot("release_mini.tsv", "SIGNOR", "Oct2099"),
         _snapshot("complexes_mini.csv", "SIGNOR-complexes", "snapshot-2099-01-02"),
         _snapshot("phenotypes_mini.csv", "SIGNOR-phenotypes", "snapshot-2099-01-02"),
+        _snapshot("families_mini.csv", "SIGNOR-families", "snapshot-2099-01-02"),
         identity=Identity.from_records(IDENTITY_ENTITIES, IDENTITY_MAPPINGS),
         effects=load_effect_map(EFFECTS, predicates),
         predicates=predicates,
@@ -142,7 +143,7 @@ def _by_record(result: SignorResult) -> dict[str, Assertion]:
 
 
 def test_row_accounting_and_quarantine_reasons(result: SignorResult) -> None:
-    assert result.coverage["rows"] == {"input": 28, "accepted": 14, "quarantined": 14}
+    assert result.coverage["rows"] == {"input": 32, "accepted": 15, "quarantined": 17}
     reasons = {
         q.raw["SIGNOR_ID"]: q.reason_codes
         for q in result.quarantine
@@ -150,7 +151,6 @@ def test_row_accounting_and_quarantine_reasons(result: SignorResult) -> None:
     }
     assert reasons == {
         "SIGNOR-X9": ("source_inferred_without_premises",),
-        "SIGNOR-X10": ("unsupported_entity_type",),
         "SIGNOR-X11": ("protein_chain_not_represented",),
         "SIGNOR-X12": ("unresolved_identifier",),
         "SIGNOR-X13": ("dangling_signor_entity",),
@@ -163,6 +163,10 @@ def test_row_accounting_and_quarantine_reasons(result: SignorResult) -> None:
         "SIGNOR-X26": ("unsupported_identifier_database",),  # DrugBank chemical
         "SIGNOR-X27": ("signor_entity_quarantined",),  # listed complex without taxon
         "SIGNOR-X28": ("invalid_direct_value",),
+        "SIGNOR-X30": ("signor_entity_quarantined",),  # family with mixed-taxon members
+        "SIGNOR-X31": ("dangling_signor_entity",),  # family not in the families list
+        "SIGNOR-X32": ("unsupported_identifier_database",),  # family id with DATABASE UNIPROT
+        "SIGNOR-X33": ("signor_entity_quarantined",),  # family with conflicting list rows
     }
 
 
@@ -290,6 +294,10 @@ def test_entities_and_complexes(result: SignorResult, predicates: PredicateRegis
         ("signor:SIGNOR-C4", "complex_taxon_undetermined"),
         ("signor:SIGNOR-C3", "complex_taxon_undetermined"),  # member Q0ZZZ9 unresolved
         ("signor:SIGNOR-C5", "conflicting_list_rows"),
+        ("signor:SIGNOR-PF2", "family_taxon_undetermined"),
+        ("signor:SIGNOR-PF3", "family_taxon_undetermined"),
+        ("signor:SIGNOR-PF5", "family_taxon_undetermined"),
+        ("signor:SIGNOR-PF6", "conflicting_list_rows"),
     }
     members = {
         (a.subject_id, a.object_id)
@@ -300,8 +308,11 @@ def test_entities_and_complexes(result: SignorResult, predicates: PredicateRegis
         ("signor:SIGNOR-C1", "uniprot:Q9ZZZ1"),
         ("signor:SIGNOR-C1", "uniprot:Q9ZZZ7"),
         ("signor:SIGNOR-C1", "CHEBI:15422"),
+        ("signor:SIGNOR-C9", "uniprot:Q9ZZZ7"),
+        ("signor:SIGNOR-C9", "signor:SIGNOR-PF1"),  # the complex includes some member
     }
-    assert result.coverage["assertions"] == 16 and result.coverage["evidence"] == 15
+    assert entities["signor:SIGNOR-C9"].taxon_id == HUMAN
+    assert result.coverage["assertions"] == 23 and result.coverage["evidence"] == 19
     rejected = {q.record_id: q.messages[0] for q in result.quarantine if q.record_type == "entity"}
     assert "Q0ZZZ9" in rejected["signor:SIGNOR-C3"]
 
@@ -327,7 +338,7 @@ def test_combined_with_identity_passes_validation(result: SignorResult, tmp_path
     report = _validated(result, tmp_path)
     codes = {c for q in report.quarantined for c in q.reason_codes}
     assert codes == {"secondary_id_shared"}  # only the synthetic ambiguous identity mappings
-    assert len(report.accepted.of("assertion")) == 16
+    assert len(report.accepted.of("assertion")) == 23
 
 
 def test_strict_human_projection_negative_controls(
@@ -393,7 +404,7 @@ def test_effect_map_resolves_and_rejects_inconsistent_specs(
 
 def test_entity_list_parsing() -> None:
     entries, conflicts = read_entity_list((FIXTURES / "complexes_mini.csv").read_text("utf-8"))
-    assert sorted(entries) == ["SIGNOR-C1", "SIGNOR-C2", "SIGNOR-C3", "SIGNOR-C4"]
+    assert sorted(entries) == ["SIGNOR-C1", "SIGNOR-C2", "SIGNOR-C3", "SIGNOR-C4", "SIGNOR-C9"]
     assert conflicts == ["SIGNOR-C5"]
     with pytest.raises(ValueError, match="header"):
         read_entity_list("a;b\n")
@@ -401,7 +412,7 @@ def test_entity_list_parsing() -> None:
 
 def test_coverage_is_json_serializable(result: SignorResult) -> None:
     json.dumps(result.coverage)
-    assert result.coverage["accepted_by_direct"] == {"<empty>": 1, "f": 4, "t": 9}
+    assert result.coverage["accepted_by_direct"] == {"<empty>": 1, "f": 4, "t": 10}
 
 
 def test_quoted_text_follows_the_release_dialect(result: SignorResult) -> None:
@@ -511,3 +522,45 @@ def test_strict_empty_answer_is_explained(
     assert path["composed_sign"] == -1  # a one-edge path keeps its stated sign
     assert "affected_variable_unknown" in path["edges"][0]["flags"]
     assert path["labels"] == ["SYNC1", "Autophagy_synthetic"]
+
+
+@pytest.mark.scientific
+def test_families_entities_and_membership(
+    result: SignorResult, predicates: PredicateRegistry
+) -> None:
+    families = {
+        e.entity_id: e for e in result.entities if e.entity_type is EntityType.PROTEIN_FAMILY
+    }
+    assert set(families) == {"signor:SIGNOR-PF1", "signor:SIGNOR-PF4"}
+    assert families["signor:SIGNOR-PF1"].taxon_id == HUMAN
+    assert families["signor:SIGNOR-PF1"].label == "SYNFAM1"
+    assert families["signor:SIGNOR-PF1"].sources[0].source_name == "SIGNOR-families"
+    members = {
+        (a.subject_id, a.object_id)
+        for a in result.assertions
+        if _label(predicates, a.predicate_id) == "has member"
+    }
+    assert members == {
+        ("signor:SIGNOR-PF1", "uniprot:Q9ZZZ1"),
+        ("signor:SIGNOR-PF1", "uniprot:Q9ZZZ7"),
+        ("signor:SIGNOR-PF4", "uniprot:Q9ZZZ1"),
+        ("signor:SIGNOR-PF4", "uniprot.isoform:Q9ZZZ1-2"),
+    }
+    assert result.coverage["families"] == {
+        "accepted": 2,
+        "rejected": {"family_taxon_undetermined": 3},
+        "member_problems": {},
+    }
+    assert result.coverage["family_membership_assertions"] == 4
+
+
+@pytest.mark.scientific
+def test_family_row_is_a_claim_about_the_family(
+    result: SignorResult, predicates: PredicateRegistry
+) -> None:
+    assertion = _by_record(result)["SIGNOR-X10"]
+    assert assertion.subject_id == "signor:SIGNOR-PF1"  # never expanded to members
+    assert _label(predicates, assertion.predicate_id) == "causally influences"
+    x10 = {e.evidence_id for e in result.evidence if e.source.record_id == "SIGNOR-X10"}
+    holders = [a for a in result.assertions if x10 & set(a.evidence_ids)]
+    assert holders == [assertion]  # no member-level copy of the family claim

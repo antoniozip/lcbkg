@@ -191,7 +191,10 @@ def find_paths(
                     break
                 found.append(_make_path(path_nodes, path_edges, disputed, joined or join, families))
             elif strict and edge.target in families:
-                pruned_family += 1  # a strict path never passes through a family
+                # a strict path never passes through a family; count only steps that
+                # could still have continued (a last hop is dropped by the bound anyway)
+                if len(path_edges) < max_length:
+                    pruned_family += 1
             else:
                 queue.append((edge.target, path_nodes, path_edges, merged, joined or join))
     found.sort(key=lambda p: (len(p.edges), p.assertion_ids))

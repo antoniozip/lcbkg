@@ -118,7 +118,7 @@ ADR 0010 types SIGNOR protein families as `protein_family` entities. A claim on 
 
 **The answer to the question is unchanged.**
 - Strict AMPK ⊣ mTORC1: the same single edge, supported by the same three records.
-- Strict AMPK → Autophagy: no path; the same 10 exclusions into the phenotype. The ≤3-step search pruned 18 steps through protein families, which strict mode never passes through.
+- Strict AMPK → Autophagy: no path; the same 10 exclusions into the phenotype. Strict mode never passes through a protein family: the ≤3-step search pruned 5 steps that would have continued through a family (1 at ≤2 steps: AMPK → FOXO, the only family one step from AMPK in the strict projection). Last steps into a family, which could not have reached the target, are not counted.
 - Permissive: the same 2 paths at ≤2 steps and 5 at ≤3 steps, none with a composed sign.
 - Two more non-human assertions into mTORC1 are now excluded by context (6 instead of 4). Both were recovered by this step: a mouse AKT-family row (SIGNOR-252817), and a mouse row on SMAD1/5/8/SMAD4 (SIGNOR-256487), a complex with a family member.
 

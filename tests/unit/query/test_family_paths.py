@@ -91,3 +91,13 @@ def test_paths_without_families_are_unchanged() -> None:
     (path,) = find_paths(projection, X, Y).paths
     assert path.flags == () and path.composed_sign == 1
     assert FAMILY_NODE_CAVEAT not in path.caveats
+
+
+@pytest.mark.scientific
+def test_last_hop_into_a_family_is_not_counted_as_pruned() -> None:
+    """Only steps that could have become intermediates count (review finding I2)."""
+    result = find_paths(_projection(ContextMode.STRICT), X, Y, max_length=1)
+    assert result.paths == ()
+    assert result.pruned_family_intermediate == 0  # X -> F ends the search anyway
+    longer = find_paths(_projection(ContextMode.STRICT), X, Y, max_length=2)
+    assert longer.pruned_family_intermediate == 1  # X -> F -> Y would pass through F

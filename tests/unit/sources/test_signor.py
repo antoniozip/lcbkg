@@ -593,3 +593,5 @@ def test_query_paths_reports_family_caveat_and_flags(
     assert FAMILY_NODE_CAVEAT in path["caveats"]
     assert path["flags"] == []
     assert payload["search"]["pruned_family_intermediate"] == 0
+    # ADR 0010 decision 6: each node's entity type is shown (review finding I1)
+    assert path["node_types"] == ["protein_family", "protein"]

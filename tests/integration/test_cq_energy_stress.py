@@ -130,7 +130,10 @@ def test_strict_ampk_to_autophagy_is_empty_and_explained(world: dict[str, Any]) 
     strict = world["projections"][ContextMode.STRICT]
     result = find_paths(strict, world["ampk"], world["autophagy"], max_length=3)
     assert result.paths == () and not result.truncated
-    assert result.pruned_family_intermediate > 0  # never through a family (ADR 0010)
+    # Never through a family (ADR 0010): steps that would have continued through one.
+    assert result.pruned_family_intermediate == 5
+    two = find_paths(strict, world["ampk"], world["autophagy"], max_length=2)
+    assert two.pruned_family_intermediate == 1  # AMPK -> FOXO, the only family next to AMPK
     assert not any(e.target == world["autophagy"] for e in strict.edges)  # nothing gets in
     into = target_exclusions(strict, world["trace"], world["autophagy"])
     assert into["included_into_target"] == 0

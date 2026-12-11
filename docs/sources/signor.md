@@ -26,7 +26,7 @@ uv run lcbkg source normalize --config configs/sources/signor.toml \
 uv run pytest -q -m integration tests/integration/test_signor_real.py   # slow
 ```
 
-The entity-list configs (`signor_complexes.toml`, `signor_phenotypes.toml`) are read from the release config's directory. Protein resolution depends on the identity set passed with `--identity`; it is recorded in `coverage.json` (`identity_datasets`), and S2-02d must build with the same set.
+The entity-list configs (`signor_complexes.toml`, `signor_phenotypes.toml`, `signor_families.toml`) are read from the release config's directory. Protein resolution depends on the identity set passed with `--identity`; it is recorded in `coverage.json` (`identity_datasets`), and S2-02d must build with the same set.
 
 ## Relation release format (Oct2026)
 
@@ -117,27 +117,28 @@ Further rules:
 - `predicate_domain_violation` / `predicate_range_violation`;
 - `duplicate_record_id`.
 
-**Oct2026 accounting** (integration test):
+**Oct2026 accounting** (integration test; adapter `signor-tsv/0.2.0`, S2-02e, with protein families):
 
 | Item | Count |
 |---|---|
-| Rows | 43,727 = 39,975 accepted + 3,752 quarantined |
-| Assertions | 35,430, of which 2,757 are complex memberships |
-| Evidence | 40,641 |
-| Complexes | 666 accepted, 25 with undetermined taxon (e.g. the SARS-CoV/CoV-2 spike–ACE2 complexes, the EBV gH:gL:gp42 complex, complexes with protein-family members) |
-| Entities | 1,552 chemicals, 227 phenotypes, 161 RNAs |
+| Rows | 43,727 = 42,281 accepted + 1,446 quarantined (S2-02c, before families: 39,975 + 3,752) |
+| Assertions | 38,091, of which 2,799 are complex memberships and 719 family memberships |
+| Evidence | 43,052 = accepted rows + one per accepted complex and family |
+| Complexes | 682 accepted, 9 with undetermined taxon (e.g. the SARS-CoV/CoV-2 spike–ACE2 complexes, the EBV gH:gL:gp42 complex) |
+| Families | 89 accepted (all human), 3 rejected (`family_taxon_undetermined`: Interferon-type-I, ambiguous secondary accession; Viral protein; RING E3 ligase, unresolved members); 1 `duplicate_member` (HLA2 beta chain lists P01911 and its secondary accession P01912) |
+| Entities | 1,553 chemicals, 227 phenotypes, 161 RNAs, 682 complexes, 89 protein families |
 
 Main row reasons:
 
 | Reason | Rows |
 |---|---|
-| Unsupported entity types | 2,752 |
-| Rows on quarantined complexes | 572 |
 | Family-inferred | 475 |
-| Domain/range violations | 236 |
+| Unsupported entity types (stimuli, fusion proteins, antibodies) | 436 |
+| Domain/range violations | 242 |
+| Rows on quarantined complexes or families | 57 |
 | Unresolved / ambiguous / chain identifiers | 231 |
 
-3,996 accepted rows have an experimental taxon that differs from an entity's UniProt taxon, e.g. a mouse experiment on human accessions. Both facts are kept: `Context.taxon_id` holds the experiment's taxon, and the entity keeps its UniProt taxon. A strict human query excludes these rows by context. A per-edge flag in query output is planned for S2-02d.
+4,230 accepted rows have an experimental taxon that differs from an entity's UniProt taxon, e.g. a mouse experiment on human accessions. Both facts are kept: `Context.taxon_id` holds the experiment's taxon, and the entity keeps its UniProt taxon. A strict human query excludes these rows by context. `lcbkg query paths` flags such edges (`experimental_taxon_differs_from_entity_taxon`).
 
 Together with the UniProt human and rodent datasets, all SIGNOR records pass build validation.
 

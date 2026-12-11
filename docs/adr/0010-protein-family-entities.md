@@ -13,8 +13,8 @@ Counts in the pinned data (families snapshot `snapshot-2026-12-10`, relations `O
 | Fact | Count |
 |---|---|
 | Families | 92. Member counts run from 2 to 329. All members are UniProt accessions. |
-| Families whose members all resolve to one taxon | 88, all human |
-| Families with unresolved members | 4 (3 partly, 1 fully) |
+| Families whose members all resolve to one taxon | 88, all human, counting primary accessions only (pre-decision estimate; 89 once secondary accessions resolve, see Validation) |
+| Families with unresolved members | 4 (3 partly, 1 fully) by the same estimate; 3 after secondary-accession resolution |
 | Relation rows using a family | 2,323 (1,456 as subject, 867 as object; 70 on both sides) |
 | Rows where the family is the only unsupported entity type | 2,316 |
 | … of which marked "inferred from family member(s)" | 475 (stay quarantined, ADR 0009) |
@@ -34,7 +34,7 @@ AKT and RPS6K sit next to mTORC1, so family claims bear on the energy-stress que
 3. **Taxon rule.**
    - A family's taxon is the single taxon of all its members, using the same rule as complexes.
    - If any member is unresolved, or the members span several taxa, the family is quarantined with every row that uses it. The quarantine reason reuses the complex reason where the meaning is the same.
-   - Expected: 88 families accepted, 4 quarantined.
+   - Measured (S2-02e): 89 families accepted, 3 quarantined. The pre-decision estimate (88/4) ignored secondary accessions. SIGNOR-PF90 "HLA2 beta chain" lists P01912, now a UniProt secondary accession of P01911, which it also lists: the family is accepted and the repeat is reported as `duplicate_member`.
 4. **Predicate domains and ranges.** `protein_family` is added to the domain and range of exactly these predicates, which today accept `protein_complex` (implementer's call, approved with this ADR):
    - the 12 causal predicates: the eight *directly/indirectly positively/negatively regulates activity/quantity of*, plus *directly regulates activity of*, *regulates activity of*, *regulates quantity of* and *causally influences*. "Directly" reads as: some member acts directly on the target;
    - *molecularly interacts with*;
@@ -115,7 +115,7 @@ Reversible by removing the enum value and requantining the rows. No identifiers 
   - path output carries the family caveat.
 - **Domain/range:** a family is refused where the spec does not allow it.
 - **Real data (workstation integration test):**
-  - accepted and quarantined family counts are exactly 88 and 4. The inputs are pinned, so the counts are deterministic;
+  - accepted and quarantined family counts are exactly 89 and 3 (measured in S2-02e; the pre-decision estimate was 88 and 4). The inputs are pinned, so the counts are deterministic;
   - recovered rows and complexes are counted on the first run and recorded in `docs/sources/signor.md`. From then on they are exact test expectations, and any change is a regression to explain;
   - row accounting balances;
   - the rebuilt store is byte-identical across two builds;

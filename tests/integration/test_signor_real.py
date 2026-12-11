@@ -79,32 +79,38 @@ def run() -> tuple[SignorResult, SignorSnapshot, SignorSnapshot]:
 
 def test_row_accounting(run: tuple[SignorResult, SignorSnapshot, SignorSnapshot]) -> None:
     coverage = run[0].coverage
-    assert coverage["rows"] == {"input": 43727, "accepted": 39975, "quarantined": 3752}
+    assert coverage["rows"] == {"input": 43727, "accepted": 42281, "quarantined": 1446}
     assert coverage["row_quarantine_reasons"] == {
         "ambiguous_secondary_accession": 7,
-        "dangling_signor_entity": 6,
+        "dangling_signor_entity": 10,  # includes SIGNOR-PF33, absent from the families list
         "invalid_identifier": 10,
-        "predicate_domain_violation": 80,
-        "predicate_range_violation": 156,
+        "predicate_domain_violation": 84,
+        "predicate_range_violation": 158,
         "protein_chain_not_represented": 74,
-        "signor_entity_quarantined": 572,
+        "signor_entity_quarantined": 57,
         "source_inferred_without_premises": 475,  # = the S2-02a format count
         "unresolved_identifier": 150,
-        "unsupported_entity_type": 2752,
+        "unsupported_entity_type": 436,  # stimuli, fusion proteins, antibodies
     }
     assert coverage["dropped_values"] == []
-    assert (coverage["assertions"], coverage["evidence"]) == (35430, 40641)
-    assert coverage["membership_assertions"] == 2757
-    assert coverage["complexes"]["accepted"] == 666
+    assert (coverage["assertions"], coverage["evidence"]) == (38091, 43052)
+    assert coverage["membership_assertions"] == 2799
+    assert coverage["family_membership_assertions"] == 719
+    assert coverage["complexes"]["accepted"] == 682
     assert coverage["entities_by_type"] == {
-        "chemical_entity": 1552,
+        "chemical_entity": 1553,
         "phenotype": 227,
-        "protein_complex": 666,
+        "protein_complex": 682,
+        "protein_family": 89,
         "rna": 161,
     }
-    assert coverage["rows_experimental_taxon_differs_from_entity_taxon"] == 3996
-    # Accepted rows -> evidence 1:1 (plus one membership evidence per accepted complex).
-    assert coverage["evidence"] == coverage["rows"]["accepted"] + coverage["complexes"]["accepted"]
+    assert coverage["rows_experimental_taxon_differs_from_entity_taxon"] == 4230
+    # Accepted rows -> evidence 1:1, plus one membership evidence per accepted complex/family.
+    assert coverage["evidence"] == (
+        coverage["rows"]["accepted"]
+        + coverage["complexes"]["accepted"]
+        + coverage["families"]["accepted"]
+    )
 
 
 def test_no_curator_name_in_any_output(
@@ -150,8 +156,28 @@ def test_complex_taxa(run: tuple[SignorResult, SignorSnapshot, SignorSnapshot]) 
     for name in ("Spike protein-ACE2", "CoV2 Spike protein-ACE2"):  # viral member unresolved
         assert f"signor:{by_name[name]}" in rejected
     assert Counter(q.reason_codes[0] for q in result.quarantine if q.record_type == "entity") == {
-        "complex_taxon_undetermined": 25
+        "complex_taxon_undetermined": 9,
+        "family_taxon_undetermined": 3,
     }
+
+
+@pytest.mark.scientific
+def test_family_taxa(run: tuple[SignorResult, SignorSnapshot, SignorSnapshot]) -> None:
+    """ADR 0010: 89 families accepted (all human), 3 rejected (S2-02e measurement)."""
+    result, _, _ = run
+    families = {e.entity_id: e for e in result.entities if e.entity_type.value == "protein_family"}
+    assert len(families) == 89
+    assert {e.taxon_id for e in families.values()} == {"NCBITaxon:9606"}
+    assert families["signor:SIGNOR-PF24"].label == "AKT"
+    rejected = {
+        q.record_id
+        for q in result.quarantine
+        if q.record_type == "entity" and q.reason_codes == ("family_taxon_undetermined",)
+    }
+    # Interferon-type-I (ambiguous secondary), Viral protein, RING E3 ligase (unresolved)
+    assert rejected == {"signor:SIGNOR-PF50", "signor:SIGNOR-PF88", "signor:SIGNOR-PF106"}
+    # HLA2 beta chain lists P01911 and P01912, now a secondary accession of P01911
+    assert result.coverage["families"]["member_problems"] == {"duplicate_member": 1}
 
 
 def test_validates_with_identity_datasets(
@@ -180,4 +206,4 @@ def test_validates_with_identity_datasets(
     new = report.quarantined[len(prior) :]
     codes = Counter(code for q in new for code in q.reason_codes)
     assert codes == {"secondary_id_shared": 2679}  # identity-side only (S2-02b)
-    assert len(report.accepted.of("assertion")) == 35430
+    assert len(report.accepted.of("assertion")) == 38091  # every SIGNOR assertion accepted

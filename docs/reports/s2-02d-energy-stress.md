@@ -102,3 +102,34 @@ Mouse-experiment edges are excluded by context; a human answer never includes th
 - **Query latency.** Each `lcbkg query paths` call loads and verifies the 455k-record store. On the loaded workstation one CLI query took about 10 minutes. Indexed storage or a persistent query process is future work (PLAN.md backend criteria).
 - **Identity set.** The SIGNOR dataset must be normalized against the same UniProt datasets the store contains. The CQ test checks this for this store; build-time enforcement (identity snapshot ids in the SIGNOR dataset's manifest) is follow-up work.
 - **Review status.** Curated mappings and predicate semantics are unreviewed (ADR 0009, predicate spec); this report was hand-checked by the implementing agent, not by an independent curator.
+
+## Addendum (S2-02e, 2026-12-11): protein families
+
+ADR 0010 types SIGNOR protein families as `protein_family` entities. A claim on a family concerns an unspecified member and is never copied to the members. In strict mode a family may start or end a path but is never an intermediate. The store was rebuilt from the re-normalized SIGNOR dataset (adapter `signor-tsv/0.2.0`), with the same UniProt, GO and SIGNOR release inputs plus the families snapshot.
+
+| Build fact | S2-02d | S2-02e |
+|---|---|---|
+| SIGNOR rows accepted / quarantined | 39,975 / 3,752 | 42,281 / 1,446 |
+| Families accepted / rejected | not typed | 89 / 3 (`family_taxon_undetermined`); 1 `duplicate_member` (SIGNOR-PF90 lists P01911 and its secondary accession P01912) |
+| Complexes accepted | 666 | 682 (16 recovered: they list a family member) |
+| Store records accepted | 455,210 | 460,389 (148,033 entities, 38,091 assertions, 43,052 evidence, 157,572 mappings, 73,634 ontology relations, 7 source manifests) |
+| Quarantined | 2,679 `secondary_id_shared` | unchanged |
+| Content hash | `821870bb…f419` | `202c94d5a28b6b6d6fa0344f52d995fc4219eedde6f45055899972cf0b88732f`; a second build is byte-identical (`cmp`, all record files and `build_manifest.json`) |
+
+**The answer to the question is unchanged.**
+- Strict AMPK ⊣ mTORC1: the same single edge, supported by the same three records.
+- Strict AMPK → Autophagy: no path; the same 10 exclusions into the phenotype. The ≤3-step search pruned 18 steps through protein families, which strict mode never passes through.
+- Permissive: the same 2 paths at ≤2 steps and 5 at ≤3 steps, none with a composed sign.
+- Two more non-human assertions into mTORC1 are now excluded by context (6 instead of 4). Both were recovered by this step: a mouse AKT-family row (SIGNOR-252817), and a mouse row on SMAD1/5/8/SMAD4 (SIGNOR-256487), a complex with a family member.
+
+**New family-level edges next to the question's entities (strict, human).** Each was hand-checked against its release row, and the publications were looked up in PubMed on 2026-12-11.
+
+| Edge | SIGNOR records | Publication | Note |
+|---|---|---|---|
+| AMPK → FOXO (*directly positively regulates activity of*) | SIGNOR-252880 to 252885 (6 rows) | Greer EL et al. *J Biol Chem* 2007;282(41):30107-19, PMID 17711846, doi:10.1074/jbc.M705325200 | Primary study on **FOXO3**, phosphorylated by AMPK at six sites. The six rows are not independent replications. SIGNOR states the claim on the FOXO family; it is kept there, not assigned to FOXO3. |
+| AMPK → FOXO | SIGNOR-252889 | Greer EL et al. *Curr Biol* 2007;17(19):1646-56, PMID 17900900, doi:10.1016/j.cub.2007.08.047 | A *C. elegans* study (DAF-16). The cited sentence restates the mammalian finding; SIGNOR records TAX_ID 9606. Kept as stated. |
+| RPS6K → mTORC1 (*directly positively regulates activity of*) | SIGNOR-252796 | Roux PP et al. *PNAS* 2004;101(37):13489-94, PMID 15342917, doi:10.1073/pnas.0405659101 | RSK1 phosphorylates tuberin (TSC2), increasing mTOR signaling. SIGNOR marks the effect on mTORC1 as direct although the stated mechanism goes through TSC2. This is a curation question for SIGNOR, not changed here. |
+| mTORC1 → RPS6K (*directly positively regulates activity of*) | SIGNOR-255842 | Saitoh M et al. *J Biol Chem* 2002;277(22):20104-12, PMID 11914378, doi:10.1074/jbc.M201745200 | mTOR phosphorylates S6K1 at Ser371 in vitro. |
+| AKT → mTORC1 (*directly positively regulates activity of*) | SIGNOR-217586 | Nascimento EBM et al. *Cell Signal* 2010;22(6):961-7, PMID 20138985, doi:10.1016/j.cellsig.2010.02.002 | PKB/Akt phosphorylates PRAS40 (an mTORC1 component) at Thr246. |
+
+None of these edges lies on an AMPK → Autophagy path. RPS6K and AKT appear here as families, and a strict path never passes through a family, so for example AMPK → FOXO → … is not chained.

@@ -33,7 +33,7 @@
   - `FAMILY_INTERMEDIATE_CAVEAT = "passes through a protein family: the steps may concern different members; composed sign unresolved"`.
 - The schema stays at 0.1.0 (additive change).
 - `ADAPTER_VERSION` becomes `"signor-tsv/0.2.0"`.
-- Real data: 88 families accepted and 4 rejected, exactly.
+- Real data: 88 families accepted and 4 rejected, exactly. (Executed: 89/3 measured; the 88/4 estimate ignored secondary accessions; ADR 0010 updated.)
 - Workflow:
   - branch `feature/s2-02e-protein-families`, Conventional Commits, each message ending `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;
   - merge `--no-ff` only after the user says go ahead; no push.

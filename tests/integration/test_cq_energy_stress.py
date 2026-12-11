@@ -36,9 +36,10 @@ REPO = Path(__file__).resolve().parents[2]
 STORE = REPO / "data" / "releases" / "energy-stress-s2-02d"
 PREDICATES = REPO / "ontologies" / "predicates" / "lcbkg_predicates.jsonl"
 HUMAN = "NCBITaxon:9606"
-#: Content hash of the store (S2-02e rebuild with protein families, ADR 0010); reproduced
-#: byte-identically by a second build (2026-12-11). S2-02d: 821870bb2c2c...f419.
-CONTENT_HASH = "202c94d5a28b6b6d6fa0344f52d995fc4219eedde6f45055899972cf0b88732f"
+#: Content hash of the store (S2-02f rebuild: protein families, ADR 0010, plus the inferred
+#: phenotype -> GO process bridge, ADR 0011); reproduced byte-identically by a second build
+#: (2026-12-11). Earlier: S2-02d 821870bb...f419, S2-02e 202c94d5...732f.
+CONTENT_HASH = "dd9a294a3eeb12819e831d6ac3538b09b253b41eacabf6fb78117d3824534a7c"
 
 
 @pytest.fixture(scope="module")
@@ -272,3 +273,48 @@ def test_every_evidence_on_the_answer_traces_to_its_release_row(world: dict[str,
             assert evidence["supporting_text"] == (row["SENTENCE"].strip() or None)
             checked += 1
     assert checked >= 5
+
+
+def test_include_inferred_reaches_the_go_process_through_flagged_bridges(
+    world: dict[str, Any],
+) -> None:
+    """S2-02f (ADR 0011): strict human + include_inferred reaches GO:0006914 *autophagy*.
+
+    Each path ends in an inferred bridge claim (acts upstream of or within, process rate)
+    whose only premise is SIGNOR's phenotype claim; strict default answers are unchanged
+    (the tests above). Hand-checked 2026-12-11 against the release rows.
+    """
+    autophagy = "GO:0006914"
+    trace: TraceIndex = world["trace"]
+    dataset = world["dataset"]
+    projection = project_causal(
+        dataset,
+        world["predicates"],
+        ProjectionPolicy(context=ContextQuery(taxon_id=HUMAN), include_inferred=True),
+    )
+    two = find_paths(projection, world["ampk"], autophagy, max_length=2)
+    by_nodes = {tuple(trace.label(n) for n in p.nodes): p for p in two.paths}
+    assert set(by_nodes) == {
+        ("AMPK", "mTORC1", "autophagy"),
+        ("AMPK", "ULK1/Atg13/Fip200", "autophagy"),
+    }
+    assertions = {a.assertion_id: a for a in dataset.of("assertion")}
+    expected = {"mTORC1": ("SIGNOR-209922", -1), "ULK1/Atg13/Fip200": ("SIGNOR-209907", 1)}
+    for nodes, path in by_nodes.items():
+        bridge = path.edges[-1]
+        record, sign = expected[nodes[1]]
+        assert _label(world, bridge.predicate_id) == "acts upstream of or within"
+        assert (bridge.sign, bridge.object_variable) == (sign, "process_rate")
+        assert bridge.epistemic_status == "inferred" and "inferred" in bridge.flags
+        (premise_id,) = bridge.inference_premise_ids
+        premise = assertions[premise_id]
+        assert premise.object_id == world["autophagy"]  # the SIGNOR phenotype claim
+        assert premise.qualifiers.sign == sign
+        assert set(_records(world, bridge)) == {record}
+        assert path.composed_sign is None  # no subject variable at the join
+    three = find_paths(projection, world["ampk"], autophagy, max_length=3)
+    assert len(three.paths) == 4 and not three.truncated
+    assert all("inferred" in p.edges[-1].flags for p in three.paths)
+    assert not any(
+        f.startswith("unknown_context") for p in three.paths for e in p.edges for f in e.flags
+    )

@@ -1,6 +1,6 @@
 # S2-02 scoping: one end-to-end question with an evidence trace
 
-**Status:** scoped; decisions recorded 2026-12-10 (section 4); S2-02a–d done (S2-02d: `docs/reports/s2-02d-energy-stress.md`); follow-up S2-02e (protein families, ADR 0010, `plan/S2-02e-protein-families.md`) done. UniProt is pinned from `current_release` (no archived division files exist; ADR 0009 decision 6) · **Date:** 2026-12-10 · **Backlog:** PLAN.md 10, item 8
+**Status:** scoped; decisions recorded 2026-12-10 (section 4); S2-02a–d done (S2-02d: `docs/reports/s2-02d-energy-stress.md`); follow-up S2-02e (protein families, ADR 0010, `plan/S2-02e-protein-families.md`) done; follow-up S2-02f (SIGNOR phenotype → GO process bridge, ADR 0011, `plan/S2-02f-phenotype-go-bridge.md`) done. UniProt is pinned from `current_release` (no archived division files exist; ADR 0009 decision 6) · **Date:** 2026-12-10 · **Backlog:** PLAN.md 10, item 8
 
 PLAN.md defines S2-02 as "demonstrate one end-to-end question with an evidence trace before expanding ingestion". This note proposes the question, the minimum real sources needed to answer it, a split into reviewable steps, and the decisions that need a human answer before coding.
 

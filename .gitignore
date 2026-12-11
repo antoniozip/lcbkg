@@ -16,6 +16,7 @@ htmlcov/
 data/raw/*
 data/normalized/*
 data/releases/*
+data/derived/*
 !data/**/.gitkeep
 
 # Secrets

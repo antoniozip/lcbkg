@@ -61,10 +61,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Exit 1 unless the manifest is release_ready.",
     )
 
+    from lcbkg.derive.commands import add_derive_parser
     from lcbkg.query.commands import add_query_parser
     from lcbkg.sources.commands import add_predicates_parser, add_source_parser
 
     add_query_parser(sub)
+    add_derive_parser(sub)
     add_source_parser(sub)
     add_predicates_parser(sub)
 
@@ -174,6 +176,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from lcbkg.sources.commands import run_predicates
 
         return run_predicates(args)
+    if args.command == "derive":
+        from lcbkg.derive.commands import run_derive
+
+        return run_derive(args)
     if args.command == "query":
         from lcbkg.query.commands import run_query
 

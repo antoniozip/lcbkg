@@ -66,3 +66,51 @@ def write_table(tmp_path: Path) -> Callable[[list[str]], Path]:
         return path
 
     return _write
+
+
+def premise(
+    subject: str,
+    obj: str,
+    predicate_id: str,
+    *,
+    sign: int | None,
+    negated: bool = False,
+    status: str = "imported_curated",
+    taxon: str | None = HUMAN,
+) -> tuple[object, object]:
+    """A synthetic SIGNOR-like assertion with one evidence record."""
+    import datetime as dt
+
+    from lcbkg.contracts import Assertion, Context, Evidence, Qualifiers
+    from lcbkg.contracts.vocab import EpistemicStatus, ExtractionMethod, ReviewStatus
+    from lcbkg.normalize.ids import with_minted_id
+
+    zero = "0" * 32
+    evidence = with_minted_id(
+        Evidence(
+            schema_version=SCHEMA_VERSION,
+            evidence_id=f"lcbkg:e-{zero}",
+            source=SourceRecordRef(
+                source_name="synthetic", source_version="0", record_id=f"{subject}>{obj}>{sign}"
+            ),
+            retrieval_date=dt.date(2099, 1, 2),
+            context={"taxon_id": taxon} if taxon else {},  # type: ignore[arg-type]
+            extraction_method=ExtractionMethod.DATABASE_IMPORT,
+            review_status=ReviewStatus.SOURCE_CURATED,
+        )
+    )
+    assertion = with_minted_id(
+        Assertion(
+            schema_version=SCHEMA_VERSION,
+            assertion_id=f"lcbkg:a-{zero}",
+            subject_id=subject,
+            predicate_id=predicate_id,
+            object_id=obj,
+            context=Context(taxon_id=taxon),
+            qualifiers=Qualifiers(
+                sign=sign, negated=negated, epistemic_status=EpistemicStatus(status)
+            ),
+            evidence_ids=(evidence.evidence_id,),
+        )
+    )
+    return assertion, evidence

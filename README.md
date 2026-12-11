@@ -104,4 +104,6 @@ docs/         adr, sources, semantics, benchmarks, models
 
 ## License
 
-Not yet decided. Code and data licensing are tracked separately in ADR 0004.
+The code and documentation in this repository are licensed under the [Apache License 2.0](LICENSE).
+
+Upstream data are not part of this repository and are not covered by this license. Each source keeps its own terms, recorded in `configs/sources/*.toml` and its source contract under `docs/sources/` (ADR 0004). Respect those terms when you fetch or redistribute source snapshots or anything built from them.

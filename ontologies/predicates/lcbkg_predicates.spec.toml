@@ -18,8 +18,8 @@ causal_sign = 1
 implied_directness = "direct"
 allowed_object_variables = ["activity"]
 require_ancestor_labels = ["directly regulates activity of"]
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna"]
 scope_note = "Use only when the source states an effect on the object's activity; the object variable is its activity."
 counterexamples = ["A physical interaction without a reported effect on activity does not qualify."]
 
@@ -30,8 +30,8 @@ causal_sign = 1
 implied_directness = "direct"
 allowed_object_variables = ["abundance", "concentration"]
 require_ancestor_labels = ["directly regulates quantity of"]
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "transcript", "chemical_entity"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "transcript", "chemical_entity"]
 scope_note = "Use only when the source states an effect on the object's amount (abundance or concentration); state which in object_variable."
 counterexamples = ["A correlation between amounts (e.g. coexpression) does not qualify."]
 
@@ -42,8 +42,8 @@ causal_sign = -1
 implied_directness = "direct"
 allowed_object_variables = ["activity"]
 require_ancestor_labels = ["directly regulates activity of"]
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna"]
 scope_note = "Use only when the source states an effect on the object's activity; the object variable is its activity."
 counterexamples = ["A physical interaction without a reported effect on activity does not qualify."]
 
@@ -54,8 +54,8 @@ causal_sign = -1
 implied_directness = "direct"
 allowed_object_variables = ["abundance", "concentration"]
 require_ancestor_labels = ["directly regulates quantity of"]
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "transcript", "chemical_entity"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "transcript", "chemical_entity"]
 scope_note = "Use only when the source states an effect on the object's amount (abundance or concentration); state which in object_variable."
 counterexamples = ["A correlation between amounts (e.g. coexpression) does not qualify."]
 
@@ -66,8 +66,8 @@ causal_sign = 1
 implied_directness = "indirect"
 allowed_object_variables = ["activity"]
 require_ancestor_labels = ["indirectly regulates activity of"]
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna"]
 scope_note = "Use only when the source states an effect on the object's activity; the object variable is its activity."
 counterexamples = ["A physical interaction without a reported effect on activity does not qualify."]
 
@@ -78,8 +78,8 @@ causal_sign = 1
 implied_directness = "indirect"
 allowed_object_variables = ["abundance", "concentration"]
 require_ancestor_labels = ["indirectly regulates quantity of"]
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "transcript", "chemical_entity"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "transcript", "chemical_entity"]
 scope_note = "Use only when the source states an effect on the object's amount (abundance or concentration); state which in object_variable. RO defines indirect here as no physical interaction (activity relations: not immediately upstream)."
 counterexamples = ["A correlation between amounts (e.g. coexpression) does not qualify."]
 
@@ -90,8 +90,8 @@ causal_sign = -1
 implied_directness = "indirect"
 allowed_object_variables = ["activity"]
 require_ancestor_labels = ["indirectly regulates activity of"]
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna"]
 scope_note = "Use only when the source states an effect on the object's activity; the object variable is its activity."
 counterexamples = ["A physical interaction without a reported effect on activity does not qualify."]
 
@@ -102,8 +102,8 @@ causal_sign = -1
 implied_directness = "indirect"
 allowed_object_variables = ["abundance", "concentration"]
 require_ancestor_labels = ["indirectly regulates quantity of"]
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "transcript", "chemical_entity"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "transcript", "chemical_entity"]
 scope_note = "Use only when the source states an effect on the object's amount (abundance or concentration); state which in object_variable. RO defines indirect here as no physical interaction (activity relations: not immediately upstream)."
 counterexamples = ["A correlation between amounts (e.g. coexpression) does not qualify."]
 
@@ -112,16 +112,16 @@ relation_label = "directly regulates activity of"
 family = "causal"
 implied_directness = "direct"
 allowed_object_variables = ["activity"]
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna"]
 scope_note = "Unsigned: the sign must come from the assertion qualifier; otherwise the edge stays unsigned and is excluded from signed projections."
 
 [[predicate]]
 relation_label = "regulates activity of"
 family = "causal"
 allowed_object_variables = ["activity"]
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna"]
 scope_note = "Unsigned and directness-open: the sign comes from the assertion qualifier and directness stays unknown unless the qualifier states it. Used for curated effects on activity that the source does not state to be direct (e.g. SIGNOR DIRECT = f; ADR 0009)."
 counterexamples = ["Not evidence of indirectness: 'not shown direct' is not 'shown indirect'."]
 
@@ -129,8 +129,8 @@ counterexamples = ["Not evidence of indirectness: 'not shown direct' is not 'sho
 relation_label = "regulates quantity of"
 family = "causal"
 allowed_object_variables = ["abundance", "concentration"]
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "transcript", "chemical_entity"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "transcript", "chemical_entity"]
 scope_note = "Unsigned and directness-open, as 'regulates activity of', for effects on the object's amount; state abundance or concentration in object_variable."
 counterexamples = ["Not evidence of indirectness: 'not shown direct' is not 'shown indirect'.", "A correlation between amounts does not qualify."]
 
@@ -205,8 +205,8 @@ scope_note = "Unsigned process regulation; excluded from signed projections unle
 [[predicate]]
 relation_label = "causally influences"
 family = "causal"
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity", "phenotype"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity", "phenotype"]
 scope_note = "RO: A is causally upstream of B and has an effect on B; defined between continuants, explicitly including characteristics such as phenotypes. Unsigned and directness-open: the sign comes from the assertion qualifier. Used for curated effects whose affected variable the source does not state (e.g. SIGNOR 'up-regulates', or effects on SIGNOR phenotypes); object_variable stays unknown, so strict projections exclude these edges."
 counterexamples = ["An effect with unstated variable is neither an effect on activity nor on abundance.", "Not evidence of directness or of a mechanism."]
 
@@ -227,8 +227,16 @@ range_types = ["cellular_component", "protein_complex", "protein", "protein_isof
 relation_label = "has component"
 family = "taxonomy_structure"
 domain_types = ["protein_complex"]
-range_types = ["protein", "protein_isoform", "proteoform", "rna", "chemical_entity", "protein_complex"]
+range_types = ["protein", "protein_isoform", "proteoform", "rna", "chemical_entity", "protein_complex", "protein_family"]
 scope_note = "Complex membership (subunits)."
+
+[[predicate]]
+relation_label = "has member"
+family = "taxonomy_structure"
+domain_types = ["protein_family"]
+range_types = ["protein", "protein_isoform"]
+scope_note = "Protein family membership as listed by the source; a family is a group of alternatives, not a complex."
+counterexamples = ["Complex subunits use 'has component'."]
 
 [[predicate]]
 relation_label = "located in"
@@ -266,8 +274,8 @@ range_types = ["transcript", "rna"]
 [[predicate]]
 relation_label = "molecularly interacts with"
 family = "physical"
-domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
-range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "rna", "chemical_entity"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna", "chemical_entity"]
 scope_note = "Direct physical contact between molecular entities; genes are excluded (gene-level interaction records are not physical contacts of gene products)."
 counterexamples = ["A physical interaction is not evidence of activation or inhibition."]
 

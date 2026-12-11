@@ -47,6 +47,13 @@ def test_molecular_entities_require_taxon(entity_data: dict[str, Any], etype: st
 
 
 @pytest.mark.scientific
+def test_protein_family_requires_taxon(entity_data: dict[str, Any]) -> None:
+    data = {**entity_data, "entity_type": "protein_family", "taxon_id": None}
+    with pytest.raises(ValidationError, match="taxon_id required"):
+        Entity.model_validate(data)
+
+
+@pytest.mark.scientific
 def test_process_entity_needs_no_taxon(entity_data: dict[str, Any]) -> None:
     data = {**entity_data, "entity_type": "biological_process", "taxon_id": None}
     assert Entity.model_validate(data).taxon_id is None

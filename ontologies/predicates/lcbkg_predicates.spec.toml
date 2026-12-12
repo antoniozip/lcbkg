@@ -229,7 +229,7 @@ scope_note = "Instance-level parthood claim. Transitivity is recorded from RO bu
 [[predicate]]
 relation_label = "has part"
 family = "taxonomy_structure"
-domain_types = ["cellular_component", "protein_complex", "biological_process", "anatomical_entity"]
+domain_types = ["cellular_component", "protein_complex", "biological_process", "anatomical_entity", "chemical_entity"]
 range_types = ["cellular_component", "protein_complex", "protein", "protein_isoform", "proteoform", "rna", "chemical_entity", "biological_process", "molecular_activity", "anatomical_entity"]
 
 [[predicate]]
@@ -318,7 +318,8 @@ range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "r
 relation_label = "capable of"
 family = "functional"
 domain_types = ["cell_type", "protein_complex", "protein", "protein_isoform", "proteoform", "rna"]
-range_types = ["biological_process", "molecular_activity"]
+range_types = ["biological_process", "molecular_activity", "reaction", "transport_event"]
+scope_note = "Capability, not occurrence in a context. Object may be a reaction event: a protein capable of catalysing a Rhea reaction (S2-03a, ADR 0012); 'enables' is not used because Rhea/UniProt do not state that the activity is realised."
 
 [[predicate]]
 relation_label = "has input"

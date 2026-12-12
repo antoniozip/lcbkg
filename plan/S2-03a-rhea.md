@@ -53,7 +53,10 @@
 ```python
 def test_same_compound_both_sides_and_locations_is_not_duplicate(): ...  # Na+ out reactant, Na+ in product, and Na+ out + Na+ in both reactant -> valid
 def test_v010_event_with_side_is_rejected():  # schema_version="0.1.0", one participant side "in"
-    with pytest.raises(ValidationError, match="field_not_in_schema_version"): ...
+    with pytest.raises(ValidationError, match="field_not_in_schema_version"):
+        ...
+
+
 def test_v010_event_without_side_still_valid(): ...
 def test_side_round_trips_through_rdf(): ...  # canonical -> RDF -> canonical keeps location_side
 ```
@@ -76,13 +79,18 @@ def test_side_round_trips_through_rdf(): ...  # canonical -> RDF -> canonical ke
 - [ ] **Step 1: Write failing tests**
 
 ```python
-def test_rheacomp_curie_is_valid_and_release_allowed(): ...      # "rheacomp:10594" passes PrefixRegistry; "rheacomp:GENERIC:1" fails
-def test_capable_of_accepts_reaction_objects(): ...             # registry entry for label "capable of" has reaction, transport_event in range_types
+def test_rheacomp_curie_is_valid_and_release_allowed(): ...  # "rheacomp:10594" passes PrefixRegistry; "rheacomp:GENERIC:1" fails
+def test_capable_of_accepts_reaction_objects(): ...  # registry entry for label "capable of" has reaction, transport_event in range_types
 def test_has_part_accepts_chemical_subjects(): ...
-def test_identity_indexes_requested_types_only(): ...           # chemical entity indexed with entity_types={CHEMICAL_ENTITY}, protein ignored
+def test_identity_indexes_requested_types_only(): ...  # chemical entity indexed with entity_types={CHEMICAL_ENTITY}, protein ignored
 def test_identity_obsolete_entity_does_not_resolve():
-    assert Identity.from_records([obsolete_chem], [], entity_types=CHEM).resolve("CHEBI:1").how == "obsolete"
-def test_identity_default_is_unchanged_for_proteins(): ...      # existing SIGNOR behaviour
+    assert (
+        Identity.from_records([obsolete_chem], [], entity_types=CHEM).resolve("CHEBI:1").how
+        == "obsolete"
+    )
+
+
+def test_identity_default_is_unchanged_for_proteins(): ...  # existing SIGNOR behaviour
 ```
 
 - [ ] **Step 2: Run** `uv run pytest tests/unit/sources/test_identity.py tests/unit/sources/test_predicates.py tests/unit/validate -q`. Expected: FAIL.
@@ -103,38 +111,46 @@ def test_identity_default_is_unchanged_for_proteins(): ...      # existing SIGNO
 ```python
 @dataclass(frozen=True)
 class RheaCompound:
-    number: str            # rh:id, e.g. "3484"
-    accession: str         # "CHEBI:57540" | "GENERIC:10594" | "POLYMER:12833"
-    kind: str              # "SmallMolecule" | "GenericPolypeptide" | "GenericPolynucleotide" | "Polymer"
+    number: str  # rh:id, e.g. "3484"
+    accession: str  # "CHEBI:57540" | "GENERIC:10594" | "POLYMER:12833"
+    kind: str  # "SmallMolecule" | "GenericPolypeptide" | "GenericPolynucleotide" | "Polymer"
     name: str | None
-    chebi: str | None      # rh:chebi or rh:underlyingChebi as "CHEBI:n"
+    chebi: str | None  # rh:chebi or rh:underlyingChebi as "CHEBI:n"
     reactive_parts: tuple[str, ...]  # sorted unique "CHEBI:n"
+
 
 @dataclass(frozen=True)
 class RheaParticipant:
     compound: RheaCompound
     side: Literal["L", "R"]
-    coefficient: str       # "1".."40" | "N" | "2n" | "N+1" | "N-1"
+    coefficient: str  # "1".."40" | "N" | "2n" | "N+1" | "N-1"
     location: Literal["in", "out"] | None
+
 
 @dataclass(frozen=True)
 class RheaReaction:
-    rhea_id: str           # master id digits
-    status: str            # "Approved" | "Preliminary" | "Obsolete"
+    rhea_id: str  # master id digits
+    status: str  # "Approved" | "Preliminary" | "Obsolete"
     is_transport: bool | None
     is_balanced: bool | None
     equation: str | None
-    citations: tuple[str, ...]          # sorted PubMed ids (digits)
+    citations: tuple[str, ...]  # sorted PubMed ids (digits)
     participants: tuple[RheaParticipant, ...]  # sorted (side, accession, location)
+
 
 @dataclass
 class RheaParse:
-    reactions: list[RheaReaction]       # sorted by int(rhea_id)
-    problems: list[tuple[str, str]]     # (rhea_id, reason_code), sorted
-    hierarchy_links: int                # master -> master subClassOf count (not imported)
+    reactions: list[RheaReaction]  # sorted by int(rhea_id)
+    problems: list[tuple[str, str]]  # (rhea_id, reason_code), sorted
+    hierarchy_links: int  # master -> master subClassOf count (not imported)
 
-def parse_rhea_rdf(data: bytes) -> RheaParse: ...   # data = uncompressed RDF/XML
-def seed_chebi_ids(parse: RheaParse) -> set[str]: ... # every CHEBI id cited (participants, chebi, reactive parts) of Approved reactions; used by S2-03b
+
+def parse_rhea_rdf(data: bytes) -> RheaParse: ...  # data = uncompressed RDF/XML
+def seed_chebi_ids(
+    parse: RheaParse,
+) -> set[
+    str
+]: ...  # every CHEBI id cited (participants, chebi, reactive parts) of Approved reactions; used by S2-03b
 ```
 
 Coefficient from the property linking side → participant: `contains<digits>` → digits, `containsN` → `N`, `contains2n` → `2n`, `containsNplus1` → `N+1`, `containsNminus1` → `N-1`; any other `contains…` except plain `contains` → problem `unknown_coefficient_property`. A compound class outside the four kinds → problem `unknown_compound_class`. A master reaction without both sides → `missing_side`.
@@ -174,23 +190,32 @@ def test_seed_ids_cover_approved_only(): ...
 ```python
 ADAPTER_VERSION = "rhea/0.1.0"
 
+
 @dataclass(frozen=True)
-class RheaSnapshot:          # one pinned file: config + manifest
+class RheaSnapshot:  # one pinned file: config + manifest
     config: SourceConfig
     manifest: SourceManifest
+
 
 @dataclass
 class RheaResult:
     events: list[ReactionEvent]
-    entities: list[Entity]              # rheacomp generic/polymer compounds
-    relations: list[OntologyRelation]   # generic -> has part -> reactive-part ChEBI
-    assertions: list[Assertion]         # filled by Task 5
+    entities: list[Entity]  # rheacomp generic/polymer compounds
+    relations: list[OntologyRelation]  # generic -> has part -> reactive-part ChEBI
+    assertions: list[Assertion]  # filled by Task 5
     evidence: list[Evidence]
     quarantine: list[Quarantined]
     coverage: dict[str, Any]
 
-def normalize_reactions(parse: RheaParse, rdf: RheaSnapshot, *, chemistry: Identity,
-                        registry: PrefixRegistry, predicates: PredicateRegistry) -> RheaResult: ...
+
+def normalize_reactions(
+    parse: RheaParse,
+    rdf: RheaSnapshot,
+    *,
+    chemistry: Identity,
+    registry: PrefixRegistry,
+    predicates: PredicateRegistry,
+) -> RheaResult: ...
 ```
 
 Rules: `event_id = "rhea:<id>"`; `event_type` transport if `is_transport` else biochemical reaction; `epistemic_status` imported_curated; one `Evidence` per event (source record id `RHEA:<id>`, raw pointer `rhea.rdf.gz:<id>`, `publication_ids` `pubmed:<n>`, extraction database_import, review source_curated, licence from config, annotations from Ruling 5). Integer coefficient → `stoichiometry`; symbolic → null + annotation. `balance_status`: `balanced` if Rhea true and all coefficients known, `unbalanced` if Rhea false, else `unknown`. SmallMolecule participants resolve through `chemistry`: primary → as is; secondary → rewritten + `cited_id` annotation; obsolete/ambiguous/unresolved → whole reaction quarantined with `unresolved_identifier` (message names the id and `how`). Generic/polymer compounds → `Entity(entity_id="rheacomp:<number>", entity_type=chemical_entity, ontological_level=class, label=name, xrefs=(underlying ChEBI,) for polymers, sources=(SourceRecordRef(record_id=<accession>, raw_record_pointer="rhea.rdf.gz:Compound_<number> (<kind>)"),))`, emitted once even if used by many reactions; reactive parts → `OntologyRelation` existential restriction with the registry's `has part` id. Coverage: `reactions {input, accepted, filtered_preliminary, filtered_obsolete, quarantined}`, `chemistry {primary, secondary, obsolete, ambiguous, unresolved}`, `compounds {small_molecule, generic_polypeptide, generic_polynucleotide, polymer}`, `symbolic_coefficients`, `hierarchy_links_not_imported`, `parse_problems`.
@@ -198,17 +223,17 @@ Rules: `event_id = "rhea:<id>"`; `event_type` transport if `is_transport` else b
 - [ ] **Step 1: Write failing tests** on the fixture with a test chemistry `Identity` built in the test (labelled synthetic) that contains the fixture's ChEBI ids, one as a secondary id of another, one obsolete:
 
 ```python
-def test_simple_reaction_event(): ...          # rhea:10736, direction unknown, empty context, 5 participants, roles by side, balanced
+def test_simple_reaction_event(): ...  # rhea:10736, direction unknown, empty context, 5 participants, roles by side, balanced
 def test_symbolic_coefficient_unknown_balance_and_annotation(): ...
-def test_transport_event_sides(): ...          # event_type transport, location_side in/out, compartment_id None
+def test_transport_event_sides(): ...  # event_type transport, location_side in/out, compartment_id None
 def test_secondary_chebi_rewritten_with_cited_id(): ...
-def test_obsolete_chebi_quarantines_reaction(): ...   # reason unresolved_identifier
+def test_obsolete_chebi_quarantines_reaction(): ...  # reason unresolved_identifier
 def test_generic_compound_entity_and_has_part(): ...
 def test_polymer_entity_xref(): ...
 def test_preliminary_and_obsolete_filtered_and_counted(): ...
-def test_accounting_adds_up(): ...             # input == accepted + filtered_* + quarantined
+def test_accounting_adds_up(): ...  # input == accepted + filtered_* + quarantined
 def test_evidence_carries_pubmed_citations(): ...
-def test_output_is_deterministic(): ...        # two runs, records equal and sorted
+def test_output_is_deterministic(): ...  # two runs, records equal and sorted
 ```
 
 - [ ] **Step 2: Run** `uv run pytest tests/unit/sources/test_rhea.py -q`. Expected: FAIL.
@@ -234,9 +259,9 @@ Rules: header checked exactly (`RHEA_ID DIRECTION MASTER_ID ID` and `RHEA_ID_MAS
 def test_rows_collapse_to_one_assertion_per_protein_and_master(): ...  # UN, LR, BI rows for one pair -> 1 assertion, DIRECTION annotation "BI,LR,UN"
 def test_master_mismatch_quarantined(): ...
 def test_protein_not_in_store_filtered(): ...
-def test_reaction_not_imported_filtered(): ...   # row for a Preliminary master
+def test_reaction_not_imported_filtered(): ...  # row for a Preliminary master
 def test_taxon_from_protein(): ...
-def test_predicate_resolved_by_label(): ...      # equals PredicateRegistry lookup of "capable of", no literal RO id in the module
+def test_predicate_resolved_by_label(): ...  # equals PredicateRegistry lookup of "capable of", no literal RO id in the module
 def test_catalysis_accounting_adds_up(): ...
 def test_row_order_does_not_change_output(): ...
 def test_bad_header_raises(): ...

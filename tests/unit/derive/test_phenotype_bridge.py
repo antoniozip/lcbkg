@@ -33,10 +33,10 @@ P, C, G1 = "uniprot:Q9ZZZ1", "signor:SIGNOR-C1", "GO:0000001"
 PH1, PH2, PH3 = (f"signor:SIGNOR-PH{i}" for i in (1, 2, 3))
 ROWS = [
     "SIGNOR-PH1\tSynthetic_phenotype_1\texact\tGO:0000001\tsynthetic process one"
-    "\tname_label;agent_judgement\tsame process",
+    "\tname_label;agent_judgement\tsame process\tunreviewed\t\t",
     "SIGNOR-PH2\tSynthetic_phenotype_2\tclose\tGO:0000002\tsynthetic process two"
-    "\tagent_judgement\tnarrower",
-    "SIGNOR-PH3\tSynthetic_phenotype_3\tnone\t\t\tagent_judgement\tan outcome",
+    "\tagent_judgement\tnarrower\tunreviewed\t\t",
+    "SIGNOR-PH3\tSynthetic_phenotype_3\tnone\t\t\tagent_judgement\tan outcome\tunreviewed\t\t",
 ]
 
 

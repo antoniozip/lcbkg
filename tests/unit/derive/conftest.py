@@ -16,7 +16,10 @@ from lcbkg.contracts.vocab import EntityType, OntologicalLevel
 from lcbkg.validate.dataset import Dataset, LoadedRecord
 
 HUMAN = "NCBITaxon:9606"
-HEADER = "signor_id\tsignor_name\trelation\tgo_id\tgo_label\tevidence\tnote\n"
+HEADER = (
+    "signor_id\tsignor_name\trelation\tgo_id\tgo_label\tevidence\tnote"
+    "\treview\treview_date\treview_note\n"
+)
 
 
 def entity(curie: str, kind: EntityType, label: str, **kw: object) -> Entity:

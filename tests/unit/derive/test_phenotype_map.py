@@ -22,6 +22,9 @@ EXACT = "\t".join(
         "synthetic process one",
         "name_label;agent_judgement",
         "same process",
+        "unreviewed",
+        "",
+        "",
     ]
 )
 CLOSE = "\t".join(
@@ -33,9 +36,15 @@ CLOSE = "\t".join(
         "synthetic process two",
         "agent_judgement",
         "narrower scope",
+        "unreviewed",
+        "",
+        "",
     ]
 )
-NONE = "SIGNOR-PH3\tSynthetic_phenotype_3\tnone\t\t\tagent_judgement\tan outcome, not a process"
+NONE = (
+    "SIGNOR-PH3\tSynthetic_phenotype_3\tnone\t\t\tagent_judgement\tan outcome, not a process"
+    "\tunreviewed\t\t"
+)
 
 Writer = Callable[[list[str]], Path]
 
@@ -95,6 +104,13 @@ def test_valid_table_loads_and_exposes_exact_targets(
         ),
         ([EXACT.replace("exact", "equivalent")], "relation"),
         ([EXACT.replace("name_label;", "name_guess;")], "evidence"),
+        ([EXACT.replace("\tunreviewed\t\t", "\treviewed\t\t")], "review"),
+        ([EXACT.replace("\tunreviewed\t\t", "\tunreviewed\t2026-12-12\t")], "review_date"),
+        ([EXACT.replace("\tunreviewed\t\t", "\taccepted\t\t")], "review_date"),
+        ([EXACT.replace("\tunreviewed\t\t", "\taccepted\t12/12/2026\t")], "review_date"),
+        ([EXACT.replace("\tunreviewed\t\t", "\taccepted\t2026-02-30\t")], "review_date"),
+        ([CLOSE.replace("\tunreviewed\t\t", "\tflagged\t2026-12-12\t")], "review_note"),
+        ([CLOSE.replace("\tunreviewed\t\t", "\trevised\t2026-12-12\t")], "review_note"),
     ],
 )
 def test_loader_rejects(
@@ -114,3 +130,28 @@ def test_header_must_match(tmp_path: Path, signor: Dataset, go: Dataset) -> None
 def test_errors_name_the_line(write_table: Writer, signor: Dataset, go: Dataset) -> None:
     with pytest.raises(PhenotypeMapError, match=r":3:"):
         load_phenotype_map(write_table([EXACT, EXACT]), signor, go)
+
+
+def _promoted(review_note: str) -> str:
+    """CLOSE promoted to exact by the curator, justified only by ``review_note``."""
+    return (
+        CLOSE.replace("\tclose\t", "\texact\t")
+        .replace("\tagent_judgement\tnarrower scope\t", "\tcurator_judgement\t\t")
+        .replace("\tunreviewed\t\t", f"\trevised\t2026-12-12\t{review_note}")
+    )
+
+
+def test_curator_can_justify_exact(write_table: Writer, signor: Dataset, go: Dataset) -> None:
+    table = load_phenotype_map(write_table([_promoted("was close; same process")]), signor, go)
+    row = table.rows[0]
+    assert (row.relation, row.review, row.review_date) == ("exact", "revised", "2026-12-12")
+    assert row.review_note == "was close; same process"
+    assert table.exact_targets() == {"signor:SIGNOR-PH2": "GO:0000002"}
+
+
+def test_exact_without_any_justification_fails(
+    write_table: Writer, signor: Dataset, go: Dataset
+) -> None:
+    row = _promoted("x").replace("\trevised\t2026-12-12\tx", "\taccepted\t2026-12-12\t")
+    with pytest.raises(PhenotypeMapError, match="exact"):
+        load_phenotype_map(write_table([row]), signor, go)

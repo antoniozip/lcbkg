@@ -39,6 +39,7 @@ def test_table_covers_every_signor_phenotype_and_loads_against_pinned_go() -> No
     assert len(table.rows) == 227
     counts = Counter(r.relation for r in table.rows)
     assert counts == EXPECTED_COUNTS
+    assert Counter(r.review for r in table.rows) == EXPECTED_REVIEW
 
 
 #: Pinned after drafting (S2-02f) and the review downgrade of PH43, PH121 and PH122 to close;
@@ -46,3 +47,6 @@ def test_table_covers_every_signor_phenotype_and_loads_against_pinned_go() -> No
 EXPECTED_COUNTS: Counter[str] = Counter(
     {"exact": 159, "close": 32, "none": 19, "broad": 13, "narrow": 4}
 )
+
+#: Every row is agent-drafted until the curator applies a review file (S2-02g).
+EXPECTED_REVIEW: Counter[str] = Counter({"unreviewed": 227})

@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phenotype mapping review</title>
+<style>
+:root {
+  --bg: #fbfbfa; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e3e2de;
+  --accent: #2f5d8a; --ok: #2e7d4f; --rev: #8a5a00; --flag: #b3261e; --warn-bg: #fff4e0;
+  --chip: #f0efeb;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615; --panel: #1f1f1d; --text: #ecebe7; --muted: #9b9a94; --line: #34332f;
+    --accent: #8db7e0; --ok: #6cc28f; --rev: #e0b45c; --flag: #f08a82; --warn-bg: #3a2e14;
+    --chip: #2a2a27;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+header { position: sticky; top: 0; z-index: 2; background: var(--panel);
+  border-bottom: 1px solid var(--line); padding: 10px 16px; }
+h1 { font-size: 16px; margin: 0 0 6px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bar label { color: var(--muted); }
+select, input[type=text], input[type=search], button {
+  font: inherit; color: var(--text); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+button { cursor: pointer; }
+button.primary { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.progress { font-weight: 600; margin-right: 8px; }
+.meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.banner { background: var(--warn-bg); padding: 6px 10px; border-radius: 6px; margin-top: 6px; }
+.banner:empty { display: none; }
+main { padding: 8px 16px 64px; max-width: 1200px; margin: 0 auto; }
+.row { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  margin: 6px 0; }
+.row.focus { outline: 2px solid var(--accent); }
+.summary { display: grid; grid-template-columns: 7.5em 1fr 1.6fr 6.5em 6.5em; gap: 8px;
+  align-items: center; padding: 8px 10px; cursor: pointer; }
+.summary .id { color: var(--muted); font-variant-numeric: tabular-nums; }
+.summary .name { font-weight: 600; overflow-wrap: anywhere; }
+.summary .target { overflow-wrap: anywhere; }
+.summary .impact { text-align: right; font-variant-numeric: tabular-nums; }
+.rel { display: inline-block; padding: 0 6px; border-radius: 4px; background: var(--chip);
+  font-size: 12px; margin-right: 4px; }
+.badge { font-size: 12px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line);
+  justify-self: end; }
+.badge.accepted { color: var(--ok); border-color: var(--ok); }
+.badge.revised { color: var(--rev); border-color: var(--rev); }
+.badge.flagged { color: var(--flag); border-color: var(--flag); }
+.badge.pending { color: var(--muted); }
+.details { display: none; border-top: 1px solid var(--line); padding: 10px; }
+.row.open .details { display: block; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cols h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--muted); margin: 0 0 4px; }
+.missing { color: var(--flag); font-style: italic; }
+.small { color: var(--muted); font-size: 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.controls input[type=text] { flex: 1 1 280px; }
+.msg { color: var(--flag); font-size: 12px; min-height: 1em; margin-top: 4px; }
+kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--line);
+  border-radius: 3px; padding: 0 4px; }
+@media (max-width: 720px) {
+  .summary { grid-template-columns: 1fr auto; }
+  .summary .id, .summary .target { grid-column: 1 / -1; }
+  .cols { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>SIGNOR phenotype → GO process mapping review</h1>
+  <div class="bar">
+    <span class="progress" id="progress"></span>
+    <label>Relation <select id="f-rel"><option value="">all</option></select></label>
+    <label>State <select id="f-state">
+      <option value="">all</option><option value="unreviewed">pending</option>
+      <option value="accepted">accepted</option><option value="revised">revised</option>
+      <option value="flagged">flagged</option></select></label>
+    <label><input type="checkbox" id="f-nodesc"> no description only</label>
+    <input type="search" id="f-search" placeholder="Search name, id or GO label">
+    <button id="export" class="primary">Export</button>
+    <button id="import-btn">Import</button>
+    <input type="file" id="import" accept="application/json,.json" hidden>
+  </div>
+  <div class="meta" id="meta"></div>
+  <div class="banner" id="banner"></div>
+</header>
+<main id="list"></main>
+<script>
+"use strict";
+const DATA = /*LCBKG_DATA*/;
+const RELATIONS = ["exact", "close", "broad", "narrow", "none"];
+const SHA = DATA.table_sha256;
+const KEY = "lcbkg-review-" + SHA;
+const STATE_OF = { accept: "accepted", relation: "revised", flag: "flagged" };
+const $ = (id) => document.getElementById(id);
+let decisions = {};
+let storageOk = true;
+let focusIndex = -1;
+let pending = {};  // signor_id -> "flag" | "relation" after a keyboard shortcut
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+function today() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function clean(note) { return note.replace(/[\t\r\n]+/g, " ").trim(); }
+function banner(text) { $("banner").textContent = text; }
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    decisions = raw ? JSON.parse(raw) : {};
+    const others = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("lcbkg-review-") && k !== KEY) others.push(k.slice(13, 25));
+    }
+    if (others.length) banner("Saved decisions exist for another table version (" +
+      others.join(", ") + ") and are not shown. Export them from that page, or apply them first.");
+  } catch (e) {
+    storageOk = false;
+    banner("Browser storage is unavailable: decisions are kept only until the page closes. Export often.");
+  }
+}
+function save() {
+  if (!storageOk) return;
+  try { localStorage.setItem(KEY, JSON.stringify(decisions)); }
+  catch (e) { storageOk = false; banner("Could not save to browser storage. Export now."); }
+}
+function stateOf(row) {
+  const d = decisions[row.signor_id];
+  return d ? STATE_OF[d.verdict] : row.review;
+}
+
+const rowNodes = [];
+
+function renderSummary(row, node) {
+  const s = node.querySelector(".summary");
+  s.replaceChildren();
+  s.append(el("span", "id", row.signor_id), el("span", "name", row.signor_name));
+  const target = el("span", "target");
+  const d = decisions[row.signor_id];
+  const relation = d && d.verdict === "relation" ? d.relation : row.relation;
+  target.append(el("span", "rel", relation));
+  target.append(document.createTextNode(row.go_id ? row.go_id + " " + row.go_label : "no GO term"));
+  s.append(target);
+  const impact = el("span", "impact", row.impact + " / " + row.total);
+  impact.title = "bridge claims if exact / all SIGNOR claims into the phenotype";
+  s.append(impact);
+  const state = stateOf(row);
+  s.append(el("span", "badge " + (state === "unreviewed" ? "pending" : state),
+    state === "unreviewed" ? "pending" : state));
+}
+
+function field(title, text, missingText) {
+  const box = el("div");
+  box.append(el("h3", null, title));
+  box.append(text ? el("div", null, text) : el("div", "missing", missingText));
+  return box;
+}
+
+function renderDetails(row, node) {
+  const det = node.querySelector(".details");
+  det.replaceChildren();
+  const cols = el("div", "cols");
+  cols.append(field("SIGNOR description", row.description, "no description"));
+  cols.append(field(row.go_id ? "GO definition (" + row.go_id + ")" : "GO definition",
+    row.go_definition, row.go_id ? "no definition" : "no GO term (relation none)"));
+  det.append(cols);
+  det.append(el("div", "small", "Evidence: " + row.evidence.join(", ")));
+  det.append(el("div", "small", "Agent note: " + (row.note || "—")));
+  if (row.review !== "unreviewed") {
+    det.append(el("div", "small", "In the table: " + row.review + " " + (row.review_date || "") +
+      (row.review_note ? " — " + row.review_note : "")));
+  }
+  const d = decisions[row.signor_id];
+  if (d) {
+    det.append(el("div", "small", "Your decision: " + STATE_OF[d.verdict] +
+      (d.relation ? " → " + d.relation : "") + " " + d.date + (d.note ? " — " + d.note : "")));
+  }
+  const controls = el("div", "controls");
+  const accept = el("button", null, "Accept"); accept.title = "a";
+  const select = el("select");
+  for (const r of RELATIONS) {
+    const opt = el("option", null, r); opt.value = r;
+    if (!row.go_id && r !== "none") opt.disabled = true;
+    select.append(opt);
+  }
+  select.value = row.relation;
+  const relBtn = el("button", null, "Change relation"); relBtn.title = "1–5, then Enter";
+  const flag = el("button", null, "Flag"); flag.title = "f, then Enter";
+  const note = el("input"); note.type = "text"; note.placeholder = "Note (required to flag or change the relation)";
+  note.value = d ? d.note : "";
+  const undo = el("button", null, "Clear decision");
+  undo.disabled = !d;
+  controls.append(accept, select, relBtn, flag, note, undo);
+  det.append(controls);
+  const msg = el("div", "msg");
+  det.append(msg);
+
+  accept.onclick = () => decide(row, { verdict: "accept", note: clean(note.value) }, msg);
+  flag.onclick = () => decide(row, { verdict: "flag", note: clean(note.value) }, msg);
+  relBtn.onclick = () => decide(row, { verdict: "relation", relation: select.value, note: clean(note.value) }, msg);
+  undo.onclick = () => { delete decisions[row.signor_id]; save(); refresh(row); };
+  note.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const action = pending[row.signor_id] || "flag";
+      (action === "relation" ? relBtn : flag).click();
+    } else if (e.key === "Escape") { note.blur(); }
+  });
+}
+
+function decide(row, decision, msg) {
+  if (decision.verdict !== "accept" && !decision.note) {
+    msg.textContent = "A note is required to " + (decision.verdict === "flag" ? "flag" : "change the relation") + ".";
+    return;
+  }
+  if (decision.verdict === "relation" && decision.relation === row.relation) {
+    msg.textContent = "The relation is unchanged; use Accept.";
+    return;
+  }
+  decision.date = today();
+  decisions[row.signor_id] = decision;
+  delete pending[row.signor_id];
+  save();
+  refresh(row);
+}
+
+function refresh(row) {
+  const node = rowNodes.find((n) => n.row === row).node;
+  renderSummary(row, node);
+  renderDetails(row, node);
+  progress();
+  applyFilters();
+}
+
+function progress() {
+  const done = DATA.rows.filter((r) => stateOf(r) !== "unreviewed").length;
+  const mine = Object.keys(decisions).length;
+  $("progress").textContent = done + " / " + DATA.rows.length + " reviewed" +
+    (mine ? " (" + mine + " new, not yet exported)" : "");
+}
+
+function visible() { return rowNodes.filter((n) => n.node.style.display !== "none"); }
+
+function applyFilters() {
+  const rel = $("f-rel").value, st = $("f-state").value, nodesc = $("f-nodesc").checked;
+  const q = $("f-search").value.trim().toLowerCase();
+  for (const { row, node } of rowNodes) {
+    const hay = (row.signor_id + " " + row.signor_name + " " + (row.go_label || "")).toLowerCase();
+    const show = (!rel || row.relation === rel) && (!st || stateOf(row) === st) &&
+      (!nodesc || !row.description) && (!q || hay.includes(q));
+    node.style.display = show ? "" : "none";
+  }
+}
+
+function setFocus(index) {
+  const vis = visible();
+  if (!vis.length) return;
+  focusIndex = Math.max(0, Math.min(index, vis.length - 1));
+  for (const n of rowNodes) n.node.classList.remove("focus");
+  const target = vis[focusIndex].node;
+  target.classList.add("focus", "open");
+  target.scrollIntoView({ block: "nearest" });
+}
+function focused() {
+  const vis = visible();
+  return focusIndex >= 0 && focusIndex < vis.length ? vis[focusIndex] : null;
+}
+
+function build() {
+  for (const r of RELATIONS) {
+    const opt = el("option", null, r); opt.value = r; $("f-rel").append(opt);
+  }
+  const list = $("list");
+  for (const row of DATA.rows) {
+    const node = el("div", "row");
+    node.append(el("div", "summary"), el("div", "details"));
+    node.querySelector(".summary").onclick = () => node.classList.toggle("open");
+    rowNodes.push({ row, node });
+    renderSummary(row, node);
+    renderDetails(row, node);
+    list.append(node);
+  }
+  $("meta").textContent = "Table " + SHA.slice(0, 12) + " · page built " + DATA.built +
+    " · sorted by impact (bridge claims if exact / all claims) · keys: j/k move, a accept, " +
+    "f flag, 1–5 relation, Enter confirm, Esc leave note";
+  for (const id of ["f-rel", "f-state", "f-nodesc", "f-search"]) $(id).addEventListener("input", applyFilters);
+  $("export").onclick = exportFile;
+  $("import-btn").onclick = () => $("import").click();
+  $("import").onchange = importFile;
+  document.addEventListener("keydown", onKey);
+  progress();
+}
+
+function onKey(e) {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "select" || tag === "textarea" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const cur = focused();
+  if (e.key === "j") { setFocus(focusIndex + 1); e.preventDefault(); return; }
+  if (e.key === "k") { setFocus(focusIndex - 1); e.preventDefault(); return; }
+  if (!cur) return;
+  const det = cur.node.querySelector(".details");
+  const note = det.querySelector("input[type=text]");
+  if (e.key === "a") { det.querySelector("button").click(); e.preventDefault(); }
+  else if (e.key === "f") { pending[cur.row.signor_id] = "flag"; note.focus(); e.preventDefault(); }
+  else if (/^[1-5]$/.test(e.key)) {
+    const select = det.querySelector("select");
+    const option = select.options[Number(e.key) - 1];
+    if (option.disabled) return;
+    select.value = option.value;
+    pending[cur.row.signor_id] = "relation";
+    note.focus();
+    e.preventDefault();
+  }
+}
+
+function exportFile() {
+  const body = { table_sha256: SHA, exported_at: new Date().toISOString(), decisions };
+  const blob = new Blob([JSON.stringify(body, null, 2) + "\n"], { type: "application/json" });
+  const a = el("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "review-" + SHA.slice(0, 12) + ".json";
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function importFile(e) {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  file.text().then((text) => {
+    let body;
+    try { body = JSON.parse(text); } catch (err) { banner("Import failed: not a JSON file."); return; }
+    if (!body || typeof body.decisions !== "object" || body.decisions === null) {
+      banner("Import failed: no decisions in the file."); return;
+    }
+    if (body.table_sha256 !== SHA) {
+      banner("Import refused: the file is for table " + String(body.table_sha256).slice(0, 12) +
+        ", this page shows table " + SHA.slice(0, 12) + ".");
+      return;
+    }
+    const known = new Set(DATA.rows.map((r) => r.signor_id));
+    let n = 0;
+    for (const [id, d] of Object.entries(body.decisions)) {
+      if (known.has(id) && d && STATE_OF[d.verdict]) { decisions[id] = d; n += 1; }
+    }
+    save();
+    for (const { row } of rowNodes) refresh(row);
+    banner("Imported " + n + " decisions.");
+  });
+}
+
+load();
+build();
+</script>
+</body>
+</html>

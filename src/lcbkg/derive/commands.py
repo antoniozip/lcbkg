@@ -42,6 +42,18 @@ def add_derive_parser(sub: Any) -> None:
     review.add_argument("--review", type=Path, required=True, help="review-<sha12>.json")
     review.add_argument("--signor", type=Path, required=True, help="Normalized SIGNOR dataset.")
     review.add_argument("--go", type=Path, required=True, help="Normalized GO dataset.")
+    page = dsub.add_parser(
+        "curation-page",
+        help="Self-contained HTML page for reviewing the phenotype mapping table (S2-02g).",
+    )
+    page.add_argument("--table", type=Path, default=DEFAULT_MAPPING)
+    page.add_argument("--phenotypes", type=Path, required=True, help="SIGNOR-PH.csv snapshot.")
+    page.add_argument("--go-obo", type=Path, required=True, help="Pinned GO OBO file.")
+    page.add_argument("--signor", type=Path, required=True, help="Normalized SIGNOR dataset.")
+    page.add_argument("--go", type=Path, required=True, help="Normalized GO dataset.")
+    page.add_argument("--identity", type=Path, action="append", required=True)
+    page.add_argument("--predicates", type=Path, default=DEFAULT_PREDICATES)
+    page.add_argument("--output", type=Path, required=True, help="HTML file to write.")
 
 
 class DeriveInputError(ValueError):
@@ -100,10 +112,45 @@ def _apply_review(args: argparse.Namespace) -> int:
     return 0
 
 
+def _curation_page(args: argparse.Namespace) -> int:
+    import datetime as dt
+    import os
+
+    from lcbkg.contracts.predicate import PredicateRegistry
+    from lcbkg.derive import curation_page as cp
+    from lcbkg.derive.phenotype_bridge import impact_counts
+    from lcbkg.derive.phenotype_map import PhenotypeMapError, load_phenotype_map
+
+    try:
+        signor = _load_input(args.signor, "--signor")
+        go = _load_input(args.go, "--go")
+        identity = [_load_input(d, "--identity") for d in args.identity]
+        table = load_phenotype_map(args.table, signor, go)
+        registry = PredicateRegistry.load(args.predicates)
+        rows = cp.page_rows(
+            table,
+            cp.read_descriptions(args.phenotypes),
+            cp.read_definitions(args.go_obo),
+            impact_counts(signor, go, table, registry, identity=identity),
+        )
+        html = cp.render_page(rows, table.sha256, dt.date.today().isoformat())
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        staged = args.output.with_name(args.output.name + ".tmp")
+        staged.write_text(html, encoding="utf-8")
+        os.replace(staged, args.output)
+    except (PhenotypeMapError, OSError, ValueError) as exc:
+        sys.stderr.write(f"curation-page failed: {type(exc).__name__}: {exc}\n")
+        return 2
+    sys.stdout.write(f"page: {len(rows)} rows, table {table.sha256[:12]} -> {args.output}\n")
+    return 0
+
+
 def run_derive(args: argparse.Namespace) -> int:
     """Run a derive subcommand; 0 on success, 2 on bad inputs or output."""
     if args.derive_command == "apply-review":
         return _apply_review(args)
+    if args.derive_command == "curation-page":
+        return _curation_page(args)
     from lcbkg.contracts.predicate import PredicateRegistry
     from lcbkg.derive.phenotype_bridge import derive_phenotype_bridge
     from lcbkg.derive.phenotype_map import PhenotypeMapError, load_phenotype_map

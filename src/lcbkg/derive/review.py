@@ -8,7 +8,9 @@ The curation page exports ``review-<sha12>.json``::
 ``verdict`` is ``accept`` (row accepted as drafted), ``relation`` (with ``relation``: the
 new mapping relation) or ``flag`` (the curator doubts the target). Notes are required for
 ``relation`` and ``flag``. The review date is the day the curator decided, taken from the
-file, never the day of applying.
+file, never the day of applying. Accepting a ``revised`` row confirms the curator's own
+revision: it stays ``revised`` and its note keeps the history. Flagging removes
+``curator_judgement`` from the row's evidence.
 
 :func:`apply_review` refuses a file made for another version of the table, rewrites only
 the decided rows, then re-checks the whole new table against the SIGNOR and GO datasets
@@ -77,6 +79,10 @@ def _decide(row: MapRow, decision: object, today: dt.date) -> MapRow:
         raise ReviewError(f"{where}: unknown verdict {verdict!r}")
     note = _note(decision.get("note", ""), where)
     date = _date(decision.get("date"), today, where)
+    if verdict == "accept" and row.review == "revised":
+        # Confirming the curator's own revision keeps its history and justification.
+        confirmed = f"{row.review_note}; confirmed {date}" + (f": {note}" if note else "")
+        return dataclasses.replace(row, review_date=date, review_note=confirmed)
     if verdict == "accept":
         return dataclasses.replace(
             row,
@@ -88,7 +94,11 @@ def _decide(row: MapRow, decision: object, today: dt.date) -> MapRow:
     if not note:
         raise ReviewError(f"{where}: a {verdict} verdict needs a note")
     if verdict == "flag":
-        return dataclasses.replace(row, review="flagged", review_date=date, review_note=note)
+        # A doubted row no longer carries the curator's approval (review I-3).
+        evidence = tuple(t for t in row.evidence if t != "curator_judgement")
+        return dataclasses.replace(
+            row, review="flagged", review_date=date, review_note=note, evidence=evidence
+        )
     relation = decision.get("relation")
     if relation not in RELATIONS:
         raise ReviewError(f"{where}: unknown relation {relation!r}")
@@ -168,8 +178,11 @@ def apply_review(
     data = _serialise(new_rows)
     try:
         reparsed = parse_table(data, name)
-        if [_fields(r) for r in reparsed] != [_fields(r) for r in new_rows]:
-            raise ReviewError("the rewritten table does not read back identically")
+        for old, new in zip(new_rows, reparsed, strict=True):
+            if _fields(old) != _fields(new):
+                raise ReviewError(
+                    f"{old.signor_id}: the rewritten row does not read back identically"
+                )
         check_rows(reparsed, signor, go, name)
     except PhenotypeMapError as exc:
         raise ReviewError(str(exc)) from exc

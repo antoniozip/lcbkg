@@ -154,6 +154,10 @@ def _check_review(row: MapRow, where: str) -> None:
             ) from exc
     if row.review in {"revised", "flagged"} and not row.review_note:
         raise PhenotypeMapError(f"{where}: a {row.review} row needs a review_note")
+    if "curator_judgement" in row.evidence and row.review not in {"accepted", "revised"}:
+        raise PhenotypeMapError(
+            f"{where}: curator_judgement is allowed only on accepted or revised rows"
+        )
 
 
 def parse_table(data: bytes, name: str) -> list[MapRow]:
@@ -162,7 +166,9 @@ def parse_table(data: bytes, name: str) -> list[MapRow]:
     Raises:
         PhenotypeMapError: on a wrong header or a row with the wrong number of fields.
     """
-    reader = csv.reader(io.StringIO(data.decode("utf-8"), newline=""), delimiter="\t")
+    reader = csv.reader(  # the table never uses CSV quoting; a leading " is data (review I-4)
+        io.StringIO(data.decode("utf-8"), newline=""), delimiter="\t", quoting=csv.QUOTE_NONE
+    )
     header = next(reader, None)
     if header is None or tuple(header) != COLUMNS:
         raise PhenotypeMapError(f"{name}: unexpected header {header!r}")

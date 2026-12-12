@@ -111,6 +111,18 @@ def test_valid_table_loads_and_exposes_exact_targets(
         ([EXACT.replace("\tunreviewed\t\t", "\taccepted\t2026-02-30\t")], "review_date"),
         ([CLOSE.replace("\tunreviewed\t\t", "\tflagged\t2026-12-12\t")], "review_note"),
         ([CLOSE.replace("\tunreviewed\t\t", "\trevised\t2026-12-12\t")], "review_note"),
+        (  # review I-3: curator_judgement only on rows the curator accepted or revised
+            [EXACT.replace("agent_judgement\t", "agent_judgement;curator_judgement\t")],
+            "curator_judgement",
+        ),
+        (
+            [
+                EXACT.replace("agent_judgement\t", "agent_judgement;curator_judgement\t").replace(
+                    "\tunreviewed\t\t", "\tflagged\t2026-12-12\tunsure"
+                )
+            ],
+            "curator_judgement",
+        ),
     ],
 )
 def test_loader_rejects(

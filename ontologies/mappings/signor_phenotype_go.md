@@ -57,7 +57,9 @@
    ```
 
    Apply refuses a file made for another version of the table, a note with a tab or newline, a future date, or a verdict that breaks a table rule (for example, a second `exact` to one GO term). In that case the table is left unchanged.
-5. Flagged rows come back to the agent, who proposes a new target. The row returns to `unreviewed`, and the old verdict is kept in `review_note`.
+   - **Accept** on a row you revised earlier confirms your revision: it stays `revised`, and "confirmed <date>" is added to its note.
+   - **Flag** removes `curator_judgement` from the row. That token is allowed only on `accepted` and `revised` rows.
+5. Flagged rows come back to the agent, who proposes a new target. The row returns to `unreviewed`, without `curator_judgement`, and the old verdict is kept in `review_note`.
 
 ## Counts
 

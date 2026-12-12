@@ -101,7 +101,7 @@ AGENTS.md forbids merging by display name alone and treats agent-made claims as 
    - **Amendment (2026-12-12, S2-02g, user-approved design `plan/S2-02g-mapping-curation-design.md`): curator review.**
      - The table gains `review` (`unreviewed` / `accepted` / `revised` / `flagged`), `review_date` and `review_note`. All rows start `unreviewed`.
      - Verdicts are made in a local curation page (`lcbkg derive curation-page`) and written by `lcbkg derive apply-review`. Apply re-checks the whole table and writes nothing if any check fails.
-     - New evidence token `curator_judgement`. An `exact` row is justified by `agent_judgement` with the agent's `note`, or by `curator_judgement` with the curator's `review_note`.
+     - New evidence token `curator_judgement`, allowed only on `accepted` and `revised` rows (flagging removes it). An `exact` row is justified by `agent_judgement` with the agent's `note`, or by `curator_judgement` with the curator's `review_note`. Accepting a `revised` row confirms the revision and keeps its note.
      - Mapping record justifications start with the review state: "agent-proposed, unreviewed", "agent-proposed, curator-reviewed <date>" or "agent-proposed, flagged by curator <date>: <note>".
      - A `flagged` row derives no bridge claims (skip reason `flagged`) until it is resolved.
      - Bridge claims stay `inferred` whatever the review state: review changes the mapping's status, not the rule.

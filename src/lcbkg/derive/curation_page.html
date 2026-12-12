@@ -101,7 +101,7 @@ const STATE_OF = { accept: "accepted", relation: "revised", flag: "flagged" };
 const $ = (id) => document.getElementById(id);
 let decisions = {};
 let storageOk = true;
-let focusIndex = -1;
+let focusId = null;  // signor_id of the keyboard-focused row; null when none is visible
 let pending = {};  // signor_id -> "flag" | "relation" after a keyboard shortcut
 
 function el(tag, cls, text) {
@@ -202,7 +202,7 @@ function renderDetails(row, node) {
   const relBtn = el("button", null, "Change relation"); relBtn.title = "1–5, then Enter";
   const flag = el("button", null, "Flag"); flag.title = "f, then Enter";
   const note = el("input"); note.type = "text"; note.placeholder = "Note (required to flag or change the relation)";
-  note.value = d ? d.note : "";
+  note.value = "";  // never pre-filled: an old note must not ride along with a new verdict
   const undo = el("button", null, "Clear decision");
   undo.disabled = !d;
   controls.append(accept, select, relBtn, flag, note, undo);
@@ -217,9 +217,10 @@ function renderDetails(row, node) {
   note.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      const action = pending[row.signor_id] || "flag";
+      const action = pending[row.signor_id];
+      if (!action) { msg.textContent = "Choose Accept, Flag (f) or a relation (1–5) first."; return; }
       (action === "relation" ? relBtn : flag).click();
-    } else if (e.key === "Escape") { note.blur(); }
+    } else if (e.key === "Escape") { delete pending[row.signor_id]; note.blur(); }
   });
 }
 
@@ -265,20 +266,30 @@ function applyFilters() {
       (!nodesc || !row.description) && (!q || hay.includes(q));
     node.style.display = show ? "" : "none";
   }
+  // A focused row that left the visible list loses focus, so no key acts on an unseen row.
+  const cur = rowNodes.find((n) => n.row.signor_id === focusId);
+  if (cur && cur.node.style.display === "none") {
+    cur.node.classList.remove("focus");
+    focusId = null;
+  }
 }
 
-function setFocus(index) {
+function focusRow(entry) {
+  for (const n of rowNodes) n.node.classList.remove("focus");
+  focusId = entry.row.signor_id;
+  entry.node.classList.add("focus", "open");
+  entry.node.scrollIntoView({ block: "nearest" });
+}
+function moveFocus(step) {
   const vis = visible();
   if (!vis.length) return;
-  focusIndex = Math.max(0, Math.min(index, vis.length - 1));
-  for (const n of rowNodes) n.node.classList.remove("focus");
-  const target = vis[focusIndex].node;
-  target.classList.add("focus", "open");
-  target.scrollIntoView({ block: "nearest" });
+  const pos = vis.findIndex((n) => n.row.signor_id === focusId);
+  const next = pos < 0 ? 0 : Math.max(0, Math.min(pos + step, vis.length - 1));
+  focusRow(vis[next]);
 }
 function focused() {
-  const vis = visible();
-  return focusIndex >= 0 && focusIndex < vis.length ? vis[focusIndex] : null;
+  const entry = rowNodes.find((n) => n.row.signor_id === focusId);
+  return entry && entry.node.style.display !== "none" ? entry : null;
 }
 
 function build() {
@@ -289,8 +300,13 @@ function build() {
   for (const row of DATA.rows) {
     const node = el("div", "row");
     node.append(el("div", "summary"), el("div", "details"));
-    node.querySelector(".summary").onclick = () => node.classList.toggle("open");
-    rowNodes.push({ row, node });
+    const entry = { row, node };
+    node.querySelector(".summary").onclick = () => {
+      const wasOpen = node.classList.contains("open");
+      focusRow(entry);
+      node.classList.toggle("open", !wasOpen);
+    };
+    rowNodes.push(entry);
     renderSummary(row, node);
     renderDetails(row, node);
     list.append(node);
@@ -310,8 +326,8 @@ function onKey(e) {
   const tag = (e.target.tagName || "").toLowerCase();
   if (tag === "input" || tag === "select" || tag === "textarea" || e.metaKey || e.ctrlKey || e.altKey) return;
   const cur = focused();
-  if (e.key === "j") { setFocus(focusIndex + 1); e.preventDefault(); return; }
-  if (e.key === "k") { setFocus(focusIndex - 1); e.preventDefault(); return; }
+  if (e.key === "j") { moveFocus(1); e.preventDefault(); return; }
+  if (e.key === "k") { moveFocus(-1); e.preventDefault(); return; }
   if (!cur) return;
   const det = cur.node.querySelector(".details");
   const note = det.querySelector("input[type=text]");

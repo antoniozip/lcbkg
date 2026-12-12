@@ -188,3 +188,47 @@ def test_cli_applies_and_reports(
     assert cli.main(args) == 0
     assert "applied: 2 verdicts (accepted 1, revised 0, flagged 1)" in capsys.readouterr().out
     assert "\taccepted\t2026-" in table_path.read_text(encoding="utf-8")
+
+
+REVISED = (
+    "SIGNOR-PH2\tSynthetic_phenotype_2\texact\tGO:0000002\tsynthetic process two"
+    "\tagent_judgement;curator_judgement\tnarrower\trevised\t2026-12-01\twas close; same process"
+)
+
+
+@pytest.mark.parametrize(
+    ("note", "tail"),
+    [
+        ("", "\trevised\t2026-12-12\twas close; same process; confirmed 2026-12-12"),
+        (
+            "still right",
+            "\trevised\t2026-12-12\twas close; same process; confirmed 2026-12-12: still right",
+        ),
+    ],
+)
+def test_accept_on_revised_row_keeps_the_curator_history(  # review I-2
+    signor: Dataset, go: Dataset, note: str, tail: str
+) -> None:
+    table = _table(ROW1, REVISED, ROW3)
+    review = _review(table, {"SIGNOR-PH2": _d("accept", note)})
+    row = _rows(apply_review(table, review, signor, go, today=TODAY))[1]
+    assert row.endswith(tail)
+    assert row.split("\t")[2] == "exact"
+
+
+def test_flag_removes_curator_judgement(signor: Dataset, go: Dataset) -> None:  # review I-3
+    earlier = ROW1.replace("agent_judgement\t", "agent_judgement;curator_judgement\t").replace(
+        "\tunreviewed\t\t", "\taccepted\t2026-12-01\t"
+    )
+    table = _table(earlier, ROW2, ROW3)
+    review = _review(table, {"SIGNOR-PH1": _d("flag", "second thoughts")})
+    row = _rows(apply_review(table, review, signor, go, today=TODAY))[0]
+    assert row.split("\t")[5] == "name_label;agent_judgement"
+
+
+def test_note_starting_with_a_quote_round_trips(signor: Dataset, go: Dataset) -> None:  # I-4
+    table = _table(ROW1, ROW2, ROW3)
+    note = '"Autophagy" here means bulk autophagy'
+    review = _review(table, {"SIGNOR-PH1": _d("flag", note)})
+    row = _rows(apply_review(table, review, signor, go, today=TODAY))[0]
+    assert row.endswith(f"\tflagged\t2026-12-12\t{note}")

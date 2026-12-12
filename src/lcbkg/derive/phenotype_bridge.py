@@ -12,6 +12,7 @@ The mapping row behind it is the table row for the premise's object (stored as m
 records, ``mapping_version`` = the table's SHA-256).
 
 Premises are skipped, counted by reason, when the phenotype is unmapped or not ``exact``,
+its row is ``flagged`` by the curator (S2-02g),
 the premise is not curated/observed, negated or unsigned, its subject's entity type is
 unknown (``subject_type_unknown``: proteins are typed by the UniProt identity datasets,
 which must be passed as ``identity``), or its subject is outside the bridge predicate's
@@ -71,8 +72,20 @@ def _bridge(predicates: PredicateRegistry) -> PredicateDefinition:
     return matches[0]
 
 
+def _status(row: MapRow) -> str:
+    """Justification prefix stating the row's review state (S2-02g)."""
+    if row.review == "flagged":
+        return f"agent-proposed, flagged by curator {row.review_date}: {row.review_note}"
+    if row.review in {"accepted", "revised"}:
+        return f"agent-proposed, curator-reviewed {row.review_date}"
+    return "agent-proposed, unreviewed"
+
+
 def _mapping(row: MapRow, version: str) -> MappingRecord:
-    detail = "; ".join(p for p in ("evidence: " + ";".join(row.evidence), row.note) if p)
+    parts: tuple[str, ...] = ("evidence: " + ";".join(row.evidence), row.note)
+    if row.review in {"accepted", "revised"}:
+        parts += (row.review_note,)
+    detail = "; ".join(p for p in parts if p)
     return with_minted_id(
         MappingRecord(
             schema_version=SCHEMA_VERSION,
@@ -82,7 +95,7 @@ def _mapping(row: MapRow, version: str) -> MappingRecord:
             object_id=row.go_id,
             method=MappingMethod.MANUAL_CURATION,
             mapping_version=version,
-            justification=f"agent-proposed, unreviewed; {detail}",
+            justification=f"{_status(row)}; {detail}",
         )
     )
 
@@ -119,6 +132,15 @@ def _skip_reason(
         return "not_mapped"
     if row.relation != "exact":
         return "not_exact"
+    if row.review == "flagged":
+        return "flagged"
+    return _premise_reason(premise, types, domain)
+
+
+def _premise_reason(
+    premise: Assertion, types: dict[str, EntityType], domain: set[EntityType]
+) -> str | None:
+    """Why the premise itself cannot be bridged, whatever its mapping row says."""
     if premise.qualifiers.epistemic_status not in _CURATED:
         return "not_curated"
     if premise.qualifiers.negated:
@@ -140,6 +162,47 @@ def _snapshots(dataset: Dataset) -> list[str]:
     )
 
 
+def _types(signor: Dataset, go: Dataset, identity: Sequence[Dataset]) -> dict[str, EntityType]:
+    return {
+        e.entity_id: e.entity_type
+        for ds in (signor, go, *identity)
+        for e in ds.of("entity")
+        if isinstance(e, Entity)
+    }
+
+
+def _premises(signor: Dataset, types: dict[str, EntityType]) -> list[Assertion]:
+    return sorted(
+        (
+            a
+            for a in signor.of("assertion")
+            if isinstance(a, Assertion) and types.get(a.object_id) is EntityType.PHENOTYPE
+        ),
+        key=lambda a: a.assertion_id,
+    )
+
+
+def impact_counts(
+    signor: Dataset,
+    go: Dataset,
+    table: PhenotypeMap,
+    predicates: PredicateRegistry,
+    identity: Sequence[Dataset] = (),
+) -> dict[str, tuple[int, int]]:
+    """Per table row's phenotype: (premises that would derive if the row were an unflagged
+    exact mapping, all SIGNOR assertions into the phenotype). Used to rank review effort.
+    """
+    domain = set(_bridge(predicates).domain_types)
+    types = _types(signor, go, identity)
+    eligible: Counter[str] = Counter()
+    total: Counter[str] = Counter()
+    for premise in _premises(signor, types):
+        total[premise.object_id] += 1
+        if _premise_reason(premise, types, domain) is None:
+            eligible[premise.object_id] += 1
+    return {r.subject: (eligible[r.subject], total[r.subject]) for r in table.rows}
+
+
 def derive_phenotype_bridge(
     signor: Dataset,
     go: Dataset,
@@ -158,24 +221,12 @@ def derive_phenotype_bridge(
     """
     bridge = _bridge(predicates)
     domain = set(bridge.domain_types)
-    types: dict[str, EntityType] = {
-        e.entity_id: e.entity_type
-        for ds in (signor, go, *identity)
-        for e in ds.of("entity")
-        if isinstance(e, Entity)
-    }
+    types = _types(signor, go, identity)
     rows = {r.subject: r for r in table.rows}
     targets = table.exact_targets()
     out = BridgeResult(mappings=[_mapping(r, table.sha256) for r in table.rows])
     skipped: Counter[str] = Counter()
-    premises = sorted(
-        (
-            a
-            for a in signor.of("assertion")
-            if isinstance(a, Assertion) and types.get(a.object_id) is EntityType.PHENOTYPE
-        ),
-        key=lambda a: a.assertion_id,
-    )
+    premises = _premises(signor, types)
     for premise in premises:
         reason = _skip_reason(premise, rows, types, domain)
         if reason is not None:
@@ -185,8 +236,9 @@ def derive_phenotype_bridge(
     out.assertions.sort(key=lambda a: a.assertion_id)
     out.mappings.sort(key=lambda m: m.mapping_id)
     out.coverage = {
-        "note": "Agent-drafted, unreviewed mapping table (ADR 0011 decision 6); bridge "
-        "assertions are inferred and enter strict projections only with include_inferred.",
+        "note": "Agent-drafted mapping table, each row with its curator review state "
+        "(ADR 0011 decision 6, S2-02g); flagged rows derive nothing; bridge assertions are "
+        "inferred and enter strict projections only with include_inferred.",
         "rule_id": RULE_ID,
         "code_version": __version__,
         "inputs": {
@@ -196,6 +248,7 @@ def derive_phenotype_bridge(
         },
         "mapping_table_sha256": table.sha256,
         "rows_by_relation": dict(sorted(Counter(r.relation for r in table.rows).items())),
+        "rows_by_review": dict(sorted(Counter(r.review for r in table.rows).items())),
         "premises": len(premises),
         "derived": len(out.assertions),
         "skipped": dict(sorted(skipped.items())),

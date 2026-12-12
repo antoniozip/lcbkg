@@ -40,7 +40,7 @@ def test_page_builds_from_pinned_inputs_and_impact_matches_the_rule() -> None:
     table = load_phenotype_map(TABLE, signor, go)
     impact = impact_counts(signor, go, table, PredicateRegistry.load(PREDICATES), identity)
     rows = page_rows(table, read_descriptions(PHENOTYPES), read_definitions(GO_OBO), impact)
-    assert len(rows) == 227
+    assert len(rows) == 225  # two rows removed by the curator
     assert sum(r["impact"] for r in rows if r["relation"] == "exact") == 1142
     assert sum(r["total"] for r in rows) == 1507
     assert all(r["go_definition"] for r in rows if r["go_id"])  # every target has a definition

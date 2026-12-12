@@ -35,18 +35,27 @@ def test_table_covers_every_signor_phenotype_and_loads_against_pinned_go() -> No
         for e in signor.of("entity")
         if isinstance(e, Entity) and e.entity_type is EntityType.PHENOTYPE
     }
-    assert {r.subject for r in table.rows} == phenotypes
-    assert len(table.rows) == 227
+    assert {r.subject for r in table.rows} == phenotypes - {f"signor:{i}" for i in REMOVED}
+    assert REMOVED.keys() <= {p.removeprefix("signor:") for p in phenotypes}
+    assert len(table.rows) == 225
     counts = Counter(r.relation for r in table.rows)
     assert counts == EXPECTED_COUNTS
     assert Counter(r.review for r in table.rows) == EXPECTED_REVIEW
 
 
-#: Pinned after drafting (S2-02f) and the review downgrade of PH43, PH121 and PH122 to close;
-#: any change to the table must update this on purpose.
+#: SIGNOR phenotypes whose rows the curator removed (review of 2026-12-12, flagged
+#: "remove it"; user ruling: delete the rows). Both were `none` rows with no SIGNOR claims.
+#: Every other SIGNOR phenotype must have exactly one row.
+REMOVED: dict[str, str] = {
+    "SIGNOR-PH71": "Urogenital_tract: an organ system, not a process",
+    "SIGNOR-PH242": "Entosis: no GO process in the pinned GO",
+}
+
+#: Pinned after drafting (S2-02f), the review downgrade of PH43, PH121 and PH122 to close,
+#: and the curator's removal of two `none` rows; any change must update this on purpose.
 EXPECTED_COUNTS: Counter[str] = Counter(
-    {"exact": 159, "close": 32, "none": 19, "broad": 13, "narrow": 4}
+    {"exact": 159, "close": 32, "none": 17, "broad": 13, "narrow": 4}
 )
 
-#: Every row is agent-drafted until the curator applies a review file (S2-02g).
-EXPECTED_REVIEW: Counter[str] = Counter({"unreviewed": 227})
+#: The curator reviewed every row on 2026-12-12 and accepted all remaining ones (S2-02g).
+EXPECTED_REVIEW: Counter[str] = Counter({"accepted": 225})

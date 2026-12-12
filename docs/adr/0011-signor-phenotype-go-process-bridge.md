@@ -106,6 +106,7 @@ AGENTS.md forbids merging by display name alone and treats agent-made claims as 
      - A `flagged` row derives no bridge claims (skip reason `flagged`) until it is resolved.
      - Bridge claims stay `inferred` whatever the review state: review changes the mapping's status, not the rule.
      - No curator identity is stored (one curator; public repository).
+     - **First review (2026-12-12).** The curator accepted 225 rows and flagged 2 `none` rows "remove it". The user decided to delete those two rows: SIGNOR-PH71 Urogenital_tract and SIGNOR-PH242 Entosis, neither with any SIGNOR claim. The table therefore no longer covers every SIGNOR phenotype. The removed ids are pinned in the integration test, so a missing row is never silent.
 
 7. **Query behaviour.**
    - With `--include-inferred`, a strict human query can reach a GO process through a bridge claim. The path carries the existing caveat "contains inferred or hypothetical edges".

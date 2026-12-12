@@ -39,7 +39,7 @@ HUMAN = "NCBITaxon:9606"
 #: Content hash of the store (S2-02f rebuild: protein families, ADR 0010, plus the inferred
 #: phenotype -> GO process bridge, ADR 0011); reproduced byte-identically by a second build
 #: (2026-12-11). Earlier: S2-02d 821870bb...f419, S2-02e 202c94d5...732f.
-CONTENT_HASH = "987ffc366ebd1f4ede30502c01aceeadd1595593a96f4469380df338941e02cb"
+CONTENT_HASH = "8db83c332731a2bbaffbd2ce9f95aaac41772606971543fceee557bd41df6d9b"
 
 
 @pytest.fixture(scope="module")

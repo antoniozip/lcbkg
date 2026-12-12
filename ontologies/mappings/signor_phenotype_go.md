@@ -1,6 +1,6 @@
-# SIGNOR phenotype → GO process mapping (agent-drafted, curator review in progress)
+# SIGNOR phenotype → GO process mapping (agent-drafted, curator-reviewed)
 
-`signor_phenotype_go.tsv` maps each of the 227 SIGNOR phenotypes (SIGNOR phenotypes list, snapshot `snapshot-2026-12-10`) to a GO biological process in GO 2026-08-05 (ADR 0011).
+`signor_phenotype_go.tsv` maps 225 of the 227 SIGNOR phenotypes (SIGNOR phenotypes list, snapshot `snapshot-2026-12-10`) to a GO biological process in GO 2026-08-05 (ADR 0011).
 
 **Status.** Every row was drafted by the implementing agent on 2026-12-11 (user decision, ADR 0011 decision 6). Its `review` column says whether the curator has reviewed it since (S2-02g).
 - Rows are used immediately, but only to derive *inferred* bridge claims. `flagged` rows derive nothing.
@@ -63,4 +63,8 @@
 
 ## Counts
 
-227 rows: 159 `exact`, 32 `close`, 13 `broad`, 4 `narrow`, 19 `none`; all 227 `unreviewed` (pinned in `tests/integration/test_phenotype_map_real.py`).
+225 rows: 159 `exact`, 32 `close`, 13 `broad`, 4 `narrow`, 17 `none`; all 225 `accepted` by the curator on 2026-12-12 (pinned in `tests/integration/test_phenotype_map_real.py`).
+
+**Rows removed by the curator (2026-12-12).** In the review, the curator flagged two rows "remove it", and the user then decided to delete them. Both were `none` rows with no SIGNOR claims, so no bridge claim changed. The integration test lists them, so their absence is deliberate, not an omission:
+- SIGNOR-PH71 Urogenital_tract (an organ system, not a process);
+- SIGNOR-PH242 Entosis (no GO process in the pinned GO).

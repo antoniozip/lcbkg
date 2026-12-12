@@ -54,7 +54,7 @@ uv run lcbkg source normalize --config configs/sources/uniprot_sprot_human.toml 
 
 SIGNOR (CC BY 4.0) is normalized against the UniProt identity datasets into contextualized assertions with per-row evidence. Run `lcbkg source normalize --config configs/sources/signor.toml --identity <uniprot dir> ... --output <dir>`; see `docs/sources/signor.md` and ADR 0009. UniProtKB/Swiss-Prot (CC BY 4.0) supplies protein identity and protein taxon: proteins, isoforms, secondary accessions and gene cross-references (`docs/sources/uniprot.md`). The division files are pinned from UniProt's mutable `current_release` path, so keep the fetched snapshot: after UniProt's next release it cannot be downloaded again with the same hash.
 
-The project predicate registry (`ontologies/predicates/lcbkg_predicates.jsonl`, 37 RO/BFO relations) is generated from the curated spec `ontologies/predicates/lcbkg_predicates.spec.toml`, which names relations by their exact RO label and adds project semantics (family, sign, implied directness/affected variable, entity-type domain/range). Identifiers and definitions come from the pinned `ro.obo`; never edit the generated registry by hand. Its curated semantics are unreviewed. Use it with `lcbkg query paths --predicates ontologies/predicates/lcbkg_predicates.jsonl`.
+The project predicate registry (`ontologies/predicates/lcbkg_predicates.jsonl`, 38 RO/BFO relations) is generated from the curated spec `ontologies/predicates/lcbkg_predicates.spec.toml`, which names relations by their exact RO label and adds project semantics (family, sign, implied directness/affected variable, entity-type domain/range). Identifiers and definitions come from the pinned `ro.obo`; never edit the generated registry by hand. Its curated semantics are unreviewed. Use it with `lcbkg query paths --predicates ontologies/predicates/lcbkg_predicates.jsonl`.
 
 Raw snapshots live under `data/raw/<resource>/<release>/` (git-ignored). The primary working copy is on the Linux workstation, not on cloud-synced storage.
 
@@ -78,6 +78,15 @@ uv run lcbkg query paths --input data/releases/energy-stress-s2-02d \
 The answers, their evidence and their limits are in `docs/reports/s2-02d-energy-stress.md`. In short:
 - strict human mode gives AMPK ⊣ mTORC1 (direct, activity), but no path to the Autophagy phenotype, because SIGNOR states no affected variable for phenotype edges;
 - permissive mode gives flagged paths without a composed sign.
+
+**Phenotype → GO process bridge (S2-02f, ADR 0011).** SIGNOR phenotypes are linked to GO biological processes by an agent-drafted, **unreviewed** mapping table (`ontologies/mappings/signor_phenotype_go.tsv`). A derived dataset turns each signed SIGNOR claim into an exactly mapped phenotype into an *inferred* claim: the entity *acts upstream of or within* (RO:0002264) the GO process, with the claim's sign and the process rate as the affected variable. SIGNOR's own claims are unchanged. Bridge claims reach strict answers only with `--include-inferred`, flagged `inferred`.
+
+```bash
+uv run lcbkg derive signor-phenotype-go --signor data/normalized/signor/Oct2026 \
+    --go data/normalized/go/2026-08-05 \
+    --identity data/normalized/uniprot/human-2026_04 --identity data/normalized/uniprot/rodents-2026_04 \
+    --output data/derived/signor-phenotype-go/<first 12 hex of the table's SHA-256>
+```
 
 `lcbkg validate` loads `entities.jsonl`, `evidence.jsonl`, `assertions.jsonl`, `reactions.jsonl`, `mappings.jsonl`, `assumptions.jsonl` and `manifests.jsonl` from a directory, quarantines invalid records with stable reason codes (`--quarantine out.jsonl`), prints counts as JSON and exits 1 if anything was quarantined. `--release` additionally rejects `example:` identifiers and synthetic evidence; `--shacl` also validates the RDF projection.
 

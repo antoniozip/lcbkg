@@ -211,6 +211,15 @@ scope_note = "RO: A is causally upstream of B and has an effect on B; defined be
 counterexamples = ["An effect with unstated variable is neither an effect on activity nor on abundance.", "Not evidence of directness or of a mechanism."]
 
 [[predicate]]
+relation_label = "acts upstream of or within"
+family = "causal"
+allowed_object_variables = ["process_rate"]
+domain_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "rna"]
+range_types = ["biological_process"]
+scope_note = "Material entity to process. The direction of effect is the assertion's sign (RO's 'positive/negative effect' forms, RO:0004032/RO:0004033, are defined in RO only as the positive/negative form of this relation). Does not claim the entity acts upstream of rather than within the process. No chemical subjects: RO defines the relation through 'c enables f', and chemicals do not enable functions (see 'enables'). Used for inferred SIGNOR phenotype bridges (ADR 0011)."
+counterexamples = ["Participation without a stated direction of effect does not qualify for a signed assertion.", "A small molecule's effect on a process is not 'acts upstream of or within'; the molecule enables no function."]
+
+[[predicate]]
 relation_label = "part of"
 family = "taxonomy_structure"
 domain_types = ["cellular_component", "protein_complex", "protein", "protein_isoform", "proteoform", "rna", "chemical_entity", "biological_process", "molecular_activity", "anatomical_entity"]

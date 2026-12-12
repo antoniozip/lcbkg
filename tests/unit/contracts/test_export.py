@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from lcbkg import cli
-from lcbkg.contracts import RECORD_TYPES
+from lcbkg.contracts import RECORD_TYPES, SCHEMA_VERSION
 from lcbkg.contracts.export import expected_files, export, schema_relpath
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -24,7 +24,7 @@ def test_every_record_type_has_a_schema_with_closed_properties() -> None:
     files = expected_files()
     for name in RECORD_TYPES:
         schema = json.loads(files[schema_relpath(name)])
-        assert schema["$id"] == f"urn:lcbkg:schema:0.1.0:{name}"
+        assert schema["$id"] == f"urn:lcbkg:schema:{SCHEMA_VERSION}:{name}"
         assert schema["additionalProperties"] is False
         assert "schema_version" in schema["required"]
 

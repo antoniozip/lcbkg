@@ -35,7 +35,7 @@ def test_malformed_curie_rejected(entity_data: dict[str, Any], bad: str) -> None
 
 def test_wrong_schema_version_rejected(entity_data: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
-        Entity.model_validate({**entity_data, "schema_version": "0.2.0"})
+        Entity.model_validate({**entity_data, "schema_version": "9.9.0"})  # unknown version
 
 
 @pytest.mark.scientific

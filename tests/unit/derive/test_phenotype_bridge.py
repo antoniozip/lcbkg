@@ -18,7 +18,12 @@ from lcbkg.contracts.vocab import (
     MappingRelation,
     VariableKind,
 )
-from lcbkg.derive.phenotype_bridge import RULE_ID, BridgeResult, derive_phenotype_bridge
+from lcbkg.derive.phenotype_bridge import (
+    RULE_ID,
+    BridgeResult,
+    derive_phenotype_bridge,
+    impact_counts,
+)
 from lcbkg.derive.phenotype_map import load_phenotype_map
 from lcbkg.project.causal import ProjectionPolicy, project_causal
 from lcbkg.query.context import ContextQuery
@@ -33,10 +38,10 @@ P, C, G1 = "uniprot:Q9ZZZ1", "signor:SIGNOR-C1", "GO:0000001"
 PH1, PH2, PH3 = (f"signor:SIGNOR-PH{i}" for i in (1, 2, 3))
 ROWS = [
     "SIGNOR-PH1\tSynthetic_phenotype_1\texact\tGO:0000001\tsynthetic process one"
-    "\tname_label;agent_judgement\tsame process",
+    "\tname_label;agent_judgement\tsame process\tunreviewed\t\t",
     "SIGNOR-PH2\tSynthetic_phenotype_2\tclose\tGO:0000002\tsynthetic process two"
-    "\tagent_judgement\tnarrower",
-    "SIGNOR-PH3\tSynthetic_phenotype_3\tnone\t\t\tagent_judgement\tan outcome",
+    "\tagent_judgement\tnarrower\tunreviewed\t\t",
+    "SIGNOR-PH3\tSynthetic_phenotype_3\tnone\t\t\tagent_judgement\tan outcome\tunreviewed\t\t",
 ]
 
 
@@ -287,3 +292,47 @@ def test_cli_fails_loudly_on_bad_inputs(  # review I-2
         assert _run(paths) == 0
     assert _run(paths) == 2
     assert message in capsys.readouterr().err
+
+
+def _reviewed(rows: list[str], index: int, review: str) -> list[str]:
+    out = list(rows)
+    out[index] = out[index].replace("\tunreviewed\t\t", review)
+    return out
+
+
+@pytest.mark.scientific
+def test_flagged_exact_row_derives_nothing(
+    signor: Dataset, go: Dataset, registry: PredicateRegistry, write_table: Callable[..., Path]
+) -> None:
+    rows = _reviewed(ROWS, 0, "\tflagged\t2026-12-12\tunsure about the target")
+    result = derive_phenotype_bridge(
+        signor, go, load_phenotype_map(write_table(rows), signor, go), registry
+    )
+    assert result.assertions == []
+    assert result.coverage["skipped"] == {"flagged": 5, "not_exact": 1}  # all 5 into PH1
+
+
+def test_justification_states_review(
+    signor: Dataset, go: Dataset, registry: PredicateRegistry, write_table: Callable[..., Path]
+) -> None:
+    rows = _reviewed(ROWS, 0, "\taccepted\t2026-12-12\t")
+    rows = _reviewed(rows, 1, "\tflagged\t2026-12-11\twrong target")
+    result = derive_phenotype_bridge(
+        signor, go, load_phenotype_map(write_table(rows), signor, go), registry
+    )
+    why = {m.subject_id: m.justification or "" for m in result.mappings}
+    assert why[PH1].startswith("agent-proposed, curator-reviewed 2026-12-12; evidence: ")
+    assert why[PH2].startswith("agent-proposed, flagged by curator 2026-12-11: wrong target; ")
+    assert why[PH3].startswith("agent-proposed, unreviewed; ")
+
+
+def test_impact_counts(
+    signor: Dataset, go: Dataset, registry: PredicateRegistry, write_table: Callable[..., Path]
+) -> None:
+    table = load_phenotype_map(write_table(ROWS), signor, go)
+    counts = impact_counts(signor, go, table, registry)
+    assert counts == {
+        PH1: (2, 5),  # P +1 and C -1 would derive; negated, unsigned, GO subject would not
+        PH2: (1, 1),  # eligible although the row is close
+        PH3: (0, 0),
+    }

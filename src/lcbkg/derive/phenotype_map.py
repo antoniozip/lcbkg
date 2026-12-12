@@ -11,16 +11,22 @@ never repairs a row:
   relations require one;
 * a GO term exists in the GO dataset, is not obsolete, is a ``biological_process``, and
   ``go_label`` equals its label exactly (a drifted GO release is caught, not tolerated);
-* ``evidence`` tokens come from a fixed vocabulary; an ``exact`` row must include
-  ``agent_judgement`` and a non-empty ``note`` (a name match alone never makes a row
-  exact, AGENTS.md 2); at most one ``exact`` row per GO term.
+* ``evidence`` tokens come from a fixed vocabulary; an ``exact`` row must be justified by
+  ``agent_judgement`` with a non-empty ``note`` or by ``curator_judgement`` with a
+  non-empty ``review_note`` (a name match alone never makes a row exact, AGENTS.md 2); at
+  most one ``exact`` row per GO term;
+* ``review`` is unreviewed/accepted/revised/flagged (S2-02g); ``review_date`` is an ISO
+  date, empty iff unreviewed; ``review_note`` is required for revised and flagged rows.
 """
 
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import hashlib
 import io
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -28,9 +34,24 @@ from lcbkg.contracts import Entity
 from lcbkg.contracts.vocab import EntityType
 from lcbkg.validate.dataset import Dataset
 
-COLUMNS = ("signor_id", "signor_name", "relation", "go_id", "go_label", "evidence", "note")
+COLUMNS = (
+    "signor_id",
+    "signor_name",
+    "relation",
+    "go_id",
+    "go_label",
+    "evidence",
+    "note",
+    "review",
+    "review_date",
+    "review_note",
+)
 RELATIONS = frozenset({"exact", "close", "broad", "narrow", "none"})
-EVIDENCE = frozenset({"name_label", "name_exact_synonym", "definition", "agent_judgement"})
+EVIDENCE = frozenset(
+    {"name_label", "name_exact_synonym", "definition", "agent_judgement", "curator_judgement"}
+)
+REVIEW_STATES = frozenset({"unreviewed", "accepted", "revised", "flagged"})
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class PhenotypeMapError(ValueError):
@@ -49,6 +70,9 @@ class MapRow:
     evidence: tuple[str, ...]
     note: str
     line_no: int
+    review: str = "unreviewed"
+    review_date: str | None = None
+    review_note: str = ""
 
     @property
     def subject(self) -> str:
@@ -105,10 +129,99 @@ def _check_row(
             f"{where}: go_label {row.go_label!r} differs from the GO label {term.label!r}"
         )
     if row.relation == "exact":
-        if "agent_judgement" not in row.evidence:
-            raise PhenotypeMapError(f"{where}: an exact row needs agent_judgement evidence")
-        if not row.note:
-            raise PhenotypeMapError(f"{where}: an exact row needs a note")
+        by_agent = "agent_judgement" in row.evidence and bool(row.note)
+        by_curator = "curator_judgement" in row.evidence and bool(row.review_note)
+        if not (by_agent or by_curator):
+            raise PhenotypeMapError(
+                f"{where}: an exact row needs agent_judgement with a note or "
+                "curator_judgement with a review_note"
+            )
+
+
+def _check_review(row: MapRow, where: str) -> None:
+    if row.review not in REVIEW_STATES:
+        raise PhenotypeMapError(f"{where}: unknown review state {row.review!r}")
+    if (row.review == "unreviewed") != (row.review_date is None):
+        raise PhenotypeMapError(f"{where}: review_date must be set iff the row was reviewed")
+    if row.review_date is not None:
+        try:
+            if not _ISO_DATE.fullmatch(row.review_date):
+                raise ValueError(row.review_date)
+            dt.date.fromisoformat(row.review_date)
+        except ValueError as exc:
+            raise PhenotypeMapError(
+                f"{where}: review_date {row.review_date!r} is not an ISO date"
+            ) from exc
+    if row.review in {"revised", "flagged"} and not row.review_note:
+        raise PhenotypeMapError(f"{where}: a {row.review} row needs a review_note")
+    if "curator_judgement" in row.evidence and row.review not in {"accepted", "revised"}:
+        raise PhenotypeMapError(
+            f"{where}: curator_judgement is allowed only on accepted or revised rows"
+        )
+
+
+def parse_table(data: bytes, name: str) -> list[MapRow]:
+    """Parse the header and fields of the table; no checks against datasets.
+
+    Raises:
+        PhenotypeMapError: on a wrong header or a row with the wrong number of fields.
+    """
+    reader = csv.reader(  # the table never uses CSV quoting; a leading " is data (review I-4)
+        io.StringIO(data.decode("utf-8"), newline=""), delimiter="\t", quoting=csv.QUOTE_NONE
+    )
+    header = next(reader, None)
+    if header is None or tuple(header) != COLUMNS:
+        raise PhenotypeMapError(f"{name}: unexpected header {header!r}")
+    rows: list[MapRow] = []
+    for fields in reader:
+        if len(fields) != len(COLUMNS):
+            raise PhenotypeMapError(
+                f"{name}:{reader.line_num}: expected {len(COLUMNS)} fields, got {len(fields)}"
+            )
+        sid, label, relation, go_id, go_label, evidence, note, review, date, rnote = fields
+        rows.append(
+            MapRow(
+                signor_id=sid,
+                signor_name=label,
+                relation=relation,
+                go_id=go_id or None,
+                go_label=go_label or None,
+                evidence=tuple(t for t in evidence.split(";") if t),
+                note=note,
+                line_no=reader.line_num,
+                review=review,
+                review_date=date or None,
+                review_note=rnote,
+            )
+        )
+    return rows
+
+
+def check_rows(rows: Sequence[MapRow], signor: Dataset, go: Dataset, name: str) -> None:
+    """Check every row, and the whole table, against the SIGNOR and GO datasets.
+
+    Raises:
+        PhenotypeMapError: naming ``<name>:<line>`` of the first offending row.
+    """
+    phenotypes = {
+        e.entity_id: e.label
+        for e in _entities(signor).values()
+        if e.entity_type is EntityType.PHENOTYPE
+    }
+    go_terms = _entities(go)
+    seen: set[str] = set()
+    exact_go: set[str] = set()
+    for row in rows:
+        where = f"{name}:{row.line_no}"
+        if row.signor_id in seen:
+            raise PhenotypeMapError(f"{where}: repeated signor_id {row.signor_id}")
+        seen.add(row.signor_id)
+        _check_row(row, phenotypes, go_terms, where)
+        _check_review(row, where)
+        if row.relation == "exact" and row.go_id:
+            if row.go_id in exact_go:
+                raise PhenotypeMapError(f"{where}: second exact row for {row.go_id}")
+            exact_go.add(row.go_id)
 
 
 def load_phenotype_map(path: Path, signor: Dataset, go: Dataset) -> PhenotypeMap:
@@ -118,41 +231,6 @@ def load_phenotype_map(path: Path, signor: Dataset, go: Dataset) -> PhenotypeMap
         PhenotypeMapError: on any malformed row or mismatch with the datasets.
     """
     data = path.read_bytes()
-    reader = csv.reader(io.StringIO(data.decode("utf-8"), newline=""), delimiter="\t")
-    header = next(reader, None)
-    if header is None or tuple(header) != COLUMNS:
-        raise PhenotypeMapError(f"{path.name}: unexpected header {header!r}")
-    phenotypes = {
-        e.entity_id: e.label
-        for e in _entities(signor).values()
-        if e.entity_type is EntityType.PHENOTYPE
-    }
-    go_terms = _entities(go)
-    rows: list[MapRow] = []
-    seen: set[str] = set()
-    exact_go: set[str] = set()
-    for fields in reader:
-        where = f"{path.name}:{reader.line_num}"
-        if len(fields) != len(COLUMNS):
-            raise PhenotypeMapError(f"{where}: expected {len(COLUMNS)} fields, got {len(fields)}")
-        sid, name, relation, go_id, go_label, evidence, note = fields
-        row = MapRow(
-            signor_id=sid,
-            signor_name=name,
-            relation=relation,
-            go_id=go_id or None,
-            go_label=go_label or None,
-            evidence=tuple(t for t in evidence.split(";") if t),
-            note=note,
-            line_no=reader.line_num,
-        )
-        if sid in seen:
-            raise PhenotypeMapError(f"{where}: repeated signor_id {sid}")
-        seen.add(sid)
-        _check_row(row, phenotypes, go_terms, where)
-        if row.relation == "exact" and row.go_id:
-            if row.go_id in exact_go:
-                raise PhenotypeMapError(f"{where}: second exact row for {row.go_id}")
-            exact_go.add(row.go_id)
-        rows.append(row)
+    rows = parse_table(data, path.name)
+    check_rows(rows, signor, go, path.name)
     return PhenotypeMap(tuple(rows), hashlib.sha256(data).hexdigest())

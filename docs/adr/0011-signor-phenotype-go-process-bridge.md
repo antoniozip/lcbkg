@@ -97,7 +97,16 @@ AGENTS.md forbids merging by display name alone and treats agent-made claims as 
    - Mapping records carry `justification` starting "agent-proposed, unreviewed".
    - The rule's documentation states that its mappings are agent-drafted and unreviewed.
    - Derived assertions are `inferred`. They therefore enter strict answers only with `--include-inferred`, flagged `inferred`.
-   - A later review can change a row's relation and regenerate the dataset. Promotion to reviewed status is future work.
+   - A later review can change a row's relation and regenerate the dataset.
+   - **Amendment (2026-12-12, S2-02g, user-approved design `plan/S2-02g-mapping-curation-design.md`): curator review.**
+     - The table gains `review` (`unreviewed` / `accepted` / `revised` / `flagged`), `review_date` and `review_note`. All rows start `unreviewed`.
+     - Verdicts are made in a local curation page (`lcbkg derive curation-page`) and written by `lcbkg derive apply-review`. Apply re-checks the whole table and writes nothing if any check fails.
+     - New evidence token `curator_judgement`, allowed only on `accepted` and `revised` rows (flagging removes it). An `exact` row is justified by `agent_judgement` with the agent's `note`, or by `curator_judgement` with the curator's `review_note`. Accepting a `revised` row confirms the revision and keeps its note.
+     - Mapping record justifications start with the review state: "agent-proposed, unreviewed", "agent-proposed, curator-reviewed <date>" or "agent-proposed, flagged by curator <date>: <note>".
+     - A `flagged` row derives no bridge claims (skip reason `flagged`) until it is resolved.
+     - Bridge claims stay `inferred` whatever the review state: review changes the mapping's status, not the rule.
+     - No curator identity is stored (one curator; public repository).
+     - **First review (2026-12-12).** The curator accepted 225 rows and flagged 2 `none` rows "remove it". The user decided to delete those two rows: SIGNOR-PH71 Urogenital_tract and SIGNOR-PH242 Entosis, neither with any SIGNOR claim. The table therefore no longer covers every SIGNOR phenotype. The removed ids are pinned in the integration test, so a missing row is never silent.
 
 7. **Query behaviour.**
    - With `--include-inferred`, a strict human query can reach a GO process through a bridge claim. The path carries the existing caveat "contains inferred or hypothetical edges".
@@ -168,5 +177,5 @@ Fully reversible: drop the derived dataset from the build, or change table rows 
 ## Open questions
 
 - Phenotypes as subjects (84 rows).
-- Review and promotion workflow for mapping rows.
+- ~~Review and promotion workflow for mapping rows.~~ Done in S2-02g (amendment to decision 6).
 - Whether close/narrow mappings could yield derived claims to the broader GO term under a separate, weaker rule.

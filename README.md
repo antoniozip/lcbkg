@@ -88,6 +88,8 @@ uv run lcbkg derive signor-phenotype-go --signor data/normalized/signor/Oct2026 
     --output data/derived/signor-phenotype-go/<first 12 hex of the table's SHA-256>
 ```
 
+**Curating the mapping table (S2-02g).** `lcbkg derive curation-page` builds a self-contained, offline HTML page for reviewing the table row by row (accept, change relation, flag). The page exports a `review-<sha12>.json` file, and `lcbkg derive apply-review` writes it into the table's `review` columns. Flagged rows derive no bridge claims. The workflow is described in `ontologies/mappings/signor_phenotype_go.md`.
+
 `lcbkg validate` loads `entities.jsonl`, `evidence.jsonl`, `assertions.jsonl`, `reactions.jsonl`, `mappings.jsonl`, `assumptions.jsonl` and `manifests.jsonl` from a directory, quarantines invalid records with stable reason codes (`--quarantine out.jsonl`), prints counts as JSON and exits 1 if anything was quarantined. `--release` additionally rejects `example:` identifiers and synthetic evidence; `--shacl` also validates the RDF projection.
 
 `lcbkg build` validates the configured input and writes a canonical store: sorted canonical JSONL per record type, `quarantine.jsonl`, canonical N-Triples `graph.nt`, and `build_manifest.json` (input/output hashes, source snapshots, prefix registry, code version, counts, `content_hash`, `release_ready`). Identical inputs, config and code give a byte-identical manifest; `content_hash` also ignores input record order and code revision. Timestamps live only in `build_run.json`. A build is `release_ready` only in release mode with zero quarantine and passing SHACL; `--require-release-ready` turns that into the exit code. Relative config paths resolve against the working directory.

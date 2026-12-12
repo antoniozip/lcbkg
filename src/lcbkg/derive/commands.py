@@ -34,6 +34,14 @@ def add_derive_parser(sub: Any) -> None:
     bridge.add_argument("--mapping", type=Path, default=DEFAULT_MAPPING)
     bridge.add_argument("--predicates", type=Path, default=DEFAULT_PREDICATES)
     bridge.add_argument("--output", type=Path, required=True)
+    review = dsub.add_parser(
+        "apply-review",
+        help="Write a curator review file into the phenotype mapping table (S2-02g).",
+    )
+    review.add_argument("--table", type=Path, default=DEFAULT_MAPPING)
+    review.add_argument("--review", type=Path, required=True, help="review-<sha12>.json")
+    review.add_argument("--signor", type=Path, required=True, help="Normalized SIGNOR dataset.")
+    review.add_argument("--go", type=Path, required=True, help="Normalized GO dataset.")
 
 
 class DeriveInputError(ValueError):
@@ -56,8 +64,46 @@ def _load_input(directory: Path, flag: str) -> Dataset:
     return dataset
 
 
+def _apply_review(args: argparse.Namespace) -> int:
+    import datetime as dt
+    import json
+    import os
+    from collections import Counter
+
+    from lcbkg.derive.review import ReviewError, apply_review
+
+    try:
+        review = json.loads(args.review.read_text(encoding="utf-8"))
+        if not isinstance(review, dict):
+            raise ReviewError("review file must hold a JSON object")
+        signor = _load_input(args.signor, "--signor")
+        go = _load_input(args.go, "--go")
+        data = apply_review(
+            args.table.read_bytes(),
+            review,
+            signor,
+            go,
+            today=dt.date.today(),
+            name=args.table.name,
+        )
+        staged = args.table.with_name(args.table.name + ".tmp")
+        staged.write_bytes(data)
+        os.replace(staged, args.table)
+    except (ReviewError, OSError, ValueError) as exc:  # JSONDecodeError is a ValueError
+        sys.stderr.write(f"apply-review failed: {type(exc).__name__}: {exc}\n")
+        return 2
+    verdicts = Counter(d.get("verdict") for d in review["decisions"].values())
+    sys.stdout.write(
+        f"applied: {sum(verdicts.values())} verdicts (accepted {verdicts['accept']}, "
+        f"revised {verdicts['relation']}, flagged {verdicts['flag']}) -> {args.table}\n"
+    )
+    return 0
+
+
 def run_derive(args: argparse.Namespace) -> int:
     """Run a derive subcommand; 0 on success, 2 on bad inputs or output."""
+    if args.derive_command == "apply-review":
+        return _apply_review(args)
     from lcbkg.contracts.predicate import PredicateRegistry
     from lcbkg.derive.phenotype_bridge import derive_phenotype_bridge
     from lcbkg.derive.phenotype_map import PhenotypeMapError, load_phenotype_map

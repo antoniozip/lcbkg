@@ -1,0 +1,799 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rdf:RDF
+  xmlns:rh="http://rdf.rhea-db.org/"
+  xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+  xmlns:owl="http://www.w3.org/2002/07/owl#"
+  xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/13621">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Reaction"/>
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">13621</rh:id>
+    <rh:accession>RHEA:13621</rh:accession>
+    <rdfs:label>4-[(1-&gt;4)-alpha-D-glucosyl](n-1)-D-glucose = 1-[(1-&gt;4)-alpha-D-glucosyl](n-1)-alpha-D-glucose</rdfs:label>
+    <rh:equation>4-[(1-&gt;4)-alpha-D-glucosyl](n-1)-D-glucose = 1-[(1-&gt;4)-alpha-D-glucosyl](n-1)-alpha-D-glucose</rh:equation>
+    <rh:htmlEquation><![CDATA[4-[(1→4)-α-<small>D</small>-glucosyl]<small><sub>(<em>n</em>-1)</sub></small>-<small>D</small>-glucose = 1-[(1→4)-α-<small>D</small>-glucosyl]<small><sub>(<em>n</em>-1)</sub></small>-α-<small>D</small>-glucose]]></rh:htmlEquation>
+    <rh:status rdf:resource="http://rdf.rhea-db.org/Approved"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/13622"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/13623"/>
+    <rh:bidirectionalReaction rdf:resource="http://rdf.rhea-db.org/13624"/>
+    <rh:isChemicallyBalanced rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</rh:isChemicallyBalanced>
+    <rh:isTransport rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</rh:isTransport>
+    <rdfs:seeAlso rdf:resource="http://purl.obolibrary.org/obo/GO_0047470"/>
+    <rh:ec rdf:resource="http://purl.uniprot.org/enzyme/5.4.99.15"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/8534970"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/8611744"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/9063973"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/13621_L"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/13621_R"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/10660">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Reaction"/>
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">10660</rh:id>
+    <rh:accession>RHEA:10660</rh:accession>
+    <rdfs:label>L-seryl-[protein] = D-seryl-[protein]</rdfs:label>
+    <rh:equation>L-seryl-[protein] = D-seryl-[protein]</rh:equation>
+    <rh:htmlEquation><![CDATA[<small>L</small>-seryl-[protein] = <small>D</small>-seryl-[protein]]]></rh:htmlEquation>
+    <rh:status rdf:resource="http://rdf.rhea-db.org/Approved"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/10661"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/10662"/>
+    <rh:bidirectionalReaction rdf:resource="http://rdf.rhea-db.org/10663"/>
+    <rh:isChemicallyBalanced rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</rh:isChemicallyBalanced>
+    <rh:isTransport rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</rh:isTransport>
+    <rdfs:seeAlso rdf:resource="http://purl.obolibrary.org/obo/GO_0018365"/>
+    <rdfs:seeAlso rdf:resource="http://identifiers.org/biocyc/METACYC:5.1.1.16-RXN"/>
+    <rh:ec rdf:resource="http://purl.uniprot.org/enzyme/5.1.1.16"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/7622482"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/10660_L"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/10660_R"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/50240">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Reaction"/>
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">50240</rh:id>
+    <rh:accession>RHEA:50240</rh:accession>
+    <rdfs:label>[hyaluronan](n) = n 3-(4-deoxy-beta-D-gluc-4-enuronosyl)-N-acetyl-D-glucosamine + H2O</rdfs:label>
+    <rh:equation>[hyaluronan](n) = n 3-(4-deoxy-beta-D-gluc-4-enuronosyl)-N-acetyl-D-glucosamine + H2O</rh:equation>
+    <rh:htmlEquation><![CDATA[[hyaluronan]<small><sub>(<em>n</em>)</sub></small> = n 3-(4-deoxy-β-<small>D</small>-gluc-4-enuronosyl)-<em>N</em>-acetyl-<small>D</small>-glucosamine + H<small><sub>2</sub></small>O]]></rh:htmlEquation>
+    <rh:status rdf:resource="http://rdf.rhea-db.org/Approved"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/50241"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/50242"/>
+    <rh:bidirectionalReaction rdf:resource="http://rdf.rhea-db.org/50243"/>
+    <rh:isChemicallyBalanced rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</rh:isChemicallyBalanced>
+    <rh:isTransport rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</rh:isTransport>
+    <rdfs:seeAlso rdf:resource="http://purl.obolibrary.org/obo/GO_0030340"/>
+    <rh:ec rdf:resource="http://purl.uniprot.org/enzyme/4.2.2.1"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/5642600"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/14943668"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/13762462"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/50240_L"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/50240_R"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/10672">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Reaction"/>
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">10672</rh:id>
+    <rh:accession>RHEA:10672</rh:accession>
+    <rdfs:label>cyclobutadithymidine in DNA = a thymidine dimer in DNA</rdfs:label>
+    <rh:equation>cyclobutadithymidine in DNA = a thymidine dimer in DNA</rh:equation>
+    <rh:htmlEquation>cyclobutadithymidine in DNA = a thymidine dimer in DNA</rh:htmlEquation>
+    <rh:status rdf:resource="http://rdf.rhea-db.org/Approved"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/10673"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/10674"/>
+    <rh:bidirectionalReaction rdf:resource="http://rdf.rhea-db.org/10675"/>
+    <rh:isChemicallyBalanced rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</rh:isChemicallyBalanced>
+    <rh:isTransport rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</rh:isTransport>
+    <rdfs:seeAlso rdf:resource="http://purl.obolibrary.org/obo/GO_0003904"/>
+    <rh:ec rdf:resource="http://purl.uniprot.org/enzyme/4.1.99.3"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/16169906"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/804322"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/3539939"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/10672_L"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/10672_R"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/42428">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Reaction"/>
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">42428</rh:id>
+    <rh:accession>RHEA:42428</rh:accession>
+    <rdfs:label>clavaminate = (3R,5R)-clavulanate-9-aldehyde</rdfs:label>
+    <rh:equation>clavaminate = (3R,5R)-clavulanate-9-aldehyde</rh:equation>
+    <rh:htmlEquation><![CDATA[clavaminate = (3<i>R</i>,5<i>R</i>)-clavulanate-9-aldehyde]]></rh:htmlEquation>
+    <rh:status rdf:resource="http://rdf.rhea-db.org/Preliminary"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/42429"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/42430"/>
+    <rh:bidirectionalReaction rdf:resource="http://rdf.rhea-db.org/42431"/>
+    <rdfs:comment>Hypothetical reaction (oxidative deamination + double epimerisation)</rdfs:comment>
+    <rh:isChemicallyBalanced rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</rh:isChemicallyBalanced>
+    <rh:isTransport rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</rh:isTransport>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/14693539"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/16251194"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/42428_L"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/42428_R"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/10736">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Reaction"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/14685"/>
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">10736</rh:id>
+    <rh:accession>RHEA:10736</rh:accession>
+    <rdfs:label>a primary alcohol + NAD(+) = an aldehyde + NADH + H(+)</rdfs:label>
+    <rh:equation>a primary alcohol + NAD(+) = an aldehyde + NADH + H(+)</rh:equation>
+    <rh:htmlEquation><![CDATA[a primary alcohol + NAD<small><sup>+</small></sup> = an aldehyde + NADH + H<small><sup>+</small></sup>]]></rh:htmlEquation>
+    <rh:status rdf:resource="http://rdf.rhea-db.org/Approved"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/10737"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/10738"/>
+    <rh:bidirectionalReaction rdf:resource="http://rdf.rhea-db.org/10739"/>
+    <rh:isChemicallyBalanced rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</rh:isChemicallyBalanced>
+    <rh:isTransport rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</rh:isTransport>
+    <rdfs:seeAlso rdf:resource="http://purl.obolibrary.org/obo/GO_0004022"/>
+    <rh:ec rdf:resource="http://purl.uniprot.org/enzyme/1.1.1.1"/>
+    <rh:ec rdf:resource="http://purl.uniprot.org/enzyme/1.1.1.71"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/7980441"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/3377754"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/4300551"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/7935603"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/2144274"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/6526822"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/23707506"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/6378632"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/10736_L"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/10736_R"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/20157">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Reaction"/>
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">20157</rh:id>
+    <rh:accession>RHEA:20157</rh:accession>
+    <rdfs:label>a polyvinyl alcohol + 2n Fe(III)-[cytochrome c] = an oxidized polyvinyl alcohol + 2n Fe(II)-[cytochrome c] + 2n H(+)</rdfs:label>
+    <rh:equation>a polyvinyl alcohol + 2n Fe(III)-[cytochrome c] = an oxidized polyvinyl alcohol + 2n Fe(II)-[cytochrome c] + 2n H(+)</rh:equation>
+    <rh:htmlEquation><![CDATA[a polyvinyl alcohol + 2n Fe(III)-[cytochrome <em>c</em>] = an oxidized polyvinyl alcohol + 2n Fe(II)-[cytochrome <em>c</em>] + 2n H<small><sup>+</small></sup>]]></rh:htmlEquation>
+    <rh:status rdf:resource="http://rdf.rhea-db.org/Approved"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/20158"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/20159"/>
+    <rh:bidirectionalReaction rdf:resource="http://rdf.rhea-db.org/20160"/>
+    <rh:isChemicallyBalanced rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</rh:isChemicallyBalanced>
+    <rh:isTransport rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</rh:isTransport>
+    <rdfs:seeAlso rdf:resource="http://purl.obolibrary.org/obo/GO_0047059"/>
+    <rh:ec rdf:resource="http://purl.uniprot.org/enzyme/1.1.2.6"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/19590867"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/16347841"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/16804170"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/18214469"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/8782398"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/3513704"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/20157_L"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/20157_R"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/17629">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Reaction"/>
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">17629</rh:id>
+    <rh:accession>RHEA:17629</rh:accession>
+    <rdfs:label>alpha,alpha-trehalose(in) = alpha,alpha-trehalose(out)</rdfs:label>
+    <rh:equation>alpha,alpha-trehalose(in) = alpha,alpha-trehalose(out)</rh:equation>
+    <rh:htmlEquation>α,α-trehalose(in) = α,α-trehalose(out)</rh:htmlEquation>
+    <rh:status rdf:resource="http://rdf.rhea-db.org/Approved"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/17630"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/17631"/>
+    <rh:bidirectionalReaction rdf:resource="http://rdf.rhea-db.org/17632"/>
+    <rh:isChemicallyBalanced rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</rh:isChemicallyBalanced>
+    <rh:isTransport rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</rh:isTransport>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/17606922"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/27922102"/>
+    <rh:citation rdf:resource="http://rdf.ncbi.nlm.nih.gov/pubmed/20035867"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/17629_L"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/17629_R"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/10308">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Reaction"/>
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">10308</rh:id>
+    <rh:accession>RHEA:10308</rh:accession>
+    <rh:status rdf:resource="http://rdf.rhea-db.org/Obsolete"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/10309"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/10310"/>
+    <rh:bidirectionalReaction rdf:resource="http://rdf.rhea-db.org/10311"/>
+    <rdfs:comment>The reaction has been replaced by RHEA:32939</rdfs:comment>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_42428_compound_9816">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_9816"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_9816"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_10350_rp1">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactivePart"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_29033"/>
+    <rh:name>Fe(2+)</rh:name>
+    <rh:htmlName><![CDATA[Fe<small><sup>2+</small></sup>]]></rh:htmlName>
+    <rh:formula>Fe</rh:formula>
+    <rh:charge>2</rh:charge>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_29033"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/10672_R">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">2</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/10672_L"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_10672_compound_14449"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_10672_compound_14449"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_3512">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">3512</rh:id>
+    <rh:accession>CHEBI:13193</rh:accession>
+    <rh:name>A</rh:name>
+    <rh:htmlName>A</rh:htmlName>
+    <rh:formula>R</rh:formula>
+    <rh:charge rdf:datatype="http://www.w3.org/2001/XMLSchema#int">0</rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/SmallMolecule"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_13193"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_13193"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_4052">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">4052</rh:id>
+    <rh:accession>CHEBI:57300</rh:accession>
+    <rh:name>clavaminate</rh:name>
+    <rh:htmlName>clavaminate</rh:htmlName>
+    <rh:formula>C8H10N2O4</rh:formula>
+    <rh:charge rdf:datatype="http://www.w3.org/2001/XMLSchema#int">0</rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/SmallMolecule"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_57300"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_57300"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/10736_L">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/10736_R"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_10736_compound_3601"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_10736_compound_3484"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_10736_compound_3601"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_10736_compound_3484"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_1650">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1650</rh:id>
+    <rh:accession>CHEBI:57945</rh:accession>
+    <rh:name>NADH</rh:name>
+    <rh:htmlName>NADH</rh:htmlName>
+    <rh:formula>C21H27N7O14P2</rh:formula>
+    <rh:charge rdf:datatype="http://www.w3.org/2001/XMLSchema#int">-2</rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/SmallMolecule"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_57945"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_57945"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_9864_rp1">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactivePart"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_29998"/>
+    <rh:name>D-serine residue</rh:name>
+    <rh:htmlName><![CDATA[<small>D</small>-serine residue]]></rh:htmlName>
+    <rh:formula>C3H5NO2</rh:formula>
+    <rh:charge>0</rh:charge>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_29998"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_10736_compound_3249">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_3249"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_3249"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_1283">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1283</rh:id>
+    <rh:accession>CHEBI:15377</rh:accession>
+    <rh:name>H2O</rh:name>
+    <rh:htmlName><![CDATA[H<small><sub>2</sub></small>O]]></rh:htmlName>
+    <rh:formula>H2O</rh:formula>
+    <rh:charge rdf:datatype="http://www.w3.org/2001/XMLSchema#int">0</rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/SmallMolecule"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_15377"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_15377"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_14708">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">14708</rh:id>
+    <rh:accession>POLYMER:14708</rh:accession>
+    <rh:name>4-[(1-&gt;4)-alpha-D-glucosyl](n-1)-D-glucose</rh:name>
+    <rh:htmlName><![CDATA[4-[(1→4)-α-<small>D</small>-glucosyl]<small><sub>(<em>n</em>-1)</sub></small>-<small>D</small>-glucose]]></rh:htmlName>
+    <rh:formula><![CDATA[C6H12O6(C6H10O5)<i><sub>n-1</sub></i>]]></rh:formula>
+    <rh:charge><![CDATA[(0)(0)<i><sub>n-1</sub></i>]]></rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Polymer"/>
+    <rh:polymerizationIndex>n-1</rh:polymerizationIndex>
+    <rh:underlyingChebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_140774"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/20157_R">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">2</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/20157_L"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_20157_compound_12870"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_20157_compound_10350"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_20157_compound_3249"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_20157_compound_12870"/>
+    <rh:contains2n rdf:resource="http://rdf.rhea-db.org/Participant_20157_compound_10350"/>
+    <rh:contains2n rdf:resource="http://rdf.rhea-db.org/Participant_20157_compound_3249"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/10736_R">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">2</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/10736_L"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_10736_compound_5008"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_10736_compound_1650"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_10736_compound_3249"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_10736_compound_5008"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_10736_compound_1650"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_10736_compound_3249"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_50240_compound_12584">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_12584"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_12584"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/50240_R">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">2</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/50240_L"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_50240_compound_12584"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_50240_compound_1283"/>
+    <rh:containsN rdf:resource="http://rdf.rhea-db.org/Participant_50240_compound_12584"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_50240_compound_1283"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/10660_L">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/10660_R"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_10660_compound_9863"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_10660_compound_9863"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_12870">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">12870</rh:id>
+    <rh:accession>POLYMER:12870</rh:accession>
+    <rh:name>an oxidized polyvinyl alcohol</rh:name>
+    <rh:htmlName>an oxidized polyvinyl alcohol</rh:htmlName>
+    <rh:formula><![CDATA[H2(C2H2O)<i><sub>n</sub></i>]]></rh:formula>
+    <rh:charge><![CDATA[(0)(0)<i><sub>n</sub></i>]]></rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Polymer"/>
+    <rh:polymerizationIndex>n</rh:polymerizationIndex>
+    <rh:underlyingChebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_16571"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_14449_rp1">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactivePart"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_139519"/>
+    <rh:name>thymidine dimer residue</rh:name>
+    <rh:htmlName>thymidine dimer residue</rh:htmlName>
+    <rh:formula>C20H24N4O14P2</rh:formula>
+    <rh:charge>-2</rh:charge>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_139519"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_12584">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">12584</rh:id>
+    <rh:accession>CHEBI:132151</rh:accession>
+    <rh:name>3-(4-deoxy-beta-D-gluc-4-enuronosyl)-N-acetyl-D-glucosamine</rh:name>
+    <rh:htmlName><![CDATA[3-(4-deoxy-β-<small>D</small>-gluc-4-enuronosyl)-<em>N</em>-acetyl-<small>D</small>-glucosamine]]></rh:htmlName>
+    <rh:formula>C14H20NO11</rh:formula>
+    <rh:charge rdf:datatype="http://www.w3.org/2001/XMLSchema#int">-1</rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/SmallMolecule"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_132151"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_132151"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_1304">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1304</rh:id>
+    <rh:accession>CHEBI:17499</rh:accession>
+    <rh:name>AH2</rh:name>
+    <rh:htmlName><![CDATA[AH<small><sub>2</sub></small>]]></rh:htmlName>
+    <rh:formula>H2R</rh:formula>
+    <rh:charge rdf:datatype="http://www.w3.org/2001/XMLSchema#int">0</rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/SmallMolecule"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_17499"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_17499"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/14685">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Reaction"/>
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">14685</rh:id>
+    <rh:accession>RHEA:14685</rh:accession>
+    <rdfs:label>a primary alcohol + A = an aldehyde + AH2</rdfs:label>
+    <rh:equation>a primary alcohol + A = an aldehyde + AH2</rh:equation>
+    <rh:htmlEquation><![CDATA[a primary alcohol + A = an aldehyde + AH<small><sub>2</sub></small>]]></rh:htmlEquation>
+    <rh:status rdf:resource="http://rdf.rhea-db.org/Approved"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/14686"/>
+    <rh:directionalReaction rdf:resource="http://rdf.rhea-db.org/14687"/>
+    <rh:bidirectionalReaction rdf:resource="http://rdf.rhea-db.org/14688"/>
+    <rdfs:comment>Published in:
+"Identification of reaction-products of polyethylene-glycol dehydrogenase." 
+Kawai, F., Kimura, T., Tani, Y., Yamada, H., Ueno, T. and Fukami, H. Agric. Biol. Chem. 47 (1983) 1669–1671.
+
+"Identification of the prosthetic group and further characterization of a novel enzyme, polyethylene-glycol dehydrogenase."
+Kawai, F., Yamanaka, H., Ameyama, M., Shinagawa, E., Matsushita, K. and Adachi, O. 
+Agric. Biol. Chem. 49 (1985) 1071–1076.</rdfs:comment>
+    <rh:isChemicallyBalanced rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</rh:isChemicallyBalanced>
+    <rh:isTransport rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">false</rh:isTransport>
+    <rdfs:seeAlso rdf:resource="http://purl.obolibrary.org/obo/GO_0047645"/>
+    <rdfs:seeAlso rdf:resource="http://identifiers.org/biocyc/METACYC:ALKAN-1-OL-DEHYDROGENASE-ACCEPTOR-RXN"/>
+    <rh:ec rdf:resource="http://purl.uniprot.org/enzyme/1.1.99.20"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/14685_L"/>
+    <rh:side rdf:resource="http://rdf.rhea-db.org/14685_R"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_17629_compound_1443_out">
+    <rh:location rdf:resource="http://rdf.rhea-db.org/Out"/>
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_1443"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_1443"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_14449">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">14449</rh:id>
+    <rh:accession>GENERIC:14449</rh:accession>
+    <rh:name>a thymidine dimer in DNA</rh:name>
+    <rh:htmlName>a thymidine dimer in DNA</rh:htmlName>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/GenericPolynucleotide"/>
+    <rh:reactivePart rdf:resource="http://rdf.rhea-db.org/Compound_14449_rp1"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_14585">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">14585</rh:id>
+    <rh:accession>GENERIC:14585</rh:accession>
+    <rh:name>cyclobutadithymidine in DNA</rh:name>
+    <rh:htmlName>cyclobutadithymidine in DNA</rh:htmlName>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/GenericPolynucleotide"/>
+    <rh:reactivePart rdf:resource="http://rdf.rhea-db.org/Compound_14585_rp1"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_10660_compound_9863">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_9863"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_9863"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_10736_compound_5008">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_5008"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_5008"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_12583">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">12583</rh:id>
+    <rh:accession>POLYMER:12583</rh:accession>
+    <rh:name>[hyaluronan](n)</rh:name>
+    <rh:htmlName><![CDATA[[hyaluronan]<small><sub>(<em>n</em>)</sub></small>]]></rh:htmlName>
+    <rh:formula><![CDATA[H2O(C14H20NO11)<i><sub>n</sub></i>]]></rh:formula>
+    <rh:charge><![CDATA[(0)(-1)<i><sub>n</sub></i>]]></rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Polymer"/>
+    <rh:polymerizationIndex>n</rh:polymerizationIndex>
+    <rh:underlyingChebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_132153"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_14399">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">14399</rh:id>
+    <rh:accession>GENERIC:14399</rh:accession>
+    <rh:name>Fe(III)-[cytochrome c]</rh:name>
+    <rh:htmlName><![CDATA[Fe(III)-[cytochrome <em>c</em>]]]></rh:htmlName>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/GenericPolypeptide"/>
+    <rh:reactivePart rdf:resource="http://rdf.rhea-db.org/Compound_14399_rp1"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_1443">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1443</rh:id>
+    <rh:accession>CHEBI:16551</rh:accession>
+    <rh:name>alpha,alpha-trehalose</rh:name>
+    <rh:htmlName>α,α-trehalose</rh:htmlName>
+    <rh:formula>C12H22O11</rh:formula>
+    <rh:charge rdf:datatype="http://www.w3.org/2001/XMLSchema#int">0</rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/SmallMolecule"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_16551"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_16551"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_20157_compound_14399">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_14399"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_14399"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_10672_compound_14449">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_14449"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_14449"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/17629_L">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/17629_R"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_17629_compound_1443_in"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_17629_compound_1443_in"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/10660_R">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">2</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/10660_L"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_10660_compound_9864"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_10660_compound_9864"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_10350">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">10350</rh:id>
+    <rh:accession>GENERIC:10350</rh:accession>
+    <rh:name>Fe(II)-[cytochrome c]</rh:name>
+    <rh:htmlName><![CDATA[Fe(II)-[cytochrome <em>c</em>]]]></rh:htmlName>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/GenericPolypeptide"/>
+    <rh:reactivePart rdf:resource="http://rdf.rhea-db.org/Compound_10350_rp1"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/17629_R">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">2</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/17629_L"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_17629_compound_1443_out"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_17629_compound_1443_out"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_50240_compound_12583">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_12583"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_12583"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_14685_compound_5008">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_5008"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_5008"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_14399_rp1">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactivePart"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_29034"/>
+    <rh:name>Fe(3+)</rh:name>
+    <rh:htmlName><![CDATA[Fe<small><sup>3+</small></sup>]]></rh:htmlName>
+    <rh:formula>Fe</rh:formula>
+    <rh:charge>3</rh:charge>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_29034"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_20157_compound_12870">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_12870"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_12870"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_13621_compound_14708">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_14708"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_14708"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_10672_compound_14585">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_14585"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_14585"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/20157_L">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/20157_R"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_20157_compound_12871"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_20157_compound_14399"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_20157_compound_12871"/>
+    <rh:contains2n rdf:resource="http://rdf.rhea-db.org/Participant_20157_compound_14399"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/14685_L">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/14685_R"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_14685_compound_3601"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_14685_compound_3512"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_14685_compound_3601"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_14685_compound_3512"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_12871">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">12871</rh:id>
+    <rh:accession>POLYMER:12871</rh:accession>
+    <rh:name>a polyvinyl alcohol</rh:name>
+    <rh:htmlName>a polyvinyl alcohol</rh:htmlName>
+    <rh:formula><![CDATA[H2(C2H4O)<i><sub>n</sub></i>]]></rh:formula>
+    <rh:charge><![CDATA[(0)(0)<i><sub>n</sub></i>]]></rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Polymer"/>
+    <rh:polymerizationIndex>n</rh:polymerizationIndex>
+    <rh:underlyingChebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_17246"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_14709">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">14709</rh:id>
+    <rh:accession>POLYMER:14709</rh:accession>
+    <rh:name>1-[(1-&gt;4)-alpha-D-glucosyl](n-1)-alpha-D-glucose</rh:name>
+    <rh:htmlName><![CDATA[1-[(1→4)-α-<small>D</small>-glucosyl]<small><sub>(<em>n</em>-1)</sub></small>-α-<small>D</small>-glucose]]></rh:htmlName>
+    <rh:formula><![CDATA[C6H12O6(C6H10O5)<i><sub>n-1</sub></i>]]></rh:formula>
+    <rh:charge><![CDATA[(0)(0)<i><sub>n-1</sub></i>]]></rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Polymer"/>
+    <rh:polymerizationIndex>n-1</rh:polymerizationIndex>
+    <rh:underlyingChebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_140775"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/42428_R">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">2</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/42428_L"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_42428_compound_9816"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_42428_compound_9816"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_17629_compound_1443_in">
+    <rh:location rdf:resource="http://rdf.rhea-db.org/In"/>
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_1443"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_1443"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_10736_compound_3601">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_3601"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_3601"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_42428_compound_4052">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_4052"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_4052"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_9816">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">9816</rh:id>
+    <rh:accession>CHEBI:78625</rh:accession>
+    <rh:name>(3R,5R)-clavulanate-9-aldehyde</rh:name>
+    <rh:htmlName><![CDATA[(3<i>R</i>,5<i>R</i>)-clavulanate-9-aldehyde]]></rh:htmlName>
+    <rh:formula>C8H6NO5</rh:formula>
+    <rh:charge rdf:datatype="http://www.w3.org/2001/XMLSchema#int">-1</rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/SmallMolecule"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_78625"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_78625"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_3601">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">3601</rh:id>
+    <rh:accession>CHEBI:15734</rh:accession>
+    <rh:name>a primary alcohol</rh:name>
+    <rh:htmlName>a primary alcohol</rh:htmlName>
+    <rh:formula>CH3OR</rh:formula>
+    <rh:charge rdf:datatype="http://www.w3.org/2001/XMLSchema#int">0</rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/SmallMolecule"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_15734"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_15734"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_3484">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">3484</rh:id>
+    <rh:accession>CHEBI:57540</rh:accession>
+    <rh:name>NAD(+)</rh:name>
+    <rh:htmlName><![CDATA[NAD<small><sup>+</small></sup>]]></rh:htmlName>
+    <rh:formula>C21H26N7O14P2</rh:formula>
+    <rh:charge rdf:datatype="http://www.w3.org/2001/XMLSchema#int">-1</rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/SmallMolecule"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_57540"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_57540"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_9863">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">9863</rh:id>
+    <rh:accession>GENERIC:9863</rh:accession>
+    <rh:name>L-seryl-[protein]</rh:name>
+    <rh:htmlName><![CDATA[<small>L</small>-seryl-[protein]]]></rh:htmlName>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/GenericPolypeptide"/>
+    <rh:reactivePart rdf:resource="http://rdf.rhea-db.org/Compound_9863_rp1"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/10672_L">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/10672_R"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_10672_compound_14585"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_10672_compound_14585"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/13621_L">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/13621_R"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_13621_compound_14708"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_13621_compound_14708"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_20157_compound_3249">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_3249"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_3249"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_20157_compound_12871">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_12871"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_12871"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_3249">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">3249</rh:id>
+    <rh:accession>CHEBI:15378</rh:accession>
+    <rh:name>H(+)</rh:name>
+    <rh:htmlName><![CDATA[H<small><sup>+</small></sup>]]></rh:htmlName>
+    <rh:formula>H</rh:formula>
+    <rh:charge rdf:datatype="http://www.w3.org/2001/XMLSchema#int">1</rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/SmallMolecule"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_15378"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_15378"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_50240_compound_1283">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_1283"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_1283"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_10736_compound_1650">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_1650"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_1650"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_13621_compound_14709">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_14709"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_14709"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/14685_R">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">2</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/14685_L"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_14685_compound_5008"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_14685_compound_1304"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_14685_compound_5008"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_14685_compound_1304"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/50240_L">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/50240_R"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_50240_compound_12583"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_50240_compound_12583"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/42428_L">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">1</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/42428_R"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_42428_compound_4052"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_42428_compound_4052"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_14685_compound_3601">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_3601"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_3601"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_14585_rp1">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactivePart"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_65263"/>
+    <rh:name>cyclobutadithymidine residue</rh:name>
+    <rh:htmlName>cyclobutadithymidine residue</rh:htmlName>
+    <rh:formula>C20H24N4O14P2</rh:formula>
+    <rh:charge>-2</rh:charge>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_65263"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_9864">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">9864</rh:id>
+    <rh:accession>GENERIC:9864</rh:accession>
+    <rh:name>D-seryl-[protein]</rh:name>
+    <rh:htmlName><![CDATA[<small>D</small>-seryl-[protein]]]></rh:htmlName>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/GenericPolypeptide"/>
+    <rh:reactivePart rdf:resource="http://rdf.rhea-db.org/Compound_9864_rp1"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_9863_rp1">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactivePart"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_29999"/>
+    <rh:name>L-serine residue</rh:name>
+    <rh:htmlName><![CDATA[<small>L</small>-serine residue]]></rh:htmlName>
+    <rh:formula>C3H5NO2</rh:formula>
+    <rh:charge>0</rh:charge>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_29999"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/13621_R">
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionSide"/>
+    <rh:curatedOrder rdf:datatype="http://www.w3.org/2001/XMLSchema#long">2</rh:curatedOrder>
+    <rh:transformableTo rdf:resource="http://rdf.rhea-db.org/13621_L"/>
+    <rh:contains rdf:resource="http://rdf.rhea-db.org/Participant_13621_compound_14709"/>
+    <rh:contains1 rdf:resource="http://rdf.rhea-db.org/Participant_13621_compound_14709"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_20157_compound_10350">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_10350"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_10350"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_14685_compound_1304">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_1304"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_1304"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_10736_compound_3484">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_3484"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_3484"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_10660_compound_9864">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_9864"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_9864"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Compound_5008">
+    <rh:id rdf:datatype="http://www.w3.org/2001/XMLSchema#long">5008</rh:id>
+    <rh:accession>CHEBI:17478</rh:accession>
+    <rh:name>an aldehyde</rh:name>
+    <rh:htmlName>an aldehyde</rh:htmlName>
+    <rh:formula>CHOR</rh:formula>
+    <rh:charge rdf:datatype="http://www.w3.org/2001/XMLSchema#int">0</rh:charge>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/SmallMolecule"/>
+    <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/CHEBI_17478"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rh:chebi rdf:resource="http://purl.obolibrary.org/obo/CHEBI_17478"/>
+  </rdfs:Class>
+  <rdfs:Class rdf:about="http://rdf.rhea-db.org/Participant_14685_compound_3512">
+    <rh:compound rdf:resource="http://rdf.rhea-db.org/Compound_3512"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/Compound_3512"/>
+    <rdfs:subClassOf rdf:resource="http://rdf.rhea-db.org/ReactionParticipant"/>
+  </rdfs:Class>
+</rdf:RDF>

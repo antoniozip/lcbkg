@@ -43,7 +43,7 @@ class QueryError(RuntimeError):
 
 
 def add_query_parser(sub: Any) -> None:
-    """Register ``query lookup`` and ``query paths``."""
+    """Register ``query lookup``, ``query paths`` and ``query reactions``."""
     query = sub.add_parser("query", help="Query a dataset directory or canonical store.")
     qsub = query.add_subparsers(dest="query_command", required=True)
 
@@ -87,6 +87,47 @@ def add_query_parser(sub: Any) -> None:
         action="store_true",
         help="Attach each edge's evidence trace (source record, publications, context, text).",
     )
+    _add_reactions_parser(qsub)
+
+
+def _add_reactions_parser(qsub: Any) -> None:
+    from lcbkg.query.reactions import EXPANSIONS, SIDES
+
+    reactions = qsub.add_parser(
+        "reactions", help="Reactions involving a chemical, with catalysts (S2-03c)."
+    )
+    reactions.add_argument("--input", type=Path, required=True)
+    reactions.add_argument("--chemical", required=True, help="Entity id or unambiguous label.")
+    reactions.add_argument(
+        "--expand", action="append", choices=EXPANSIONS, default=[], help="Opt-in expansion."
+    )
+    reactions.add_argument("--taxon", help="Keep only catalysts of this taxon.")
+    reactions.add_argument("--side", choices=SIDES, default="any")
+    reactions.add_argument("--predicates", type=Path, default=DEFAULT_RELATION_REGISTRY)
+    reactions.add_argument("--max-reactions", type=int, default=200)
+
+
+def _reactions(args: argparse.Namespace) -> dict[str, Any]:
+    from lcbkg.query.reactions import ReactionQueryError, reactions_for
+
+    dataset, origin = load_input(args.input)
+    chemical = _resolve(EntityIndex(dataset), args.chemical, None)
+    try:
+        capable_of = PredicateRegistry.load(args.predicates).by_label("capable of").predicate_id
+        result = reactions_for(
+            dataset,
+            chemical,
+            expand=frozenset(args.expand),
+            taxon_id=args.taxon,
+            capable_of=capable_of,
+            side=args.side,
+        )
+    except (ReactionQueryError, KeyError) as exc:
+        raise QueryError(str(exc)) from exc
+    total = len(result["reactions"])
+    result["reactions"] = result["reactions"][: args.max_reactions]
+    result["truncated"] = total > args.max_reactions
+    return {"input": origin, "files": _file_hashes(args.input), **result}
 
 
 def load_input(path: Path) -> tuple[Dataset, dict[str, Any]]:
@@ -120,8 +161,9 @@ def _resolve(index: EntityIndex, term: str, taxon: str | None) -> str:
 
 def run_query(args: argparse.Namespace) -> int:
     """Execute a query subcommand; print JSON; return an exit code."""
+    handlers = {"lookup": _lookup, "paths": _paths, "reactions": _reactions}
     try:
-        payload = _lookup(args) if args.query_command == "lookup" else _paths(args)
+        payload = handlers[args.query_command](args)
     except (QueryError, OSError, ValueError) as exc:
         sys.stderr.write(f"query failed: {exc}\n")
         return 2

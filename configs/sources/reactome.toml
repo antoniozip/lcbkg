@@ -1,0 +1,25 @@
+# Reactome release 98 BioPAX level 3, all 15 species (S2-04, ADR 0013). Release number from the
+# ContentService (https://reactome.org/ContentService/data/database/version -> 98, 2026-12-13);
+# the versioned download path is stable (current/ refuses scripted clients with 403).
+# License (https://reactome.org/license, section 1(c)): all Reactome data and derived files are
+# CC0; attribution is encouraged, not required. Pathway illustrations/icons (CC BY 4.0) are not used.
+# Curated events only: computationally inferred events (comment "computationally inferred from an
+# event that has been demonstrated in another species") are counted and set aside (no source link
+# in BioPAX). Curator names in author/comment fields are never stored.
+[source]
+resource = "Reactome"
+release = "98"
+url = "https://download.reactome.org/98/biopax.zip"
+file_name = "biopax.zip"
+sha256 = "5ff50502d2a35e42887dae29a1636491faaeec7bea23d4b7371584f1eb7885f3"
+size_bytes = 165125074
+compression = "zip"
+license_id = "CC0-1.0"
+terms_url = "https://reactome.org/license"
+redistribution = "permitted"
+citation = "Ragueneau E, et al. The Reactome Knowledgebase 2026. Nucleic Acids Res. 2026;54(D1):D673-D681. doi:10.1093/nar/gkaf1223. PMID:41251150 (verified via PubMed 2026-12-13)"
+limitations = [
+  "Curated events only; computationally inferred events are counted and not imported (no structured source link in BioPAX).",
+  "Proteins of species other than human, mouse and rat are Reactome-local entities with UniProt as a cross-reference.",
+  "Pathway ordering (PathwayStep/nextStep), TemplateReaction and TemplateReactionRegulation are counted, not imported.",
+]

@@ -16,6 +16,9 @@ Layout: ``<raw_root>/<resource-lowercase>/<release>/`` holds the data file, a
   fetched with an URL-encoded POST (``post_form``); the request is recorded in the
   manifest. A redirect of such a POST is refused (urllib would silently turn it into a
   GET of another URL, falsifying the recorded request).
+* Zip archives (``compression = "zip"``, e.g. Reactome's per-species BioPAX bundle) are
+  pinned as the archive bytes; verification also checks every member's CRC, and adapters
+  read members from the verified bytes (never from an extracted copy).
 * Gzip-compressed files (``compression = "gzip"``) are pinned and verified as the
   compressed bytes; :func:`iter_verified_lines` decompresses those same verified bytes as
   a stream, so a decompressed copy never needs to be stored or trusted.
@@ -78,7 +81,7 @@ class SourceConfig(CanonicalModel):
     data_version: str | None = Field(
         default=None, description="Expected OBO 'data-version' header, if the format has one."
     )
-    compression: Literal["none", "gzip"] = Field(
+    compression: Literal["none", "gzip", "zip"] = Field(
         default="none",
         description="Compression of the pinned file; the pin (sha256, size) is over the "
         "bytes as downloaded.",
@@ -202,6 +205,8 @@ def iter_verified_lines(config: SourceConfig, raw_root: Path) -> Iterator[str]:
         SnapshotError: if the snapshot fails verification, or the stream is not valid
             gzip or UTF-8 (raised while iterating, at the offending point).
     """
+    if config.compression == "zip":
+        raise SnapshotError(f"{config.file_name} is a zip archive; read its members instead")
     data = read_verified_bytes(config, raw_root)
     origin = str(_data_path(config, raw_root))
     text: io.TextIOWrapper[gzip.GzipFile] | io.TextIOWrapper[io.BytesIO]
@@ -248,10 +253,31 @@ def verify_snapshot(config: SourceConfig, raw_root: Path) -> Path:
     """
     if config.compression == "none":
         read_verified_text(config, raw_root)
+    elif config.compression == "zip":
+        check_zip(read_verified_bytes(config, raw_root), str(_data_path(config, raw_root)))
     else:
         for _ in iter_verified_lines(config, raw_root):
             pass
     return _data_path(config, raw_root)
+
+
+def check_zip(data: bytes, origin: str) -> list[str]:
+    """Member names of a zip archive whose every member passes its CRC check.
+
+    Raises:
+        SnapshotError: if the bytes are not a readable zip or a member is corrupt.
+    """
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            bad = archive.testzip()
+            names = sorted(archive.namelist())
+    except (zipfile.BadZipFile, OSError, zlib.error, EOFError) as exc:
+        raise SnapshotError(f"{origin}: unreadable zip archive: {exc}") from exc
+    if bad is not None:
+        raise SnapshotError(f"{origin}: corrupt zip member {bad}")
+    return names
 
 
 def _request(config: SourceConfig) -> urllib.request.Request:

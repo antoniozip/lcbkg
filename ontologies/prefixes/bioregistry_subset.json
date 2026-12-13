@@ -139,6 +139,18 @@
       "uri_prefix": "http://purl.obolibrary.org/obo/HP_"
     },
     {
+      "bioregistry_prefix": "iuphar.ligand",
+      "license": "CC-BY-SA-4.0",
+      "name": "Guide to Pharmacology Ligand",
+      "pattern": "^\\d+$",
+      "prefix": "iuphar.ligand",
+      "synonyms": [
+        "IUPHAR_LIGAND",
+        "IUPHAR_LIGAND_ID"
+      ],
+      "uri_prefix": "http://www.guidetopharmacology.org/GRAC/LigandDisplayForward?ligandId="
+    },
+    {
       "bioregistry_prefix": "mgi",
       "license": "CC-BY-4.0",
       "name": "Mouse Genome Informatics",
@@ -149,6 +161,15 @@
         "MGI"
       ],
       "uri_prefix": "http://www.informatics.jax.org/accession/MGI:"
+    },
+    {
+      "bioregistry_prefix": "mirbase",
+      "license": "public-domain",
+      "name": "miRBase pre-miRNA",
+      "pattern": "^MI\\d{7}$",
+      "prefix": "mirbase",
+      "synonyms": [],
+      "uri_prefix": "http://www.mirbase.org/cgi-bin/mirna_entry.pl?acc="
     },
     {
       "bioregistry_prefix": "mod",

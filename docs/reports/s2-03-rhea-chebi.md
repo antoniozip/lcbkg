@@ -31,7 +31,7 @@ uv run lcbkg build --config configs/energy_stress.toml --output data/releases/en
 
 ## 2. What changed relative to the S2-02g store
 
-- **Bridge.** 1,142 derived claims; skipped: `not_exact` 335, `subject_outside_domain` 30. This is identical to S2-02g, as expected: chemicals were already outside the bridge domain.
+- **Bridge.** 1,142 derived claims; skipped: `not_exact` 335, `subject_outside_domain` 30. These counts and skip reasons equal S2-02g's, as expected: chemicals were already outside the bridge domain.
 - **SIGNOR.** The row accounting is identical (42,281 of 43,727 accepted). The 1,553 SIGNOR-made chemical entities are gone; ChEBI now supplies the ChEBI chemicals, and 244 PubChem entities remain. 19 assertions changed identifier because 9 cited ChEBI ids were secondary ids, rewritten to their primary (listed in `chemistry.secondary_ids` of SIGNOR's coverage).
 - **Schema.** Records are written as 0.2.0 (`Participant.location_side`).
 
@@ -41,7 +41,7 @@ uv run lcbkg build --config configs/energy_stress.toml --output data/releases/en
 |---|---|
 | Path | `data/releases/energy-stress-s2-03c` |
 | Content hash | `bfca1fb203bd430213d99712b7d3b9d57e57eab27e7566ed16de75b264073838` |
-| Reproducibility | a second build gave the same hash and identical record files (only `build_run.json`, the run log, differs) |
+| Reproducibility | a second build gave the same content hash and identical record files; only `build_run.json` (the run log, with timestamps) differs |
 | Accepted | 669,612 records: 175,653 entities, 74,871 assertions, 97,302 evidence, 18,612 reaction events, 132,420 ontology relations, 170,743 mappings, 11 source manifests |
 | Quarantined | 2,679 mappings, all `secondary_id_shared` (UniProt demerged accessions, as in every earlier store) |
 | Release-ready | no: SHACL off, quarantine non-empty |
@@ -69,7 +69,9 @@ These checks are pinned in `tests/integration/test_cq_reactions.py`. The energy-
 
 - Direction is unknown for every Rhea reaction; a "consumes" question can only be answered as "participates on side L/R".
 - No context: no reaction is placed in a cell type, compartment or taxon. Catalyst taxon is the protein's, and catalysis is a capability.
-- Only conjugate and subclass expansion are offered. Reactions written on broader classes (e.g. "a primary alcohol" for ethanol) are not found from the specific compound.
+- Only conjugate and subclass expansion are offered, each starting from the query term; they do not chain. A neutral class such as a nucleoside monophosphate therefore finds few Rhea reactions even with both expansions, because its pH 7.3 subclasses are not reached. Reactions written on broader classes (e.g. "a primary alcohol" for ethanol) are not found from the specific compound.
+- `--written-side` filters on the side the equation is written on, which is not direction.
+- Reference integrity: the store build validated every reference, and the only quarantine is the identity-side `secondary_id_shared` (no dangling participant, catalyst, ChEBI or SIGNOR reference).
 - Formula and charge are not imported; reaction balance is Rhea's statement, not checked here.
 - ChEBI is a subset: a chemical neither Rhea nor SIGNOR cites (and not an ancestor or conjugate of one) is absent.
 - The store is not release-ready (SHACL off; identity quarantine).

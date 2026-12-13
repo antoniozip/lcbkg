@@ -13,6 +13,11 @@ loaded dataset or store. Semantics:
 * **Catalysts** are "protein *capable of* reaction" assertions. ``taxon_id`` keeps only
   catalysts whose context taxon equals it; reactions are never dropped for lacking one.
 * Every answer carries :data:`CAVEATS`: Rhea reactions have no direction and no context.
+* The two expansions start from the query term independently; they do not chain
+  (subclasses of conjugate forms are not added).
+* ``side`` filters on the **written** side of the equation (left/right), never on
+  direction, and adds a caveat saying so. An unknown ``taxon_id`` is rejected rather than
+  answered with "no catalyst".
 """
 
 from __future__ import annotations
@@ -26,7 +31,13 @@ from lcbkg.sources.chebi import CONJUGATE_LABELS
 from lcbkg.validate.dataset import Dataset
 
 EXPANSIONS = ("conjugates", "subclasses")
-SIDES = ("any", "reactant", "product")
+#: Side of the written equation (Rhea L/R); deliberately not "reactant"/"product" wording.
+SIDES = ("any", "left", "right")
+_SIDE_ROLE = {"left": "reactant", "right": "product"}
+SIDE_CAVEAT = (
+    "side filter: matches only participants on the written {side} side of the equation, not "
+    "direction; occurrences on the other side are excluded even if the reaction runs that way"
+)
 CAVEATS = (
     "direction unknown: a participant on the reactant side is not established as consumed "
     "(Rhea master reactions have no direction)",
@@ -99,8 +110,10 @@ def reactions_for(
     if not expand <= set(EXPANSIONS):
         raise ReactionQueryError(f"unknown expansion {sorted(expand - set(EXPANSIONS))}")
     if side not in SIDES:
-        raise ReactionQueryError(f"side must be one of {SIDES}")
+        raise ReactionQueryError(f"side must be one of {SIDES} (written side, not direction)")
     entities = {e.entity_id: e for e in dataset.of("entity") if isinstance(e, Entity)}
+    if taxon_id is not None and taxon_id not in {e.taxon_id for e in entities.values()}:
+        raise ReactionQueryError(f"taxon {taxon_id!r} is not the taxon of any entity in the input")
     if chemical_id not in entities:
         raise ReactionQueryError(f"unknown entity {chemical_id}")
     if entities[chemical_id].entity_type is not EntityType.CHEMICAL_ENTITY:
@@ -124,7 +137,7 @@ def reactions_for(
                 "location_side": p.location_side,
             }
             for p in event.participants
-            if p.entity_id in wanted and side in ("any", p.role.value)
+            if p.entity_id in wanted and (side == "any" or _SIDE_ROLE[side] == p.role.value)
         ]
         if not matches:
             continue
@@ -143,7 +156,7 @@ def reactions_for(
             "reactions": len(reactions),
             "with_catalyst": sum(1 for r in reactions if r["catalysts"]),
         },
-        "caveats": list(CAVEATS),
+        "caveats": [*CAVEATS, *([SIDE_CAVEAT.format(side=side)] if side != "any" else [])],
     }
 
 

@@ -85,7 +85,7 @@ The answers, their evidence and their limits are in `docs/reports/s2-02d-energy-
 - strict human mode gives AMPK ⊣ mTORC1 (direct, activity), but no path to the Autophagy phenotype, because SIGNOR states no affected variable for phenotype edges;
 - permissive mode gives flagged paths without a composed sign.
 
-**Phenotype → GO process bridge (S2-02f, ADR 0011).** SIGNOR phenotypes are linked to GO biological processes by an agent-drafted, **unreviewed** mapping table (`ontologies/mappings/signor_phenotype_go.tsv`). A derived dataset turns each signed SIGNOR claim into an exactly mapped phenotype into an *inferred* claim: the entity *acts upstream of or within* (RO:0002264) the GO process, with the claim's sign and the process rate as the affected variable. SIGNOR's own claims are unchanged. Bridge claims reach strict answers only with `--include-inferred`, flagged `inferred`.
+**Phenotype → GO process bridge (S2-02f, ADR 0011).** SIGNOR phenotypes are linked to GO biological processes by an agent-drafted mapping table (`ontologies/mappings/signor_phenotype_go.tsv`), reviewed row by row by the curator on 2026-12-12 (S2-02g). A derived dataset turns each signed SIGNOR claim into an exactly mapped phenotype into an *inferred* claim: the entity *acts upstream of or within* (RO:0002264) the GO process, with the claim's sign and the process rate as the affected variable. SIGNOR's own claims are unchanged. Bridge claims reach strict answers only with `--include-inferred`, flagged `inferred`.
 
 ```bash
 uv run lcbkg derive signor-phenotype-go --signor data/normalized/signor/Oct2026-chebi258 \
@@ -108,7 +108,9 @@ Matching is exact by default.
 - `--expand conjugates` follows ChEBI conjugate acid/base links, so a query on AMP finds reactions written with Rhea's pH 7.3 species AMP(2−).
 - `--expand subclasses` adds subclasses of the query class.
 - Each expanded match reports its path.
-- `--taxon` filters catalysts strictly, never reactions.
+- The two expansions start from the query term independently; they do not chain.
+- `--written-side left|right` filters on the side of the written equation, not direction.
+- `--taxon` filters catalysts strictly, never reactions; a taxon absent from the input is rejected.
 
 Every answer states that direction and context are unknown: Rhea reactions are chemistry, not claims about a cell. For AMP, an exact query finds no reactions; with conjugates it finds 626, 148 of them with a human catalyst, including the adenylate kinase reaction (`docs/reports/s2-03-rhea-chebi.md`).
 

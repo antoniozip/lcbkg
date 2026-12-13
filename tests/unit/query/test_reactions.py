@@ -188,14 +188,29 @@ def test_taxon_filters_catalysts_not_reactions(dataset: Dataset) -> None:
     assert [c["protein"] for c in reaction["catalysts"]] == ["example:Ph"]
     assert reaction["catalysts"][0]["taxon_id"] == HUMAN
     both = _run(dataset, "example:A2")["reactions"][0]["catalysts"]
-    assert sorted(c["taxon_id"] for c in both) == [MOUSE, HUMAN] or len(both) == 2
+    assert {c["taxon_id"] for c in both} == {MOUSE, HUMAN}
     r2 = _run(dataset, "example:B", taxon_id=HUMAN)
     assert _ids(r2) == ["example:R2"] and r2["reactions"][0]["catalysts"] == []
 
 
-def test_side_filter(dataset: Dataset) -> None:
-    assert _ids(_run(dataset, "example:D", side="reactant")) == []
-    assert _ids(_run(dataset, "example:D", side="product")) == ["example:R1", "example:R2"]
+def test_written_side_filter(dataset: Dataset) -> None:
+    assert _ids(_run(dataset, "example:D", side="left")) == []
+    out = _run(dataset, "example:D", side="right")
+    assert _ids(out) == ["example:R1", "example:R2"]
+    assert any("written" in c and "not direction" in c for c in out["caveats"])
+    with pytest.raises(ReactionQueryError, match="side"):
+        _run(dataset, "example:D", side="reactant")  # direction-sounding names are not accepted
+
+
+def test_unknown_taxon_rejected(dataset: Dataset) -> None:
+    with pytest.raises(ReactionQueryError, match="taxon"):
+        _run(dataset, "example:A2", taxon_id="9606")  # not a CURIE present in the dataset
+
+
+def test_expansions_start_from_the_query_only(dataset: Dataset) -> None:
+    """Combined expansions do not chain: subclasses of conjugates are not added (ADR 0012)."""
+    out = _run(dataset, "example:C", expand=frozenset({"conjugates", "subclasses"}))
+    assert set(out["expanded_ids"]) == {"example:C", "example:B"}
 
 
 def test_payload_has_participants_and_evidence(dataset: Dataset) -> None:
@@ -207,7 +222,7 @@ def test_payload_has_participants_and_evidence(dataset: Dataset) -> None:
 
 
 def test_caveats_always_present(dataset: Dataset) -> None:
-    assert _run(dataset, "example:A0")["caveats"] == list(CAVEATS)
+    assert _run(dataset, "example:A0")["caveats"][:2] == list(CAVEATS)
     assert any("direction unknown" in c for c in CAVEATS)
     assert any("context unknown" in c for c in CAVEATS)
 

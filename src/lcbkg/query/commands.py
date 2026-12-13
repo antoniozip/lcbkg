@@ -102,7 +102,13 @@ def _add_reactions_parser(qsub: Any) -> None:
         "--expand", action="append", choices=EXPANSIONS, default=[], help="Opt-in expansion."
     )
     reactions.add_argument("--taxon", help="Keep only catalysts of this taxon.")
-    reactions.add_argument("--side", choices=SIDES, default="any")
+    reactions.add_argument(
+        "--written-side",
+        dest="side",
+        choices=SIDES,
+        default="any",
+        help="Side of the written equation (Rhea L/R); not direction.",
+    )
     reactions.add_argument("--predicates", type=Path, default=DEFAULT_RELATION_REGISTRY)
     reactions.add_argument("--max-reactions", type=int, default=200)
 

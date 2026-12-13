@@ -109,17 +109,20 @@ The adapter is additive. Dropping Rhea removes its datasets; the contract field 
     - Expansion is opt-in and reported per match: `conjugates` follows ChEBI conjugate links transitively; `subclasses` follows `subclass_of` descendants. No superclass expansion.
     - Catalysts are filtered strictly by taxon; reactions are never dropped for lacking one.
     - Every answer carries the direction-unknown and context-unknown caveats.
+    - The two expansions start from the query term independently; they do not chain, so subclasses of conjugate forms are not added.
+    - `--written-side left|right` filters on the side of the written equation (never called reactant or product), and adds a caveat saying so.
+    - An unknown `--taxon` is rejected rather than answered with "no catalyst".
     - A non-chemical query term is rejected.
 15. **Store (S2-03c).** `configs/energy_stress.toml` adds ChEBI 258 and Rhea 143 and uses the ChEBI-resolved SIGNOR output.
     - The bridge is regenerated with ChEBI as an extra `--identity` (typing only), into `…/a703ad47d18d-chebi258`.
-    - Store `data/releases/energy-stress-s2-03c`, content hash `bfca1fb2…3838`, reproduced byte-identically.
+    - Store `data/releases/energy-stress-s2-03c`, content hash `bfca1fb2…3838`; a second build gave the same hash and identical record files (only `build_run.json`, the run log, differs).
 
 ## Results (first real run, 2026-12-13)
 
 - **ChEBI 258:** a 26,685-term subset of 219,229, from 15,402 seeds, none unresolved.
 - **Rhea 143:** 18,612 reactions accepted, 0 quarantined, 35,638 catalysis assertions.
 - **SIGNOR Oct2026:** all 1,315 cited ChEBI ids resolved (9 via secondary ids). Row accounting is unchanged, and 19 assertions changed identifier.
-- **Store:** 669,612 records; quarantine only the 2,679 UniProt `secondary_id_shared`. The bridge is unchanged (1,142 claims).
+- **Store:** 669,612 records; quarantine only the 2,679 UniProt `secondary_id_shared`. The bridge has the same counts as before (1,142 claims, same skip reasons); claim ids were not compared.
 - **Reaction CQ:** AMP matches 0 reactions exactly and 626 with conjugate expansion (148 with a human catalyst), including RHEA:12973 with 8 human adenylate kinases.
 - Details are in `docs/sources/chebi.md`, `docs/sources/rhea.md` and `docs/reports/s2-03-rhea-chebi.md`.
 

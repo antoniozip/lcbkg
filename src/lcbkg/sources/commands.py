@@ -27,6 +27,8 @@ DEFAULT_EFFECT_MAP = Path("ontologies/mappings/signor_effects.toml")
 DEFAULT_PREDICATES = Path("ontologies/predicates/lcbkg_predicates.jsonl")
 #: SIGNOR entity-list configs, looked up next to the release config.
 SIGNOR_LISTS = ("signor_complexes.toml", "signor_phenotypes.toml", "signor_families.toml")
+#: Rhea companion configs (directions, Swiss-Prot catalysis), looked up next to rhea.toml.
+RHEA_FILES = ("rhea_directions.toml", "rhea2uniprot_sprot.toml")
 
 
 def add_source_parser(sub: Any) -> None:
@@ -49,7 +51,14 @@ def add_source_parser(sub: Any) -> None:
                 type=Path,
                 action="append",
                 default=[],
-                help="SIGNOR only: normalized UniProt dataset directory (repeatable).",
+                help="SIGNOR, Rhea: normalized UniProt dataset directory (repeatable).",
+            )
+            command.add_argument(
+                "--chemistry",
+                type=Path,
+                action="append",
+                default=[],
+                help="Rhea only: normalized ChEBI dataset directory (repeatable).",
             )
             command.add_argument("--effect-map", type=Path, default=DEFAULT_EFFECT_MAP)
             command.add_argument("--predicates", type=Path, default=DEFAULT_PREDICATES)
@@ -160,6 +169,69 @@ def _normalize_signor(config: SourceConfig, args: argparse.Namespace) -> int:
     return 1 if result.quarantine else 0
 
 
+def _normalize_rhea(config: SourceConfig, args: argparse.Namespace) -> int:
+    import gzip
+
+    from lcbkg.contracts.predicate import PredicateRegistry
+    from lcbkg.contracts.vocab import EntityType
+    from lcbkg.sources.rhea import ADAPTER_VERSION as RHEA_ADAPTER
+    from lcbkg.sources.rhea import RheaSnapshot, normalize_reactions
+    from lcbkg.sources.rhea_catalysis import add_catalysis
+    from lcbkg.sources.rhea_rdf import parse_rhea_rdf
+    from lcbkg.sources.signor_entities import Identity
+    from lcbkg.sources.snapshot import read_verified_bytes
+    from lcbkg.validate.prefixes import PrefixRegistry
+
+    if not args.chemistry:
+        raise SnapshotError("Rhea needs --chemistry (normalized ChEBI datasets)")
+    if not args.identity:
+        raise SnapshotError("Rhea needs --identity (normalized UniProt datasets)")
+    configs = [config, *(load_source_config(args.config.parent / n) for n in RHEA_FILES)]
+    rdf, directions, catalysis = (
+        RheaSnapshot(c, build_manifest(c, args.raw_root, RHEA_ADAPTER)) for c in configs
+    )
+    data = read_verified_bytes(config, args.raw_root)
+    parse = parse_rhea_rdf(gzip.decompress(data) if config.compression == "gzip" else data)
+    chemistry = Identity.load(args.chemistry, frozenset({EntityType.CHEMICAL_ENTITY}))
+    proteins = Identity.load(args.identity)
+    predicates = PredicateRegistry.load(args.predicates)
+    result = normalize_reactions(
+        parse, rdf, chemistry=chemistry, registry=PrefixRegistry.load(), predicates=predicates
+    )
+    add_catalysis(
+        result,
+        read_verified_text(directions.config, args.raw_root),
+        read_verified_text(catalysis.config, args.raw_root),
+        directions,
+        catalysis,
+        proteins=proteins,
+        predicates=predicates,
+    )
+    result.coverage["chemistry_identity"] = list(chemistry.sources)
+    result.coverage["protein_identity"] = list(proteins.sources)
+    write_dataset(
+        args.output,
+        {
+            "reaction_event": list(result.events),
+            "entity": list(result.entities),
+            "ontology_relation": list(result.relations),
+            "assertion": list(result.assertions),
+            "evidence": list(result.evidence),
+            "source_manifest": [rdf.manifest, directions.manifest, catalysis.manifest],
+        },
+        result.quarantine,
+        result.coverage,
+    )
+    reactions = result.coverage["reactions"]
+    sys.stdout.write(
+        f"reactions: {reactions['input']}  accepted: {reactions['accepted']}  "
+        f"quarantined: {reactions['quarantined']}  "
+        f"catalysis assertions: {len(result.assertions)}  "
+        f"compound entities: {len(result.entities)} -> {args.output}\n"
+    )
+    return 1 if result.quarantine else 0
+
+
 def _normalize(config: SourceConfig, raw_root: Path, output: Path) -> int:
     from lcbkg.sources.go import ADAPTER_VERSION as GO_ADAPTER
     from lcbkg.sources.go import normalize_go
@@ -209,6 +281,8 @@ def run_source(args: argparse.Namespace) -> int:
             sys.stdout.write(canonical_json(canonical_dict(manifest)) + "\n")
         elif config.resource == "SIGNOR":
             return _normalize_signor(config, args)
+        elif config.resource == "Rhea":
+            return _normalize_rhea(config, args)
         else:
             return _normalize(config, args.raw_root, args.output)
     except (SnapshotError, OutputError, OSError, ValueError) as exc:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import Field, model_validator
 
 from lcbkg.contracts.assertion import Context
@@ -30,6 +32,11 @@ class Participant(CanonicalModel):
     role: ParticipantRole
     stoichiometry: float | None = Field(default=None, gt=0)
     compartment_id: Curie | None = None
+    location_side: Literal["in", "out"] | None = Field(
+        default=None,
+        description="Relative membrane side as stated by the source (e.g. Rhea transport "
+        "reactions); not a compartment. Null means not stated. Schema 0.2.0.",
+    )
 
     @model_validator(mode="after")
     def _coefficient_only_for_stoichiometric_roles(self) -> Participant:
@@ -99,9 +106,19 @@ class ReactionEvent(CanonicalModel):
 
     @model_validator(mode="after")
     def _no_duplicate_participant_roles(self) -> ReactionEvent:
-        keys = [(p.entity_id, p.role, p.compartment_id) for p in self.participants]
+        keys = [(p.entity_id, p.role, p.compartment_id, p.location_side) for p in self.participants]
         if len(set(keys)) != len(keys):
             raise invariant_error(
-                "duplicate_participant", "duplicate (entity_id, role, compartment_id) participant"
+                "duplicate_participant",
+                "duplicate (entity_id, role, compartment_id, location_side) participant",
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _fields_match_schema_version(self) -> ReactionEvent:
+        if self.schema_version == "0.1.0" and any(p.location_side for p in self.participants):
+            raise invariant_error(
+                "field_not_in_schema_version",
+                "location_side was introduced in schema 0.2.0",
             )
         return self

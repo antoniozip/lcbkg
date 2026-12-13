@@ -1,0 +1,20 @@
+# Rhea release 143 (2026-11-04), from rhea-release.properties. Pinned from the current-release
+# directory by SHA-256 (as for UniProt): after Rhea's next release this URL serves other bytes and a
+# re-fetch fails by design. Archival copy of the whole release: old_releases/143.tar.bz2.
+# License from https://ftp.expasy.org/databases/rhea/LICENSE.txt (CC BY 4.0; the copyright
+# statement must be reproduced with each copy). S2-03a, ADR 0012.
+# Maps each master reaction to its left-to-right, right-to-left and bidirectional ids.
+[source]
+resource = "Rhea-directions"
+release = "143"
+url = "https://ftp.expasy.org/databases/rhea/tsv/rhea-directions.tsv"
+file_name = "rhea-directions.tsv"
+sha256 = "daeb374f4327c38808006613ca8bbef56d048f907a09ab9c55038baba2cf94f9"
+size_bytes = 456168
+license_id = "CC-BY-4.0"
+terms_url = "https://creativecommons.org/licenses/by/4.0/"
+redistribution = "permitted_with_conditions"
+citation = "Bansal P, et al. Rhea, the reaction knowledgebase in 2022. Nucleic Acids Res. 2022;50(D1):D693-D700. doi:10.1093/nar/gkab1016. PMID:34755880 (verified via PubMed 2026-12-12)"
+limitations = [
+  "Used only to check that catalysis rows name the right master reaction.",
+]

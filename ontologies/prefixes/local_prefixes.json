@@ -21,6 +21,13 @@
       "prefix": "example",
       "release_allowed": false,
       "uri_prefix": "http://example.org/lcbkg/"
+    },
+    {
+      "description": "Rhea compound numbers for generic and polymer compounds (Rhea GENERIC:/POLYMER: accessions), which have no registered prefix in Bioregistry 0.16.1 (checked 2026-12-12; S2-03a, ADR 0012). Project-local; no resolvable IRI.",
+      "pattern": "^\\d+$",
+      "prefix": "rheacomp",
+      "release_allowed": true,
+      "uri_prefix": "urn:lcbkg:rheacomp:"
     }
   ]
 }

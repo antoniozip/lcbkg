@@ -9,10 +9,12 @@ from pydantic_core import PydanticCustomError
 
 from lcbkg.contracts.vocab import EVIDENCE_REQUIRED_STATUSES, EpistemicStatus
 
-#: Schema version of every record type in this package.
-SCHEMA_VERSION: Final = "0.1.0"
+#: Schema version written by this package. 0.2.0 (S2-03a, ADR 0012) adds the optional
+#: ``Participant.location_side``; records declaring 0.1.0 remain readable (read
+#: compatibility) as long as they do not use fields introduced later.
+SCHEMA_VERSION: Final = "0.2.0"
 
-SchemaVersion = Literal["0.1.0"]
+SchemaVersion = Literal["0.1.0", "0.2.0"]
 
 #: Compact URI ``prefix:local_id``. Syntactic check only (IRI-unsafe characters such as
 #: ``<>"{}|\\^`` and whitespace are rejected); strings such as

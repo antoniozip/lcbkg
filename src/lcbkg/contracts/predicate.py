@@ -124,6 +124,17 @@ class PredicateRegistry:
         """Definition of a predicate, or ``None`` if undefined."""
         return self._by_id.get(predicate_id)
 
+    def by_label(self, label: str) -> PredicateDefinition:
+        """The single definition with this exact label (adapters never hard-code RO ids).
+
+        Raises:
+            KeyError: if no definition, or more than one, has the label.
+        """
+        found = [d for d in self._by_id.values() if d.label == label]
+        if len(found) != 1:
+            raise KeyError(f"expected one predicate labelled {label!r}, found {len(found)}")
+        return found[0]
+
     def __iter__(self) -> Iterator[PredicateDefinition]:
         """Definitions in identifier order."""
         return iter([self._by_id[k] for k in sorted(self._by_id)])

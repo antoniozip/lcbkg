@@ -49,12 +49,15 @@ class Identity:
 
     @classmethod
     def from_records(
-        cls, entities: Iterable[Entity], mappings: Iterable[MappingRecord]
+        cls,
+        entities: Iterable[Entity],
+        mappings: Iterable[MappingRecord],
+        entity_types: frozenset[EntityType] = PROTEIN_TYPES,
     ) -> Identity:
-        """Index protein/isoform entities and source secondary-id mappings."""
+        """Index entities of ``entity_types`` (default: protein/isoform) and secondary ids."""
         out = cls()
         for entity in entities:
-            if entity.entity_type in PROTEIN_TYPES:
+            if entity.entity_type in entity_types:
                 out.entities[entity.entity_id] = entity
         owners: dict[str, set[str]] = {}
         for mapping in mappings:
@@ -77,7 +80,9 @@ class Identity:
         return out
 
     @classmethod
-    def load(cls, directories: Iterable[Path]) -> Identity:
+    def load(
+        cls, directories: Iterable[Path], entity_types: frozenset[EntityType] = PROTEIN_TYPES
+    ) -> Identity:
         """Load normalized identity datasets (``entities.jsonl``/``mappings.jsonl``)."""
         entities: list[Entity] = []
         mappings: list[MappingRecord] = []
@@ -92,18 +97,23 @@ class Identity:
                 sources += [
                     f"{m.resource}@{m.snapshot_id}" for m in read_jsonl(manifests, SourceManifest)
                 ]
-        out = cls.from_records(entities, mappings)
+        out = cls.from_records(entities, mappings, entity_types)
         out.sources = tuple(sorted(sources))
         return out
 
     def resolve(self, curie: str) -> Resolution:
-        """Resolve a ``uniprot:``/``uniprot.isoform:`` CURIE to a loaded entity."""
+        """Resolve a CURIE to a loaded entity; an obsolete entity does not resolve."""
         if curie in self.entities:
+            if self.entities[curie].obsolete:
+                return Resolution(None, "obsolete")
             return Resolution(self.entities[curie], "primary")
         if curie in self.ambiguous:
             return Resolution(None, "ambiguous")
         if curie in self.secondary:
-            return Resolution(self.entities.get(self.secondary[curie]), "secondary")
+            target = self.entities.get(self.secondary[curie])
+            if target is not None and target.obsolete:
+                return Resolution(None, "obsolete")
+            return Resolution(target, "secondary")
         return Resolution(None, "unresolved")
 
 

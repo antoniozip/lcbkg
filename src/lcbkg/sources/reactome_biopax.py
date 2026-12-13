@@ -119,7 +119,7 @@ class BioPaxDoc:
     def publications(self, rid: str) -> list[str]:
         """Sorted ``pubmed:<n>`` of the element's PubMed publication xrefs."""
         el = self.elements.get(rid)
-        out = set()
+        out: set[str] = set()
         for ref in el.all("xref") if el is not None else []:
             x = self.elements.get(ref)
             if x is not None and x.tag == "PublicationXref" and x.first("db") == "Pubmed":

@@ -1,0 +1,1433 @@
+format-version: 1.2
+data-version: 258
+date: 04:12:2026 12:27
+saved-by: chebi
+subsetdef: 1:STAR "Preliminary entries"
+subsetdef: 2:STAR "Annotated by 3rd party"
+subsetdef: 3:STAR "Manually annotated by ChEBI Team"
+synonymtypedef: BRAND:NAME "BRAND NAME"
+synonymtypedef: http://purl.obolibrary.org/obo/chebi/INN "INN"
+synonymtypedef: IUPAC:NAME "IUPAC NAME"
+default-namespace: chebi_ontology
+idspace: chemrof https://w3id.org/chemrof/ 
+idspace: foaf http://xmlns.com/foaf/0.1/ 
+idspace: oboInOwl http://www.geneontology.org/formats/oboInOwl# 
+idspace: terms http://purl.org/dc/terms/ 
+remark: ChEBI subsumes and replaces the Chemical Ontology first. This ontology was developed by Michael Ashburner and Pankaj Jaiswal. Data was cuarated by The ChEBI Curation Team. For any queries contact chebi-help@ebi.ac.uk
+ontology: chebi
+property_value: foaf:homepage "https://www.ebi.ac.uk/chebi" xsd:anyURI
+property_value: owl:versionInfo "258" xsd:string
+property_value: terms:description "Chemical Entities of Biological Interest, also known as ChEBI, is a chemical database and ontology of molecular entities focused on 'small' chemical compounds, that is part of the Open Biomedical Ontologies (OBO) effort at the European Bioinformatics Institute (EBI)." xsd:string
+property_value: terms:license https://creativecommons.org/licenses/by/4.0/
+property_value: terms:title "ChEBI Ontology" xsd:string
+
+[Term]
+id: CHEBI:5686
+name: heterocyclic compound
+def: "A cyclic compound having as ring members atoms of at least two different elements." []
+subset: 3:STAR
+synonym: "compuesto heterociclico" RELATED [iupac]
+synonym: "compuestos heterociclicos" RELATED [iupac]
+synonym: "heterocycle" RELATED [chebi]
+synonym: "Heterocyclic compound" RELATED [kegg.compound]
+synonym: "heterocyclic compounds" RELATED [chebi]
+is_a: CHEBI:33595 ! cyclic compound
+
+[Term]
+id: CHEBI:15377
+name: water
+alt_id: CHEBI:10743
+alt_id: CHEBI:13352
+alt_id: CHEBI:27313
+alt_id: CHEBI:42043
+alt_id: CHEBI:42857
+alt_id: CHEBI:43228
+alt_id: CHEBI:44292
+alt_id: CHEBI:44701
+alt_id: CHEBI:44819
+alt_id: CHEBI:5585
+def: "An oxygen hydride consisting of an oxygen atom that is covalently bonded to two hydrogen atoms" []
+subset: 3:STAR
+synonym: "[OH2]" RELATED [iupac]
+synonym: "acqua" RELATED [chebi]
+synonym: "agua" RELATED [chebi]
+synonym: "aqua" RELATED [chebi]
+synonym: "BOUND WATER" RELATED [pdb-ccd]
+synonym: "dihydridooxygen" RELATED [iupac]
+synonym: "dihydrogen oxide" RELATED [iupac]
+synonym: "eau" RELATED [chebi]
+synonym: "H(2)O" RELATED [uniprot_ft]
+synonym: "H2O" RELATED [kegg.compound]
+synonym: "HOH" RELATED [chebi]
+synonym: "hydrogen hydroxide" RELATED [chebi]
+synonym: "oxidane" EXACT IUPAC:NAME [IUPAC]
+synonym: "oxidane" RELATED IUPAC:NAME [iupac]
+synonym: "Wasser" RELATED [chebi]
+synonym: "WATER" EXACT [PDBeChem]
+synonym: "WATER" RELATED [pdb-ccd]
+synonym: "Water" EXACT [KEGG_COMPOUND]
+synonym: "Water" RELATED [kegg.compound]
+synonym: "water" EXACT IUPAC:NAME [IUPAC]
+synonym: "water" RELATED IUPAC:NAME [iupac]
+xref: cas:7732-18-5 {source="cas"}
+xref: gmelin:117 {source="gmelin"}
+xref: hmdb:HMDB0002111 {source="hmdb"}
+xref: kegg.compound:C00001 {source="kegg.compound"}
+xref: kegg.drug:D00001 {source="kegg.drug"}
+xref: metacyc.compound:WATER {source="metacyc.compound"}
+xref: molbase:1 {source="molbase"}
+xref: pdb-ccd:HOH {source="pdb-ccd"}
+xref: reaxys:3587155 {source="reaxys"}
+xref: wikipedia.en:Water {source="wikipedia.en"}
+is_a: CHEBI:33693 ! oxygen hydride
+is_a: CHEBI:37176 ! mononuclear parent hydride
+is_a: CHEBI:52625 ! inorganic hydroxy compound
+relationship: RO:0000087 CHEBI:48360 ! has role amphiprotic solvent
+relationship: RO:0000087 CHEBI:75771 ! has role mouse metabolite
+relationship: RO:0000087 CHEBI:75772 ! has role Saccharomyces cerevisiae metabolite
+relationship: RO:0000087 CHEBI:76413 ! has role greenhouse gas
+relationship: RO:0000087 CHEBI:76971 ! has role Escherichia coli metabolite
+relationship: RO:0000087 CHEBI:77746 ! has role human metabolite
+relationship: RO:0018033 CHEBI:29412 ! is conjugate base of oxonium
+relationship: RO:0018034 CHEBI:16234 ! is conjugate acid of hydroxide
+property_value: chemrof:charge "0" xsd:integer
+property_value: chemrof:generalized_empirical_formula "H2O" xsd:string
+property_value: chemrof:inchi_key_string "XLYOFNOQVPJJNP-UHFFFAOYSA-N" xsd:string
+property_value: chemrof:inchi_string "InChI=1S/H2O/h1H2" xsd:string
+property_value: chemrof:mass "18.015" xsd:decimal
+property_value: chemrof:monoisotopic_mass "18.01056" xsd:decimal
+property_value: chemrof:smiles_string "[H]O[H]" xsd:string
+
+[Term]
+id: CHEBI:15379
+name: dioxygen
+alt_id: CHEBI:10745
+alt_id: CHEBI:13416
+alt_id: CHEBI:23833
+alt_id: CHEBI:25366
+alt_id: CHEBI:29097
+alt_id: CHEBI:30491
+alt_id: CHEBI:44742
+alt_id: CHEBI:7860
+subset: 3:STAR
+synonym: "[OO]" RELATED [molbase]
+synonym: "dioxygen" EXACT IUPAC:NAME [IUPAC]
+synonym: "dioxygen" RELATED IUPAC:NAME [iupac]
+synonym: "dioxygene" RELATED [chebi]
+synonym: "Disauerstoff" RELATED [chebi]
+synonym: "E 948" RELATED [chebi]
+synonym: "E-948" RELATED [chebi]
+synonym: "E948" RELATED [chebi]
+synonym: "molecular oxygen" RELATED [chebi]
+synonym: "O(2)" RELATED [uniprot_ft]
+synonym: "O2" RELATED [iupac]
+synonym: "O2" RELATED [kegg.compound]
+synonym: "Oxygen" EXACT [KEGG_COMPOUND]
+synonym: "Oxygen" RELATED [kegg.compound]
+synonym: "OXYGEN MOLECULE" RELATED [pdb-ccd]
+xref: cas:7782-44-7 {source="cas"}
+xref: gmelin:485 {source="gmelin"}
+xref: hmdb:HMDB0001377 {source="hmdb"}
+xref: kegg.compound:C00007 {source="kegg.compound"}
+xref: kegg.drug:D00003 {source="kegg.drug"}
+xref: metacyc.compound:OXYGEN-MOLECULE {source="metacyc.compound"}
+xref: molbase:750 {source="molbase"}
+xref: pdb-ccd:OXY {source="pdb-ccd"}
+xref: pubmed:10906528 {source="pubmed"}
+xref: pubmed:16977326 {source="pubmed"}
+xref: pubmed:18210929 {source="pubmed"}
+xref: pubmed:18638417 {source="pubmed"}
+xref: pubmed:19840863 {source="pubmed"}
+xref: pubmed:7710549 {source="pubmed"}
+xref: pubmed:9463773 {source="pubmed"}
+xref: wikipedia.en:Oxygen {source="wikipedia.en"}
+is_a: CHEBI:138675 ! gas molecular entity
+is_a: CHEBI:25362 ! elemental molecule
+is_a: CHEBI:33263 ! diatomic oxygen
+relationship: RO:0000087 CHEBI:27027 ! has role micronutrient
+relationship: RO:0000087 CHEBI:33284 ! has role nutrient
+relationship: RO:0000087 CHEBI:33893 ! has role reagent
+relationship: RO:0000087 CHEBI:35472 ! has role anti-inflammatory drug
+relationship: RO:0000087 CHEBI:63248 ! has role oxidising agent
+relationship: RO:0000087 CHEBI:75772 ! has role Saccharomyces cerevisiae metabolite
+relationship: RO:0000087 CHEBI:77746 ! has role human metabolite
+relationship: RO:0000087 CHEBI:77974 ! has role food packaging gas
+relationship: RO:0018033 CHEBI:29793 ! is conjugate base of hydridodioxygen(1+)
+property_value: chemrof:charge "0" xsd:integer
+property_value: chemrof:generalized_empirical_formula "O2" xsd:string
+property_value: chemrof:inchi_key_string "MYMOFIZGZYHOMD-UHFFFAOYSA-N" xsd:string
+property_value: chemrof:inchi_string "InChI=1S/O2/c1-2" xsd:string
+property_value: chemrof:mass "31.998" xsd:decimal
+property_value: chemrof:monoisotopic_mass "31.98983" xsd:decimal
+property_value: chemrof:smiles_string "O=O" xsd:string
+
+[Term]
+id: CHEBI:15422
+name: ATP
+alt_id: CHEBI:10789
+alt_id: CHEBI:10841
+alt_id: CHEBI:13236
+alt_id: CHEBI:22249
+alt_id: CHEBI:2359
+alt_id: CHEBI:40938
+def: "An adenosine 5'-phosphate in which the 5'-phosphate is a triphosphate group. It is involved in the transportation of chemical energy during metabolic pathways." []
+subset: 3:STAR
+synonym: "adenosine 5'-(tetrahydrogen triphosphate)" EXACT IUPAC:NAME [IUPAC]
+synonym: "adenosine 5'-(tetrahydrogen triphosphate)" RELATED IUPAC:NAME [iupac]
+synonym: "Adenosine 5'-triphosphate" RELATED [kegg.compound]
+synonym: "Adenosine triphosphate" RELATED [chemidplus]
+synonym: "ADENOSINE-5'-TRIPHOSPHATE" RELATED [pdb-ccd]
+synonym: "Adephos" RELATED BRAND:NAME [drugbank] {is_obsolete="true"}
+synonym: "Adetol" RELATED BRAND:NAME [drugbank] {is_obsolete="true"}
+synonym: "Adynol" RELATED BRAND:NAME [drugbank] {is_obsolete="true"}
+synonym: "Atipi" RELATED BRAND:NAME [drugbank] {is_obsolete="true"}
+synonym: "ATP" RELATED [kegg.compound]
+synonym: "Atriphos" RELATED BRAND:NAME [drugbank] {is_obsolete="true"}
+synonym: "Cardenosine" RELATED BRAND:NAME [drugbank] {is_obsolete="true"}
+synonym: "Fosfobion" RELATED BRAND:NAME [drugbank] {is_obsolete="true"}
+synonym: "Glucobasin" RELATED BRAND:NAME [drugbank] {is_obsolete="true"}
+synonym: "H4atp" RELATED [iupac]
+synonym: "Myotriphos" RELATED BRAND:NAME [drugbank] {is_obsolete="true"}
+synonym: "Triadenyl" RELATED BRAND:NAME [drugbank] {is_obsolete="true"}
+synonym: "Triphosphaden" RELATED BRAND:NAME [drugbank] {is_obsolete="true"}
+xref: cas:56-65-5 {source="cas"}
+xref: drugbank:DB00171 {source="drugbank"}
+xref: drugcentral:91 {source="drugcentral"}
+xref: gmelin:34857 {source="gmelin"}
+xref: hmdb:HMDB0000538 {source="hmdb"}
+xref: kegg.compound:C00002 {source="kegg.compound"}
+xref: kegg.drug:D08646 {source="kegg.drug"}
+xref: knapsack:C00001491 {source="knapsack"}
+xref: patent:US3079379 {source="patent"}
+xref: pdb-ccd:ATP {source="pdb-ccd"}
+xref: reaxys:73010 {source="reaxys"}
+xref: wikipedia.en:Adenosine_triphosphate {source="wikipedia.en"}
+is_a: CHEBI:37045 ! purine ribonucleoside 5'-triphosphate
+is_a: CHEBI:37096 ! adenosine 5'-phosphate
+relationship: RO:0000087 CHEBI:23357 ! has role cofactor
+relationship: RO:0000087 CHEBI:27027 ! has role micronutrient
+relationship: RO:0000087 CHEBI:50733 ! has role nutraceutical
+relationship: RO:0000087 CHEBI:78675 ! has role fundamental metabolite
+relationship: RO:0018034 CHEBI:57299 ! is conjugate acid of ATP(3-)
+property_value: chemrof:charge "0" xsd:integer
+property_value: chemrof:generalized_empirical_formula "C10H16N5O13P3" xsd:string
+property_value: chemrof:inchi_key_string "ZKHQWZAMYRWXGA-KQYNXXCUSA-N" xsd:string
+property_value: chemrof:inchi_string "InChI=1S/C10H16N5O13P3/c11-8-5-9(13-2-12-8)15(3-14-5)10-7(17)6(16)4(26-10)1-25-30(21,22)28-31(23,24)27-29(18,19)20/h2-4,6-7,10,16-17H,1H2,(H,21,22)(H,23,24)(H2,11,12,13)(H2,18,19,20)/t4-,6-,7-,10-/m1/s1" xsd:string
+property_value: chemrof:mass "507.182" xsd:decimal
+property_value: chemrof:monoisotopic_mass "506.99575" xsd:decimal
+property_value: chemrof:smiles_string "Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)(O)OP(=O)(O)OP(=O)(O)O)[C@@H](O)[C@H]1O" xsd:string
+
+[Term]
+id: CHEBI:16234
+name: hydroxide
+alt_id: CHEBI:13365
+alt_id: CHEBI:13419
+alt_id: CHEBI:44641
+alt_id: CHEBI:5594
+subset: 3:STAR
+synonym: "HO-" RELATED [kegg.compound]
+synonym: "hydridooxygenate(1-)" EXACT IUPAC:NAME [IUPAC]
+synonym: "hydridooxygenate(1-)" RELATED IUPAC:NAME [iupac]
+synonym: "hydroxide" EXACT IUPAC:NAME [IUPAC]
+synonym: "hydroxide" RELATED IUPAC:NAME [iupac]
+synonym: "HYDROXIDE ION" RELATED [pdb-ccd]
+synonym: "Hydroxide ion" RELATED [kegg.compound]
+synonym: "OH(-)" RELATED [iupac]
+synonym: "OH-" RELATED [kegg.compound]
+synonym: "oxidanide" EXACT IUPAC:NAME [IUPAC]
+synonym: "oxidanide" RELATED IUPAC:NAME [iupac]
+xref: cas:14280-30-9 {source="cas"}
+xref: gmelin:24714 {source="gmelin"}
+xref: kegg.compound:C01328 {source="kegg.compound"}
+xref: pdb-ccd:OH {source="pdb-ccd"}
+is_a: CHEBI:33693 ! oxygen hydride
+relationship: RO:0000087 CHEBI:75771 ! has role mouse metabolite
+relationship: RO:0018033 CHEBI:15377 ! is conjugate base of water
+property_value: chemrof:charge "-1" xsd:integer
+property_value: chemrof:generalized_empirical_formula "HO" xsd:string
+property_value: chemrof:inchi_key_string "XLYOFNOQVPJJNP-UHFFFAOYSA-M" xsd:string
+property_value: chemrof:inchi_string "InChI=1S/H2O/h1H2/p-1" xsd:string
+property_value: chemrof:mass "17.007" xsd:decimal
+property_value: chemrof:monoisotopic_mass "17.00329" xsd:decimal
+property_value: chemrof:smiles_string "[H][O-]" xsd:string
+
+[Term]
+id: CHEBI:16701
+name: nucleoside 5'-phosphate
+alt_id: CHEBI:14674
+alt_id: CHEBI:25603
+alt_id: CHEBI:7650
+def: "A ribosyl or deoxyribosyl derivative of a pyrimidine or purine base in which C-5 of the ribose ring is mono-, di-, tri- or tetra-phosphorylated." []
+subset: 3:STAR
+synonym: "Nucleoside 5'-phosphate" RELATED [kegg.compound]
+synonym: "nucleoside 5'-phosphates" RELATED [chebi]
+xref: kegg.compound:C01117 {source="kegg.compound"}
+is_a: CHEBI:29075 ! mononucleotide
+relationship: RO:0018034 CHEBI:57867 ! is conjugate acid of nucleoside 5'-phosphate dianion
+property_value: chemrof:charge "0" xsd:integer
+property_value: chemrof:generalized_empirical_formula "C5H9O6PR2" xsd:string
+property_value: chemrof:mass "196.095" xsd:decimal
+property_value: chemrof:monoisotopic_mass "196.01367" xsd:decimal
+property_value: chemrof:smiles_string "[1*][C@@H]1O[C@H](COP(=O)(O)O)[C@@H](O)[C@H]1[2*]" xsd:string
+
+[Term]
+id: CHEBI:17326
+name: nucleoside 5'-triphoshate
+alt_id: CHEBI:13411
+alt_id: CHEBI:14677
+alt_id: CHEBI:17035
+alt_id: CHEBI:25610
+alt_id: CHEBI:7442
+alt_id: CHEBI:7655
+subset: 3:STAR
+synonym: "NTP" RELATED [kegg.compound]
+synonym: "Nucleoside triphosphate" RELATED [kegg.compound]
+synonym: "nucleoside triphosphates" RELATED [chebi]
+xref: kegg.compound:C00201 {source="kegg.compound"}
+is_a: CHEBI:25608 ! nucleoside phosphate
+relationship: RO:0000087 CHEBI:75771 ! has role mouse metabolite
+relationship: RO:0018034 CHEBI:58104 ! is conjugate acid of nucleoside 5'-triphoshate(3-)
+property_value: chemrof:charge "0" xsd:integer
+property_value: chemrof:generalized_empirical_formula "C5H12O13P3R" xsd:string
+property_value: chemrof:mass "373.063" xsd:decimal
+property_value: chemrof:monoisotopic_mass "372.94908" xsd:decimal
+property_value: chemrof:smiles_string "*[C@@H]1O[C@H](COP(=O)(O)OP(=O)(O)OP(=O)(O)O)[C@@H](O)[C@H]1O" xsd:string
+
+[Term]
+id: CHEBI:17972
+name: ribonucleoside triphosphate
+alt_id: CHEBI:15047
+alt_id: CHEBI:26559
+alt_id: CHEBI:8846
+subset: 3:STAR
+synonym: "Ribonucleoside triphosphate" RELATED [kegg.compound]
+synonym: "ribonucleoside triphosphates" RELATED [chebi]
+xref: kegg.compound:C03802 {source="kegg.compound"}
+is_a: CHEBI:17326 ! nucleoside 5'-triphoshate
+
+[Term]
+id: CHEBI:22256
+name: adenosine phosphate
+subset: 3:STAR
+synonym: "adenosine phosphates" RELATED [chebi]
+is_a: CHEBI:25608 ! nucleoside phosphate
+is_a: CHEBI:61296 ! adenyl ribonucleotide
+relationship: RO:0018038 CHEBI:16335 ! has functional parent adenosine
+
+[Term]
+id: CHEBI:22563
+name: anion
+def: "A monoatomic or polyatomic species having one or more elementary charges of the electron." []
+subset: 3:STAR
+synonym: "Anion" RELATED [chebi]
+synonym: "anion" EXACT IUPAC:NAME [IUPAC]
+synonym: "anion" RELATED [chebi]
+synonym: "anion" RELATED IUPAC:NAME [iupac]
+synonym: "Anionen" RELATED [chebi]
+synonym: "aniones" RELATED [chebi]
+synonym: "anions" RELATED [iupac]
+is_a: CHEBI:24870 ! ion
+
+[Term]
+id: CHEBI:23367
+name: molecular entity
+def: "Any constitutionally or isotopically distinct atom, molecule, ion, ion pair, radical, radical ion, complex, conformer etc., identifiable as a separately distinguishable entity." []
+subset: 3:STAR
+synonym: "entidad molecular" RELATED [iupac]
+synonym: "entidades moleculares" RELATED [iupac]
+synonym: "entite moleculaire" RELATED [iupac]
+synonym: "molecular entities" RELATED [iupac]
+synonym: "molecular entity" EXACT IUPAC:NAME [IUPAC]
+synonym: "molecular entity" RELATED IUPAC:NAME [iupac]
+synonym: "molekulare Entitaet" RELATED [chebi]
+is_a: CHEBI:24431 ! chemical entity
+
+[Term]
+id: CHEBI:24431
+name: chemical entity
+def: "A chemical entity is a physical entity of interest in chemistry including molecular entities, parts thereof, and chemical substances." []
+subset: 3:STAR
+synonym: "chemical entity" RELATED [uniprot_ft]
+
+[Term]
+id: CHEBI:24532
+name: organic heterocyclic compound
+def: "A cyclic compound having as ring members atoms of carbon and at least of one other element." []
+subset: 3:STAR
+synonym: "organic heterocycle" RELATED [chebi]
+synonym: "organic heterocyclic compounds" RELATED [chebi]
+is_a: CHEBI:33285 ! heteroorganic entity
+is_a: CHEBI:33832 ! organic cyclic compound
+is_a: CHEBI:5686 ! heterocyclic compound
+
+[Term]
+id: CHEBI:24651
+name: hydroxides
+def: "Hydroxides are chemical compounds containing a hydroxy group or salts containing hydroxide (OH<small><sup>−</small></sup>)." []
+subset: 3:STAR
+is_a: CHEBI:25806 ! oxygen molecular entity
+is_a: CHEBI:33608 ! hydrogen molecular entity
+is_a: CHEBI:37577 ! heteroatomic molecular entity
+relationship: BFO:0000051 CHEBI:43176 ! has part hydroxy group
+
+[Term]
+id: CHEBI:24835
+name: inorganic molecular entity
+def: "A molecular entity that contains no carbon." []
+subset: 3:STAR
+synonym: "anorganische Verbindungen" RELATED [chebi]
+synonym: "inorganic compounds" RELATED [chebi]
+synonym: "inorganic entity" RELATED [chebi]
+synonym: "inorganic molecular entities" RELATED [chebi]
+synonym: "inorganics" RELATED [chebi]
+is_a: CHEBI:23367 ! molecular entity
+
+[Term]
+id: CHEBI:24870
+name: ion
+def: "A molecular entity having a net electric charge." []
+subset: 3:STAR
+synonym: "Ion" RELATED [chebi]
+synonym: "ion" EXACT IUPAC:NAME [IUPAC]
+synonym: "ion" RELATED IUPAC:NAME [iupac]
+synonym: "ion" RELATED [chebi]
+synonym: "Ionen" RELATED [chebi]
+synonym: "iones" RELATED [chebi]
+synonym: "ions" RELATED [chebi]
+is_a: CHEBI:23367 ! molecular entity
+
+[Term]
+id: CHEBI:25362
+name: elemental molecule
+def: "A molecule all atoms of which have the same atomic number." []
+subset: 3:STAR
+synonym: "homoatomic molecule" RELATED [chebi]
+synonym: "homoatomic molecules" RELATED [chebi]
+is_a: CHEBI:25367 ! molecule
+is_a: CHEBI:33259 ! elemental molecular entity
+
+[Term]
+id: CHEBI:25367
+name: molecule
+def: "Any polyatomic entity that is an electrically neutral entity consisting of more than one atom." []
+subset: 3:STAR
+synonym: "molecula" RELATED [iupac]
+synonym: "molecule" RELATED [iupac]
+synonym: "molecules" RELATED [iupac]
+synonym: "Molekuel" RELATED [chebi]
+synonym: "neutral molecular compounds" RELATED [iupac]
+is_a: CHEBI:36357 ! polyatomic entity
+
+[Term]
+id: CHEBI:25608
+name: nucleoside phosphate
+def: "A nucleobase-containing molecular entity that is a nucleoside in which one or more of the sugar hydroxy groups has been converted into a mono- or poly-phosphate. The term includes both nucleotides and non-nucleotide nucleoside phosphates." []
+subset: 3:STAR
+synonym: "NMP" RELATED [kegg.compound]
+synonym: "nucleoside phosphates" RELATED [chebi]
+xref: kegg.compound:C01329 {source="kegg.compound"}
+is_a: CHEBI:25703 ! organic phosphate
+is_a: CHEBI:37734 ! phosphoric ester
+is_a: CHEBI:61120 ! nucleobase-containing molecular entity
+relationship: RO:0018038 CHEBI:33838 ! has functional parent nucleoside
+
+[Term]
+id: CHEBI:25696
+name: organic anion
+def: "Any organic ion with a net negative charge." []
+subset: 3:STAR
+synonym: "organic anions" RELATED [chebi]
+is_a: CHEBI:22563 ! anion
+is_a: CHEBI:25699 ! organic ion
+
+[Term]
+id: CHEBI:25699
+name: organic ion
+subset: 3:STAR
+synonym: "organic ions" RELATED [chebi]
+is_a: CHEBI:24870 ! ion
+is_a: CHEBI:50860 ! organic molecular entity
+
+[Term]
+id: CHEBI:25703
+name: organic phosphate
+subset: 3:STAR
+synonym: "organic phosphate" RELATED [chebi]
+synonym: "organic phosphate ester" RELATED [chebi]
+synonym: "organic phosphate esters" RELATED [chebi]
+synonym: "organic phosphates" RELATED [chebi]
+synonym: "organophosphate ester" RELATED [chebi]
+synonym: "organophosphate esters" RELATED [chebi]
+xref: wikipedia.en:Organophosphate {source="wikipedia.en"}
+is_a: CHEBI:25710 ! organophosphorus compound
+is_a: CHEBI:26020 ! phosphate
+is_a: CHEBI:26079 ! phosphoric acid derivative
+
+[Term]
+id: CHEBI:25710
+name: organophosphorus compound
+def: "An organophosphorus compound is formally a compound containing at least one carbon-phosphorus bond, but the term is often extended to include esters and thioesters." []
+subset: 3:STAR
+synonym: "organophosphorus compound" RELATED [chebi]
+synonym: "organophosphorus compounds" RELATED [chebi]
+xref: wikipedia.en:Organophosphorus_compound {source="wikipedia.en"}
+is_a: CHEBI:26082 ! phosphorus molecular entity
+is_a: CHEBI:33285 ! heteroorganic entity
+
+[Term]
+id: CHEBI:25806
+name: oxygen molecular entity
+subset: 3:STAR
+synonym: "oxygen molecular entities" RELATED [chebi]
+synonym: "oxygen molecular entity" RELATED [chebi]
+is_a: CHEBI:33304 ! chalcogen molecular entity
+relationship: BFO:0000051 CHEBI:25805 ! has part oxygen atom
+
+[Term]
+id: CHEBI:25900
+name: aldopentose phosphate
+subset: 3:STAR
+synonym: "aldopentose phosphate" RELATED [chebi]
+synonym: "aldopentose phosphates" RELATED [chebi]
+is_a: CHEBI:35131 ! aldose phosphate
+is_a: CHEBI:84055 ! pentose phosphate
+
+[Term]
+id: CHEBI:26020
+name: phosphate
+def: "Salts and esters of phosphoric and oligophosphoric acids and their chalcogen analogues. In inorganic chemistry, the term is also used to describe anionic coordination entities with phosphorus as central atom." []
+subset: 3:STAR
+synonym: "phosphates" EXACT IUPAC:NAME [IUPAC]
+synonym: "phosphates" RELATED IUPAC:NAME [iupac]
+synonym: "phosphates" RELATED [chebi]
+is_a: CHEBI:26079 ! phosphoric acid derivative
+
+[Term]
+id: CHEBI:26079
+name: phosphoric acid derivative
+subset: 1:STAR
+synonym: "phosphoric acid derivatives" RELATED [chebi]
+synonym: "phosphoric acids" RELATED [chebi]
+is_a: CHEBI:36359 ! phosphorus oxoacid derivative
+relationship: RO:0018038 CHEBI:26078 ! has functional parent phosphoric acid
+
+[Term]
+id: CHEBI:26082
+name: phosphorus molecular entity
+subset: 3:STAR
+synonym: "phosphorus molecular entities" RELATED [chebi]
+is_a: CHEBI:33302 ! pnictogen molecular entity
+relationship: BFO:0000051 CHEBI:28659 ! has part phosphorus atom
+
+[Term]
+id: CHEBI:26393
+name: purine nucleoside triphosphate
+subset: 3:STAR
+synonym: "purine nucleoside triphosphates" RELATED [chebi]
+is_a: CHEBI:17326 ! nucleoside 5'-triphoshate
+
+[Term]
+id: CHEBI:26395
+name: purine nucleotide
+def: "Any nucleotide that has a purine nucleobase." []
+subset: 3:STAR
+synonym: "purine nucleotides" RELATED [chebi]
+is_a: CHEBI:26401 ! purines
+is_a: CHEBI:36976 ! nucleotide
+
+[Term]
+id: CHEBI:26398
+name: purine ribonucleoside triphosphate
+subset: 3:STAR
+synonym: "purine ribonucleoside triphosphates" RELATED [chebi]
+is_a: CHEBI:17972 ! ribonucleoside triphosphate
+is_a: CHEBI:26393 ! purine nucleoside triphosphate
+
+[Term]
+id: CHEBI:26400
+name: purine ribonucleotide
+def: "Any ribonucleotide that has a purine nucleobase." []
+subset: 3:STAR
+synonym: "purine ribonucleotides" RELATED [chebi]
+is_a: CHEBI:26395 ! purine nucleotide
+is_a: CHEBI:26561 ! ribonucleotide
+
+[Term]
+id: CHEBI:26401
+name: purines
+alt_id: CHEBI:13678
+def: "A class of imidazopyrimidines that consists of purine and its substituted derivatives." []
+subset: 3:STAR
+is_a: CHEBI:35875 ! imidazopyrimidine
+property_value: chemrof:charge "0" xsd:integer
+property_value: chemrof:generalized_empirical_formula "C5N4R7" xsd:string
+property_value: chemrof:mass "116.08" xsd:decimal
+property_value: chemrof:monoisotopic_mass "116.0123" xsd:decimal
+property_value: chemrof:smiles_string "*C1C2C(N(*)C(*)N1*)N(*)C(*)N2*" xsd:string
+
+[Term]
+id: CHEBI:26561
+name: ribonucleotide
+subset: 3:STAR
+synonym: "ribonucleotides" RELATED [chebi]
+is_a: CHEBI:26562 ! ribose phosphate
+is_a: CHEBI:36976 ! nucleotide
+
+[Term]
+id: CHEBI:26562
+name: ribose phosphate
+subset: 3:STAR
+synonym: "ribose phosphate" RELATED [chebi]
+synonym: "ribose phosphates" RELATED [chebi]
+is_a: CHEBI:25900 ! aldopentose phosphate
+
+[Term]
+id: CHEBI:26816
+name: carbohydrate phosphate
+subset: 3:STAR
+synonym: "carbohydrate phosphates" RELATED [chebi]
+is_a: CHEBI:25703 ! organic phosphate
+is_a: CHEBI:37734 ! phosphoric ester
+is_a: CHEBI:63299 ! carbohydrate derivative
+
+[Term]
+id: CHEBI:27171
+name: organic heterobicyclic compound
+subset: 3:STAR
+synonym: "heterobicyclic compounds" RELATED [chebi]
+synonym: "organic heterobicyclic compounds" RELATED [chebi]
+is_a: CHEBI:33672 ! heterobicyclic compound
+is_a: CHEBI:38166 ! organic heteropolycyclic compound
+
+[Term]
+id: CHEBI:29075
+name: mononucleotide
+alt_id: CHEBI:14616
+alt_id: CHEBI:25404
+alt_id: CHEBI:6983
+subset: 3:STAR
+synonym: "Mononucleotide" RELATED [kegg.compound]
+synonym: "mononucleotides" RELATED [chebi]
+xref: kegg.compound:C02171 {source="kegg.compound"}
+is_a: CHEBI:36976 ! nucleotide
+
+[Term]
+id: CHEBI:29412
+name: oxonium
+subset: 3:STAR
+synonym: "[OH3](+)" RELATED [molbase]
+synonym: "aquahydrogen(1+)" EXACT IUPAC:NAME [IUPAC]
+synonym: "aquahydrogen(1+)" RELATED IUPAC:NAME [iupac]
+synonym: "H3O(+)" RELATED [iupac]
+synonym: "Hydronium cation" RELATED [nist]
+synonym: "Hydronium ion" RELATED [chemidplus]
+synonym: "oxidanium" EXACT IUPAC:NAME [IUPAC]
+synonym: "oxidanium" RELATED IUPAC:NAME [iupac]
+synonym: "oxonium" EXACT IUPAC:NAME [IUPAC]
+synonym: "oxonium" RELATED IUPAC:NAME [iupac]
+synonym: "trihydridooxygen(1+)" EXACT IUPAC:NAME [IUPAC]
+synonym: "trihydridooxygen(1+)" RELATED IUPAC:NAME [iupac]
+xref: cas:13968-08-6 {source="cas"}
+xref: gmelin:141 {source="gmelin"}
+xref: molbase:1646 {source="molbase"}
+is_a: CHEBI:33693 ! oxygen hydride
+is_a: CHEBI:50313 ! onium cation
+relationship: RO:0018034 CHEBI:15377 ! is conjugate acid of water
+property_value: chemrof:charge "1" xsd:integer
+property_value: chemrof:generalized_empirical_formula "H3O" xsd:string
+property_value: chemrof:inchi_key_string "XLYOFNOQVPJJNP-UHFFFAOYSA-O" xsd:string
+property_value: chemrof:inchi_string "InChI=1S/H2O/h1H2/p+1" xsd:string
+property_value: chemrof:mass "19.023" xsd:decimal
+property_value: chemrof:monoisotopic_mass "19.01784" xsd:decimal
+property_value: chemrof:smiles_string "[H][O+]([H])[H]" xsd:string
+
+[Term]
+id: CHEBI:29793
+name: hydridodioxygen(1+)
+subset: 3:STAR
+synonym: "[HO2](+)" RELATED [chebi]
+synonym: "dioxidenium" EXACT IUPAC:NAME [IUPAC]
+synonym: "dioxidenium" RELATED IUPAC:NAME [iupac]
+synonym: "HO2(+)" RELATED [iupac]
+synonym: "HOO(+)" RELATED [chebi]
+synonym: "hydridodioxygen(1+)" EXACT IUPAC:NAME [IUPAC]
+synonym: "hydridodioxygen(1+)" RELATED IUPAC:NAME [iupac]
+xref: gmelin:508 {source="gmelin"}
+is_a: CHEBI:33693 ! oxygen hydride
+relationship: RO:0018034 CHEBI:15379 ! is conjugate acid of dioxygen
+property_value: chemrof:charge "1" xsd:integer
+property_value: chemrof:generalized_empirical_formula "HO2" xsd:string
+property_value: chemrof:inchi_key_string "MYMOFIZGZYHOMD-UHFFFAOYSA-O" xsd:string
+property_value: chemrof:inchi_string "InChI=1S/O2/c1-2/p+1" xsd:string
+property_value: chemrof:mass "33.006" xsd:decimal
+property_value: chemrof:monoisotopic_mass "32.99711" xsd:decimal
+property_value: chemrof:smiles_string "[H][O+]=O" xsd:string
+
+[Term]
+id: CHEBI:30616
+name: ATP(4-)
+def: "A nucleoside triphosphate(4−) obtained by global deprotonation of the triphosphate OH groups of ATP; major species present at pH 7.3." []
+subset: 3:STAR
+synonym: "adenosine 5'-triphosphate(4-)" EXACT IUPAC:NAME [IUPAC]
+synonym: "adenosine 5'-triphosphate(4-)" RELATED IUPAC:NAME [iupac]
+synonym: "ATP" RELATED [uniprot_ft]
+synonym: "atp" RELATED [iupac]
+xref: beilstein:3581767 {source="beilstein"}
+xref: gmelin:342798 {source="gmelin"}
+is_a: CHEBI:61557 ! nucleoside 5'-triphoshate(4-)
+relationship: RO:0000087 CHEBI:23357 ! has role cofactor
+relationship: RO:0000087 CHEBI:77746 ! has role human metabolite
+relationship: RO:0000087 CHEBI:78675 ! has role fundamental metabolite
+relationship: RO:0018033 CHEBI:57299 ! is conjugate base of ATP(3-)
+property_value: chemrof:charge "-4" xsd:integer
+property_value: chemrof:generalized_empirical_formula "C10H12N5O13P3" xsd:string
+property_value: chemrof:inchi_key_string "ZKHQWZAMYRWXGA-KQYNXXCUSA-J" xsd:string
+property_value: chemrof:inchi_string "InChI=1S/C10H16N5O13P3/c11-8-5-9(13-2-12-8)15(3-14-5)10-7(17)6(16)4(26-10)1-25-30(21,22)28-31(23,24)27-29(18,19)20/h2-4,6-7,10,16-17H,1H2,(H,21,22)(H,23,24)(H2,11,12,13)(H2,18,19,20)/p-4/t4-,6-,7-,10-/m1/s1" xsd:string
+property_value: chemrof:mass "503.15" xsd:decimal
+property_value: chemrof:monoisotopic_mass "502.96664" xsd:decimal
+property_value: chemrof:smiles_string "Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)([O-])OP(=O)([O-])OP(=O)([O-])[O-])[C@@H](O)[C@H]1O" xsd:string
+
+[Term]
+id: CHEBI:33241
+name: oxoacid derivative
+subset: 3:STAR
+synonym: "oxoacid derivatives" RELATED [chebi]
+is_a: CHEBI:37577 ! heteroatomic molecular entity
+relationship: RO:0018038 CHEBI:24833 ! has functional parent oxoacid
+
+[Term]
+id: CHEBI:33242
+name: inorganic hydride
+subset: 3:STAR
+synonym: "inorganic hydrides" RELATED [chebi]
+is_a: CHEBI:24835 ! inorganic molecular entity
+is_a: CHEBI:33692 ! hydrides
+
+[Term]
+id: CHEBI:33259
+name: elemental molecular entity
+def: "A molecular entity all atoms of which have the same atomic number." []
+subset: 3:STAR
+synonym: "homoatomic entity" RELATED [chebi]
+synonym: "homoatomic molecular entities" RELATED [chebi]
+synonym: "homoatomic molecular entity" RELATED [chebi]
+is_a: CHEBI:23367 ! molecular entity
+
+[Term]
+id: CHEBI:33262
+name: elemental oxygen
+subset: 3:STAR
+is_a: CHEBI:24835 ! inorganic molecular entity
+is_a: CHEBI:25806 ! oxygen molecular entity
+is_a: CHEBI:33259 ! elemental molecular entity
+
+[Term]
+id: CHEBI:33263
+name: diatomic oxygen
+subset: 3:STAR
+is_a: CHEBI:33262 ! elemental oxygen
+property_value: chemrof:charge "0" xsd:integer
+property_value: chemrof:generalized_empirical_formula "O2" xsd:string
+property_value: chemrof:mass "31.999" xsd:decimal
+property_value: chemrof:monoisotopic_mass "31.98983" xsd:decimal
+
+[Term]
+id: CHEBI:33285
+name: heteroorganic entity
+def: "A heteroorganic entity is an organic molecular entity in which carbon atoms or organic groups are bonded directly to one or more heteroatoms." []
+subset: 3:STAR
+synonym: "heteroorganic entities" RELATED [chebi]
+synonym: "organoelement compounds" RELATED [chebi]
+is_a: CHEBI:50860 ! organic molecular entity
+
+[Term]
+id: CHEBI:33302
+name: pnictogen molecular entity
+def: "A p-block molecular entity containing any pnictogen." []
+subset: 3:STAR
+synonym: "pnictogen molecular entities" RELATED [chebi]
+synonym: "pnictogen molecular entity" RELATED [chebi]
+is_a: CHEBI:33675 ! p-block molecular entity
+relationship: BFO:0000051 CHEBI:33300 ! has part pnictogen
+
+[Term]
+id: CHEBI:33304
+name: chalcogen molecular entity
+def: "Any p-block molecular entity containing a chalcogen." []
+subset: 3:STAR
+synonym: "chalcogen compounds" RELATED [chebi]
+synonym: "chalcogen molecular entities" RELATED [chebi]
+synonym: "chalcogen molecular entity" RELATED [chebi]
+is_a: CHEBI:33675 ! p-block molecular entity
+relationship: BFO:0000051 CHEBI:33303 ! has part chalcogen
+
+[Term]
+id: CHEBI:33447
+name: phospho sugar
+alt_id: CHEBI:15132
+alt_id: CHEBI:16442
+alt_id: CHEBI:25406
+alt_id: CHEBI:26086
+alt_id: CHEBI:9320
+def: "Any monosaccharide containing an alcoholic hydroxy group esterified with phosphoric acid." []
+subset: 3:STAR
+synonym: "monosaccharide phosphates" RELATED [chebi]
+synonym: "phospho sugar" RELATED [chebi]
+synonym: "phospho sugars" RELATED [chebi]
+synonym: "phosphorylated sugar" RELATED [chebi]
+synonym: "phosphorylated sugars" RELATED [chebi]
+synonym: "phosphosugar" RELATED [chebi]
+synonym: "phosphosugars" RELATED [chebi]
+xref: kegg.compound:C00934 {source="kegg.compound"}
+xref: pubmed:18186488 {source="pubmed"}
+is_a: CHEBI:26816 ! carbohydrate phosphate
+is_a: CHEBI:63367 ! monosaccharide derivative
+
+[Term]
+id: CHEBI:33579
+name: main group molecular entity
+def: "A molecular entity containing one or more atoms from any of groups 1, 2, 13, 14, 15, 16, 17, and 18 of the periodic table." []
+subset: 3:STAR
+synonym: "main group compounds" RELATED [chebi]
+synonym: "main group molecular entities" RELATED [chebi]
+is_a: CHEBI:23367 ! molecular entity
+relationship: BFO:0000051 CHEBI:33318 ! has part main group element atom
+
+[Term]
+id: CHEBI:33582
+name: carbon group molecular entity
+subset: 3:STAR
+synonym: "carbon group molecular entities" RELATED [chebi]
+synonym: "carbon group molecular entity" RELATED [chebi]
+is_a: CHEBI:33675 ! p-block molecular entity
+relationship: BFO:0000051 CHEBI:33306 ! has part carbon group element atom
+
+[Term]
+id: CHEBI:33595
+name: cyclic compound
+def: "Any molecule that consists of a series of atoms joined together to form a ring." []
+subset: 3:STAR
+synonym: "cyclic compounds" RELATED [chebi]
+xref: wikipedia.en:Cyclic_compound {source="wikipedia.en"}
+is_a: CHEBI:25367 ! molecule
+
+[Term]
+id: CHEBI:33608
+name: hydrogen molecular entity
+subset: 3:STAR
+synonym: "hydrogen compounds" RELATED [chebi]
+synonym: "hydrogen molecular entities" RELATED [chebi]
+is_a: CHEBI:33674 ! s-block molecular entity
+relationship: BFO:0000051 CHEBI:49637 ! has part hydrogen atom
+
+[Term]
+id: CHEBI:33635
+name: polycyclic compound
+subset: 3:STAR
+synonym: "polycyclic compounds" RELATED [chebi]
+is_a: CHEBI:33595 ! cyclic compound
+
+[Term]
+id: CHEBI:33636
+name: bicyclic compound
+def: "A molecule that features two fused rings." []
+subset: 3:STAR
+synonym: "bicyclic compounds" RELATED [chebi]
+is_a: CHEBI:33595 ! cyclic compound
+
+[Term]
+id: CHEBI:33655
+name: aromatic compound
+def: "A cyclically conjugated molecular entity with a stability (due to delocalization) significantly greater than that of a hypothetical localized structure (e.g. Kekulé structure) is said to possess aromatic character." []
+subset: 3:STAR
+synonym: "aromatic compounds" EXACT IUPAC:NAME [IUPAC]
+synonym: "aromatic compounds" RELATED IUPAC:NAME [iupac]
+synonym: "aromatic molecular entity" EXACT IUPAC:NAME [IUPAC]
+synonym: "aromatic molecular entity" RELATED IUPAC:NAME [iupac]
+synonym: "aromatics" RELATED [chebi]
+synonym: "aromatische Verbindungen" RELATED [chebi]
+is_a: CHEBI:33595 ! cyclic compound
+
+[Term]
+id: CHEBI:33659
+name: organic aromatic compound
+subset: 3:STAR
+synonym: "organic aromatic compounds" RELATED [chebi]
+is_a: CHEBI:33655 ! aromatic compound
+is_a: CHEBI:33832 ! organic cyclic compound
+
+[Term]
+id: CHEBI:33671
+name: heteropolycyclic compound
+def: "A polycyclic compound in which at least one of the rings contains at least one non-carbon atom." []
+subset: 3:STAR
+synonym: "heteropolycyclic compounds" EXACT IUPAC:NAME [IUPAC]
+synonym: "heteropolycyclic compounds" RELATED IUPAC:NAME [iupac]
+synonym: "polyheterocyclic compounds" RELATED [chebi]
+is_a: CHEBI:33635 ! polycyclic compound
+is_a: CHEBI:5686 ! heterocyclic compound
+
+[Term]
+id: CHEBI:33672
+name: heterobicyclic compound
+def: "A bicyclic compound in which at least one of the rings contains at least one skeletal heteroatom." []
+subset: 3:STAR
+synonym: "heterobicyclic compounds" EXACT IUPAC:NAME [IUPAC]
+synonym: "heterobicyclic compounds" RELATED IUPAC:NAME [iupac]
+is_a: CHEBI:33636 ! bicyclic compound
+is_a: CHEBI:5686 ! heterocyclic compound
+
+[Term]
+id: CHEBI:33674
+name: s-block molecular entity
+def: "An s-block molecular entity is a molecular entity containing one or more atoms of an s-block element." []
+subset: 3:STAR
+synonym: "s-block compounds" RELATED [chebi]
+synonym: "s-block molecular entities" RELATED [chebi]
+synonym: "s-block molecular entity" RELATED [chebi]
+is_a: CHEBI:33579 ! main group molecular entity
+relationship: BFO:0000051 CHEBI:33559 ! has part s-block element atom
+
+[Term]
+id: CHEBI:33675
+name: p-block molecular entity
+def: "A main group molecular entity that contains one or more atoms of a p-block element." []
+subset: 3:STAR
+synonym: "p-block compounds" RELATED [chebi]
+synonym: "p-block molecular entities" RELATED [chebi]
+synonym: "p-block molecular entitiy" RELATED [chebi]
+is_a: CHEBI:33579 ! main group molecular entity
+relationship: BFO:0000051 CHEBI:33560 ! has part p-block element atom
+
+[Term]
+id: CHEBI:33692
+name: hydrides
+def: "Hydrides are chemical compounds of hydrogen with other chemical elements." []
+subset: 3:STAR
+is_a: CHEBI:33608 ! hydrogen molecular entity
+is_a: CHEBI:37577 ! heteroatomic molecular entity
+
+[Term]
+id: CHEBI:33693
+name: oxygen hydride
+subset: 3:STAR
+synonym: "hydrides of oxygen" RELATED [chebi]
+synonym: "oxygen hydride" RELATED [chebi]
+synonym: "oxygen hydrides" RELATED [chebi]
+is_a: CHEBI:36902 ! chalcogen hydride
+
+[Term]
+id: CHEBI:33832
+name: organic cyclic compound
+def: "Any organic molecule that consists of atoms connected in the form of a ring." []
+subset: 3:STAR
+synonym: "organic cyclic compounds" RELATED [chebi]
+is_a: CHEBI:33595 ! cyclic compound
+is_a: CHEBI:72695 ! organic molecule
+
+[Term]
+id: CHEBI:33833
+name: heteroarene
+def: "A heterocyclic compound formally derived from an arene by replacement of one or more methine (‒C=) and/or vinylene (‒CH=CH‒) groups by trivalent or divalent heteroatoms, respectively, in such a way as to maintain the continuous π-electron system characteristic of aromatic systems and a number of out-of-plane π-electrons corresponding to the Hückel rule (4<em>n</em>+2)." []
+subset: 3:STAR
+synonym: "hetarenes" RELATED [iupac]
+synonym: "heteroarenes" EXACT IUPAC:NAME [IUPAC]
+synonym: "heteroarenes" RELATED IUPAC:NAME [iupac]
+is_a: CHEBI:24532 ! organic heterocyclic compound
+is_a: CHEBI:33659 ! organic aromatic compound
+
+[Term]
+id: CHEBI:35131
+name: aldose phosphate
+subset: 3:STAR
+synonym: "aldose phosphates" RELATED [chebi]
+is_a: CHEBI:33447 ! phospho sugar
+
+[Term]
+id: CHEBI:35352
+name: organonitrogen compound
+def: "Any heteroorganic entity containing at least one carbon-nitrogen bond." []
+subset: 3:STAR
+synonym: "organonitrogen compounds" EXACT IUPAC:NAME [IUPAC]
+synonym: "organonitrogen compounds" RELATED IUPAC:NAME [iupac]
+synonym: "organonitrogens" RELATED [chebi]
+is_a: CHEBI:33285 ! heteroorganic entity
+is_a: CHEBI:51143 ! nitrogen molecular entity
+
+[Term]
+id: CHEBI:35701
+name: ester
+alt_id: CHEBI:23960
+alt_id: CHEBI:4859
+def: "A compound formally derived from an oxoacid R<small><sub><em>k</em></sub></small>E(=O)<small><sub><em>l</em></sub></small>(OH)<small><sub><em>m</em></sub></small> (<em>l</em> > 0) and an alcohol, phenol, heteroarenol, or enol by linking with formal loss of water from an acidic hydroxy group of the former and a hydroxy group of the latter." []
+subset: 3:STAR
+synonym: "Ester" RELATED [kegg.compound]
+synonym: "esters" RELATED [chebi]
+xref: kegg.compound:C00287 {source="kegg.compound"}
+xref: wikipedia.en:Ester {source="wikipedia.en"}
+is_a: CHEBI:36963 ! organooxygen compound
+
+[Term]
+id: CHEBI:35875
+name: imidazopyrimidine
+subset: 3:STAR
+synonym: "imidazopyrimidines" RELATED [chebi]
+is_a: CHEBI:27171 ! organic heterobicyclic compound
+is_a: CHEBI:33833 ! heteroarene
+is_a: CHEBI:38101 ! organonitrogen heterocyclic compound
+
+[Term]
+id: CHEBI:36357
+name: polyatomic entity
+def: "Any molecular entity consisting of more than one atom." []
+subset: 3:STAR
+synonym: "polyatomic entities" RELATED [chebi]
+is_a: CHEBI:23367 ! molecular entity
+relationship: BFO:0000051 CHEBI:24433 ! has part group
+
+[Term]
+id: CHEBI:36359
+name: phosphorus oxoacid derivative
+subset: 3:STAR
+synonym: "phosphorus oxoacid derivative" RELATED [chebi]
+is_a: CHEBI:33241 ! oxoacid derivative
+is_a: CHEBI:36360 ! phosphorus oxoacids and derivatives
+relationship: RO:0018038 CHEBI:33457 ! has functional parent phosphorus oxoacid
+
+[Term]
+id: CHEBI:36360
+name: phosphorus oxoacids and derivatives
+subset: 1:STAR
+synonym: "phosphorus oxoacids and derivatives" RELATED [chebi]
+is_a: CHEBI:26082 ! phosphorus molecular entity
+
+[Term]
+id: CHEBI:36902
+name: chalcogen hydride
+subset: 3:STAR
+synonym: "chalcogen hydride" RELATED [chebi]
+synonym: "chalcogen hydrides" RELATED [chebi]
+is_a: CHEBI:33242 ! inorganic hydride
+is_a: CHEBI:33304 ! chalcogen molecular entity
+
+[Term]
+id: CHEBI:36962
+name: organochalcogen compound
+def: "An organochalcogen compound is a compound containing at least one carbon-chalcogen bond." []
+subset: 3:STAR
+synonym: "organochalcogen compound" RELATED [chebi]
+synonym: "organochalcogen compounds" RELATED [chebi]
+is_a: CHEBI:33285 ! heteroorganic entity
+is_a: CHEBI:33304 ! chalcogen molecular entity
+
+[Term]
+id: CHEBI:36963
+name: organooxygen compound
+def: "An organochalcogen compound containing at least one carbon-oxygen bond." []
+subset: 3:STAR
+synonym: "organooxygen compound" RELATED [chebi]
+synonym: "organooxygen compounds" RELATED [chebi]
+xref: pubmed:17586126 {source="pubmed"}
+is_a: CHEBI:25806 ! oxygen molecular entity
+is_a: CHEBI:36962 ! organochalcogen compound
+
+[Term]
+id: CHEBI:36976
+name: nucleotide
+alt_id: CHEBI:13215
+alt_id: CHEBI:13663
+alt_id: CHEBI:7656
+def: "A nucleotide is a nucleoside phosphate resulting from the condensation of the 3 or 5 hydroxy group of a nucleoside with phosphoric acid." []
+subset: 3:STAR
+synonym: "Nucleotide" RELATED [kegg.compound]
+synonym: "nucleotides" RELATED [chebi]
+xref: kegg.compound:C00215 {source="kegg.compound"}
+xref: wikipedia.en:Nucleotide {source="wikipedia.en"}
+is_a: CHEBI:25608 ! nucleoside phosphate
+
+[Term]
+id: CHEBI:37015
+name: ribonucleoside 5'-phosphate
+subset: 3:STAR
+synonym: "ribonucleoside 5'-phosphates" RELATED [chebi]
+is_a: CHEBI:16701 ! nucleoside 5'-phosphate
+is_a: CHEBI:26561 ! ribonucleotide
+
+[Term]
+id: CHEBI:37045
+name: purine ribonucleoside 5'-triphosphate
+subset: 3:STAR
+synonym: "purine ribonucleoside 5'-triphosphates" RELATED [chebi]
+is_a: CHEBI:26398 ! purine ribonucleoside triphosphate
+is_a: CHEBI:26400 ! purine ribonucleotide
+is_a: CHEBI:37076 ! ribonucleoside 5'-triphosphate
+
+[Term]
+id: CHEBI:37076
+name: ribonucleoside 5'-triphosphate
+subset: 3:STAR
+synonym: "ribonucleoside 5'-triphosphates" RELATED [chebi]
+is_a: CHEBI:37015 ! ribonucleoside 5'-phosphate
+
+[Term]
+id: CHEBI:37096
+name: adenosine 5'-phosphate
+subset: 3:STAR
+synonym: "adenosine 5'-phosphates" RELATED [chebi]
+is_a: CHEBI:22256 ! adenosine phosphate
+
+[Term]
+id: CHEBI:37176
+name: mononuclear parent hydride
+subset: 3:STAR
+synonym: "mononuclear hydride" RELATED [chebi]
+synonym: "mononuclear hydrides" RELATED [iupac]
+synonym: "mononuclear parent hydrides" EXACT IUPAC:NAME [IUPAC]
+synonym: "mononuclear parent hydrides" RELATED IUPAC:NAME [iupac]
+is_a: CHEBI:33692 ! hydrides
+
+[Term]
+id: CHEBI:37577
+name: heteroatomic molecular entity
+def: "A molecular entity consisting of two or more chemical elements." []
+subset: 3:STAR
+synonym: "chemical compound" RELATED [chebi]
+synonym: "heteroatomic molecular entities" RELATED [chebi]
+is_a: CHEBI:36357 ! polyatomic entity
+
+[Term]
+id: CHEBI:37734
+name: phosphoric ester
+alt_id: CHEBI:26019
+subset: 1:STAR
+synonym: "phosphate esters" RELATED [chebi]
+synonym: "phosphoric esters" RELATED [chebi]
+is_a: CHEBI:26079 ! phosphoric acid derivative
+is_a: CHEBI:35701 ! ester
+
+[Term]
+id: CHEBI:38101
+name: organonitrogen heterocyclic compound
+def: "Any organonitrogen compound containing a cyclic component with nitrogen and at least one other element as ring member atoms." []
+subset: 3:STAR
+synonym: "heterocyclic organonitrogen compounds" RELATED [chebi]
+synonym: "organonitrogen heterocyclic compounds" RELATED [chebi]
+is_a: CHEBI:24532 ! organic heterocyclic compound
+is_a: CHEBI:35352 ! organonitrogen compound
+
+[Term]
+id: CHEBI:38166
+name: organic heteropolycyclic compound
+alt_id: CHEBI:25429
+alt_id: CHEBI:38075
+subset: 3:STAR
+synonym: "organic heteropolycyclic compounds" RELATED [chebi]
+is_a: CHEBI:24532 ! organic heterocyclic compound
+is_a: CHEBI:33671 ! heteropolycyclic compound
+
+[Term]
+id: CHEBI:50312
+name: onium compound
+subset: 1:STAR
+synonym: "onium compound" RELATED [chebi]
+synonym: "onium compounds" EXACT IUPAC:NAME [IUPAC]
+synonym: "onium compounds" RELATED [chebi]
+synonym: "onium compounds" RELATED IUPAC:NAME [iupac]
+is_a: CHEBI:37577 ! heteroatomic molecular entity
+
+[Term]
+id: CHEBI:50313
+name: onium cation
+def: "Mononuclear cations derived by addition of a hydron to a mononuclear parent hydride of the pnictogen, chalcogen and halogen families." []
+subset: 3:STAR
+synonym: "onium cations" EXACT IUPAC:NAME [IUPAC]
+synonym: "onium cations" RELATED [chebi]
+synonym: "onium cations" RELATED IUPAC:NAME [iupac]
+synonym: "onium ion" RELATED [chebi]
+synonym: "onium ions" RELATED [chebi]
+is_a: CHEBI:50312 ! onium compound
+
+[Term]
+id: CHEBI:50860
+name: organic molecular entity
+alt_id: CHEBI:25700
+alt_id: CHEBI:33244
+def: "Any molecular entity that contains carbon." []
+subset: 3:STAR
+synonym: "organic compounds" RELATED [chebi]
+synonym: "organic entity" RELATED [chebi]
+synonym: "organic molecular entities" RELATED [chebi]
+is_a: CHEBI:33582 ! carbon group molecular entity
+relationship: BFO:0000051 CHEBI:27594 ! has part carbon atom
+
+[Term]
+id: CHEBI:51143
+name: nitrogen molecular entity
+alt_id: CHEBI:25556
+alt_id: CHEBI:7594
+subset: 3:STAR
+synonym: "nitrogen compounds" RELATED [chebi]
+synonym: "nitrogen molecular entities" RELATED [chebi]
+synonym: "Nitrogenous compounds" RELATED [kegg.compound]
+xref: kegg.compound:C06061 {source="kegg.compound"}
+is_a: CHEBI:33302 ! pnictogen molecular entity
+relationship: BFO:0000051 CHEBI:25555 ! has part nitrogen atom
+
+[Term]
+id: CHEBI:52625
+name: inorganic hydroxy compound
+subset: 3:STAR
+synonym: "inorganic hydroxides" RELATED [chebi]
+is_a: CHEBI:24651 ! hydroxides
+is_a: CHEBI:24835 ! inorganic molecular entity
+
+[Term]
+id: CHEBI:57299
+name: ATP(3-)
+def: "A ribonucleoside triphosphate oxoanion that is the trianion of adenosine 5'-triphosphate arising from deprotonation of three of the four free triphosphate OH groups." []
+subset: 3:STAR
+xref: beilstein:9535056 {source="beilstein"}
+is_a: CHEBI:59724 ! ribonucleoside triphosphate oxoanion
+relationship: RO:0000087 CHEBI:23357 ! has role cofactor
+relationship: RO:0000087 CHEBI:77746 ! has role human metabolite
+relationship: RO:0000087 CHEBI:78675 ! has role fundamental metabolite
+relationship: RO:0018033 CHEBI:15422 ! is conjugate base of ATP
+relationship: RO:0018033 CHEBI:237958 ! is conjugate base of ({[(2R,3S,4R,5R)-3,4-dihydroxy-5-(9H-purin-9-yl)oxolan-2-yl]methyl phosphonato}oxy)(phosphonatooxy)phosphinate
+relationship: RO:0018034 CHEBI:30616 ! is conjugate acid of ATP(4-)
+property_value: chemrof:charge "-3" xsd:integer
+property_value: chemrof:generalized_empirical_formula "C10H13N5O13P3" xsd:string
+property_value: chemrof:inchi_key_string "ZKHQWZAMYRWXGA-KQYNXXCUSA-K" xsd:string
+property_value: chemrof:inchi_string "InChI=1S/C10H16N5O13P3/c11-8-5-9(13-2-12-8)15(3-14-5)10-7(17)6(16)4(26-10)1-25-30(21,22)28-31(23,24)27-29(18,19)20/h2-4,6-7,10,16-17H,1H2,(H,21,22)(H,23,24)(H2,11,12,13)(H2,18,19,20)/p-3/t4-,6-,7-,10-/m1/s1" xsd:string
+property_value: chemrof:mass "504.158" xsd:decimal
+property_value: chemrof:monoisotopic_mass "503.97392" xsd:decimal
+property_value: chemrof:smiles_string "Nc1ncnc2c1ncn2[C@@H]1O[C@H](COP(=O)([O-])OP(=O)([O-])OP(=O)([O-])O)[C@@H](O)[C@H]1O" xsd:string
+
+[Term]
+id: CHEBI:58945
+name: organophosphate oxoanion
+def: "An organic phosphoric acid derivative in which one or more oxygen atoms of the phosphate group(s) has been deprotonated." []
+subset: 3:STAR
+synonym: "organophosphate oxoanions" RELATED [chebi]
+is_a: CHEBI:25696 ! organic anion
+is_a: CHEBI:26079 ! phosphoric acid derivative
+
+[Term]
+id: CHEBI:59724
+name: ribonucleoside triphosphate oxoanion
+def: "An organophosphate anion resulting from deprotonation of at least one of the acidic hydroxy groups from the triphosphate moiety of a nucleoside triphosphate." []
+subset: 3:STAR
+synonym: "ribonucleoside triphosphate anion" RELATED [chebi]
+synonym: "ribonucleoside triphosphate anions" RELATED [chebi]
+synonym: "ribonucleoside triphosphate oxoanions" RELATED [chebi]
+is_a: CHEBI:58945 ! organophosphate oxoanion
+
+[Term]
+id: CHEBI:61120
+name: nucleobase-containing molecular entity
+def: "Any compound that has a nucleobase as a part." []
+subset: 3:STAR
+synonym: "nucleobase-containing compound" RELATED [submitter]
+synonym: "nucleobase-containing compounds" RELATED [chebi]
+synonym: "nucleobase-containing molecular entities" RELATED [chebi]
+is_a: CHEBI:33833 ! heteroarene
+is_a: CHEBI:51143 ! nitrogen molecular entity
+relationship: RO:0018038 CHEBI:18282 ! has functional parent nucleobase
+
+[Term]
+id: CHEBI:61293
+name: adenyl nucleotide
+def: "A  nucleotide having adenine as the base." []
+subset: 3:STAR
+synonym: "adenine nucleotide" RELATED [submitter]
+is_a: CHEBI:26395 ! purine nucleotide
+
+[Term]
+id: CHEBI:61296
+name: adenyl ribonucleotide
+def: "A purine riboncleotide where adenine is the purine." []
+subset: 3:STAR
+synonym: "adenine ribonucleotide" RELATED [submitter]
+is_a: CHEBI:26400 ! purine ribonucleotide
+is_a: CHEBI:61293 ! adenyl nucleotide
+
+[Term]
+id: CHEBI:61557
+name: nucleoside 5'-triphoshate(4-)
+def: "A ribonucleoside triphosphate oxoanion arising from global deprotonation of the  triphosphate groups of any nucleoside triphosphate; major species at pH 7.3." []
+subset: 3:STAR
+synonym: "a ribonucleoside 5'-triphosphate" RELATED [uniprot_ft]
+synonym: "NTP tetraanion" RELATED [chebi]
+synonym: "NTP(4-)" RELATED [submitter]
+synonym: "nucleoside 5'-triphosphate tetraanion" RELATED [chebi]
+synonym: "nucleoside triphosphate(4-)" RELATED [chebi]
+is_a: CHEBI:59724 ! ribonucleoside triphosphate oxoanion
+relationship: RO:0018033 CHEBI:58104 ! is conjugate base of nucleoside 5'-triphoshate(3-)
+property_value: chemrof:charge "-4" xsd:integer
+property_value: chemrof:generalized_empirical_formula "C5H8O13P3R" xsd:string
+property_value: chemrof:mass "369.031" xsd:decimal
+property_value: chemrof:monoisotopic_mass "368.91778" xsd:decimal
+property_value: chemrof:smiles_string "*[C@@H]1O[C@H](COP(=O)([O-])OP(=O)([O-])OP(=O)([O-])[O-])[C@@H](O)[C@H]1O" xsd:string
+
+[Term]
+id: CHEBI:63299
+name: carbohydrate derivative
+def: "Any organooxygen compound derived from a carbohydrate by replacement of one or more hydroxy group(s) by an amino group, a thiol group or similar heteroatomic groups. The term also includes derivatives of these compounds." []
+subset: 3:STAR
+synonym: "carbohydrate derivatives" RELATED [chebi]
+synonym: "derivatised carbohydrate" RELATED [chebi]
+synonym: "derivatised carbohydrates" RELATED [chebi]
+synonym: "derivatized carbohydrate" RELATED [chebi]
+synonym: "derivatized carbohydrates" RELATED [chebi]
+is_a: CHEBI:78616 ! carbohydrates and carbohydrate derivatives
+relationship: RO:0018038 CHEBI:16646 ! has functional parent carbohydrate
+
+[Term]
+id: CHEBI:63367
+name: monosaccharide derivative
+def: "A carbohydrate derivative that is formally obtained from a monosaccharide." []
+subset: 3:STAR
+synonym: "monosaccharide derivatives" RELATED [chebi]
+is_a: CHEBI:63299 ! carbohydrate derivative
+relationship: RO:0018038 CHEBI:35381 ! has functional parent monosaccharide
+
+[Term]
+id: CHEBI:63409
+name: pentose derivative
+def: "A monosaccharide derivative that is formally obtained from a pentose." []
+subset: 3:STAR
+synonym: "pentose derivatives" RELATED [chebi]
+is_a: CHEBI:63367 ! monosaccharide derivative
+relationship: RO:0018038 CHEBI:25901 ! has functional parent pentose
+
+[Term]
+id: CHEBI:72695
+name: organic molecule
+def: "Any molecule that consists of at least one carbon atom as part of the electrically neutral entity." []
+subset: 3:STAR
+synonym: "organic compound" RELATED [chebi]
+synonym: "organic compounds" RELATED [chebi]
+synonym: "organic molecules" RELATED [chebi]
+is_a: CHEBI:25367 ! molecule
+is_a: CHEBI:50860 ! organic molecular entity
+
+[Term]
+id: CHEBI:78616
+name: carbohydrates and carbohydrate derivatives
+def: "Any organooxygen compound that is a polyhydroxy-aldehyde or -ketone, or a compound derived from one. Carbohydrates contain only carbon, hydrogen and oxygen and usually have an empirical formula C<small><sub><em>m</em></sub></small>(H<small><sub>2</sub></small>O)<small><sub><em>n</em></sub></small>; carbohydrate derivatives may contain other elements by substitution or condensation." []
+subset: 3:STAR
+synonym: "carbohydrates and derivatives" RELATED [chebi]
+synonym: "carbohydrates and their derivatives" RELATED [chebi]
+is_a: CHEBI:36963 ! organooxygen compound
+
+[Term]
+id: CHEBI:84055
+name: pentose phosphate
+def: "Any phospho sugar that is the phosphate derivative of pentose." []
+subset: 3:STAR
+synonym: "pentose phosphates" RELATED [chebi]
+is_a: CHEBI:33447 ! phospho sugar
+is_a: CHEBI:63409 ! pentose derivative
+
+[Term]
+id: CHEBI:138675
+name: gas molecular entity
+def: "Any main group molecular entity that is gaseous at standard temperature and pressure (STP; 0°C and 100 kPa)." []
+subset: 3:STAR
+synonym: "gas molecular entities" RELATED [chebi]
+synonym: "gaseous molecular entities" RELATED [chebi]
+synonym: "gaseous molecular entity" RELATED [chebi]
+xref: wikipedia.en:https\://en.wikipedia.org/wiki/Gas {source="wikipedia.en"}
+is_a: CHEBI:33579 ! main group molecular entity
+
+[Term]
+id: CHEBI:237958
+name: (\{[(2R,3S,4R,5R)-3,4-dihydroxy-5-(9H-purin-9-yl)oxolan-2-yl]methyl phosphonato\}oxy)(phosphonatooxy)phosphinate
+subset: 2:STAR
+is_a: CHEBI:37045 ! purine ribonucleoside 5'-triphosphate
+is_a: CHEBI:37096 ! adenosine 5'-phosphate
+relationship: RO:0000087 CHEBI:50733 ! has role nutraceutical
+relationship: RO:0018034 CHEBI:57299 ! is conjugate acid of ATP(3-)
+
+[Term]
+id: CHEBI:990001
+name: synthetic term one
+synonym: "synthetic one exact" EXACT []
+synonym: "synthetic one related" RELATED []
+alt_id: CHEBI:990009
+is_a: CHEBI:24431 ! chemical entity
+relationship: RO:0000087 CHEBI:24432 ! has role biological role
+
+[Term]
+id: CHEBI:990002
+name: synthetic term two
+alt_id: CHEBI:990009
+is_a: CHEBI:24431 ! chemical entity
+
+[Term]
+id: CHEBI:990003
+name: synthetic term three
+alt_id: CHEBI:15377
+is_a: CHEBI:24431 ! chemical entity
+
+[Term]
+id: CHEBI:990004
+name: synthetic obsolete term
+is_obsolete: true
+replaced_by: CHEBI:990001
+
+[Typedef]
+id: BFO:0000051
+name: has part
+xref: BFO:0000051
+is_cyclic: false
+is_transitive: true
+
+[Typedef]
+id: RO:0000087
+name: has role
+xref: RO:0000087
+is_cyclic: false
+is_transitive: false
+
+[Typedef]
+id: RO:0018033
+name: is conjugate base of
+is_cyclic: true
+is_transitive: false
+inverse_of: RO:0018034 ! is conjugate acid of
+
+[Typedef]
+id: RO:0018034
+name: is conjugate acid of
+is_cyclic: true
+is_transitive: false
+
+[Typedef]
+id: RO:0018036
+name: is tautomer of
+is_cyclic: true
+is_transitive: true
+
+[Typedef]
+id: RO:0018037
+name: is substituent group from
+is_cyclic: false
+is_transitive: false
+
+[Typedef]
+id: RO:0018038
+name: has functional parent
+is_cyclic: false
+is_transitive: false
+
+[Typedef]
+id: RO:0018039
+name: is enantiomer of
+is_cyclic: true
+is_transitive: false
+
+[Typedef]
+id: RO:0018040
+name: has parent hydride
+is_cyclic: false
+is_transitive: false

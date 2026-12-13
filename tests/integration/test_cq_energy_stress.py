@@ -1,8 +1,9 @@
 """Opt-in competency question CQ3 (S2-02d): energy stress (AMPK) -> autophagy, in human.
 
 Runs on the store built by ``lcbkg build --config configs/energy_stress.toml --output
-data/releases/energy-stress-s2-02d`` (UniProt 2026_04 human + rodents, SIGNOR Oct2026, GO
-2026-08-05). Entities are addressed by their SIGNOR names. The expected answers were
+data/releases/energy-stress-s2-03c`` (UniProt 2026_04 human + rodents, SIGNOR Oct2026
+resolved against ChEBI 258, GO 2026-08-05, ChEBI 258 subset, Rhea 143, phenotype bridge).
+Entities are addressed by their SIGNOR names. The expected answers were
 hand-checked on 2026-12-10 against the SIGNOR release rows and the cited publications
 (docs/reports/s2-02d-energy-stress.md). Results are candidate mechanisms from curated
 records, not validated causal chains or net effects.
@@ -33,13 +34,13 @@ from lcbkg.sources.snapshot import SnapshotError, load_source_config, read_verif
 pytestmark = [pytest.mark.integration, pytest.mark.slow, pytest.mark.scientific]
 
 REPO = Path(__file__).resolve().parents[2]
-STORE = REPO / "data" / "releases" / "energy-stress-s2-02d"
+STORE = REPO / "data" / "releases" / "energy-stress-s2-03c"
 PREDICATES = REPO / "ontologies" / "predicates" / "lcbkg_predicates.jsonl"
 HUMAN = "NCBITaxon:9606"
-#: Content hash of the store (S2-02f rebuild: protein families, ADR 0010, plus the inferred
-#: phenotype -> GO process bridge, ADR 0011); reproduced byte-identically by a second build
-#: (2026-12-11). Earlier: S2-02d 821870bb...f419, S2-02e 202c94d5...732f.
-CONTENT_HASH = "8db83c332731a2bbaffbd2ce9f95aaac41772606971543fceee557bd41df6d9b"
+#: Content hash of the store (S2-03c: ChEBI 258, Rhea 143, SIGNOR resolved against ChEBI,
+#: schema 0.2.0, ADR 0012); reproduced byte-identically by a second build (2026-12-13).
+#: Earlier: S2-02d 821870bb...f419, S2-02e 202c94d5...732f, S2-02f/g 8db83c33...6b.
+CONTENT_HASH = "bfca1fb203bd430213d99712b7d3b9d57e57eab27e7566ed16de75b264073838"
 
 
 @pytest.fixture(scope="module")
@@ -93,7 +94,7 @@ def test_store_is_the_pinned_build() -> None:
 
 
 def test_signor_was_normalized_against_the_identity_in_the_store() -> None:
-    coverage = REPO / "data" / "normalized" / "signor" / "Oct2026" / "coverage.json"
+    coverage = REPO / "data" / "normalized" / "signor" / "Oct2026-chebi258" / "coverage.json"
     if not (STORE / "build_manifest.json").is_file() or not coverage.is_file():
         pytest.skip("store or normalized SIGNOR dataset not present")
     manifest = json.loads((STORE / "build_manifest.json").read_text("utf-8"))

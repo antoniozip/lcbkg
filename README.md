@@ -75,8 +75,8 @@ Raw snapshots live under `data/raw/<resource>/<release>/` (git-ignored). The pri
 **End-to-end question (S2-02d, CQ3).** A build config may list several normalized datasets (`inputs = [...]`), which are validated together:
 
 ```bash
-uv run lcbkg build --config configs/energy_stress.toml --output data/releases/energy-stress-s2-02d
-uv run lcbkg query paths --input data/releases/energy-stress-s2-02d \
+uv run lcbkg build --config configs/energy_stress.toml --output data/releases/energy-stress-s2-03c
+uv run lcbkg query paths --input data/releases/energy-stress-s2-03c \
     --predicates ontologies/predicates/lcbkg_predicates.jsonl \
     --source signor:SIGNOR-C15 --target signor:SIGNOR-PH31 --taxon NCBITaxon:9606 --permissive --evidence
 ```
@@ -85,14 +85,34 @@ The answers, their evidence and their limits are in `docs/reports/s2-02d-energy-
 - strict human mode gives AMPK ⊣ mTORC1 (direct, activity), but no path to the Autophagy phenotype, because SIGNOR states no affected variable for phenotype edges;
 - permissive mode gives flagged paths without a composed sign.
 
-**Phenotype → GO process bridge (S2-02f, ADR 0011).** SIGNOR phenotypes are linked to GO biological processes by an agent-drafted, **unreviewed** mapping table (`ontologies/mappings/signor_phenotype_go.tsv`). A derived dataset turns each signed SIGNOR claim into an exactly mapped phenotype into an *inferred* claim: the entity *acts upstream of or within* (RO:0002264) the GO process, with the claim's sign and the process rate as the affected variable. SIGNOR's own claims are unchanged. Bridge claims reach strict answers only with `--include-inferred`, flagged `inferred`.
+**Phenotype → GO process bridge (S2-02f, ADR 0011).** SIGNOR phenotypes are linked to GO biological processes by an agent-drafted mapping table (`ontologies/mappings/signor_phenotype_go.tsv`), reviewed row by row by the curator on 2026-12-12 (S2-02g). A derived dataset turns each signed SIGNOR claim into an exactly mapped phenotype into an *inferred* claim: the entity *acts upstream of or within* (RO:0002264) the GO process, with the claim's sign and the process rate as the affected variable. SIGNOR's own claims are unchanged. Bridge claims reach strict answers only with `--include-inferred`, flagged `inferred`.
 
 ```bash
-uv run lcbkg derive signor-phenotype-go --signor data/normalized/signor/Oct2026 \
+uv run lcbkg derive signor-phenotype-go --signor data/normalized/signor/Oct2026-chebi258 \
     --go data/normalized/go/2026-08-05 \
     --identity data/normalized/uniprot/human-2026_04 --identity data/normalized/uniprot/rodents-2026_04 \
-    --output data/derived/signor-phenotype-go/<first 12 hex of the table's SHA-256>
+    --identity data/normalized/chebi/258 \
+    --output data/derived/signor-phenotype-go/<first 12 hex of the table's SHA-256>-chebi258
 ```
+
+Since S2-03 the ChEBI dataset is passed as an extra `--identity` so that SIGNOR's chemical subjects stay typed (they are outside the bridge domain).
+
+**Reactions (S2-03c, ADR 0012).** `lcbkg query reactions` lists the reactions a chemical takes part in, with participants, publications and *capable of* catalysts:
+
+```bash
+uv run lcbkg query reactions --input data/releases/energy-stress-s2-03c \
+    --chemical CHEBI:16027 --expand conjugates --taxon NCBITaxon:9606
+```
+
+Matching is exact by default.
+- `--expand conjugates` follows ChEBI conjugate acid/base links, so a query on AMP finds reactions written with Rhea's pH 7.3 species AMP(2−).
+- `--expand subclasses` adds subclasses of the query class.
+- Each expanded match reports its path.
+- The two expansions start from the query term independently; they do not chain.
+- `--written-side left|right` filters on the side of the written equation, not direction.
+- `--taxon` filters catalysts strictly, never reactions; a taxon absent from the input is rejected.
+
+Every answer states that direction and context are unknown: Rhea reactions are chemistry, not claims about a cell. For AMP, an exact query finds no reactions; with conjugates it finds 626, 148 of them with a human catalyst, including the adenylate kinase reaction (`docs/reports/s2-03-rhea-chebi.md`).
 
 **Curating the mapping table (S2-02g).** `lcbkg derive curation-page` builds a self-contained, offline HTML page for reviewing the table row by row (accept, change relation, flag). The page exports a `review-<sha12>.json` file, and `lcbkg derive apply-review` writes it into the table's `review` columns. Flagged rows derive no bridge claims. The workflow is described in `ontologies/mappings/signor_phenotype_go.md`.
 

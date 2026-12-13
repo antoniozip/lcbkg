@@ -83,7 +83,7 @@ def test_secondary_chebi_rewritten_with_cited_id(result: RheaResult) -> None:
     ids = {p.entity_id for p in event.participants}
     assert primary in ids and cited not in ids
     notes = {(a.name, a.value) for a in _evidence(result, event).source_annotations}
-    assert (f"cited_id:{primary}", cited) in notes
+    assert (f"cited_id:{primary}|product", cited) in notes
 
 
 def test_obsolete_chebi_quarantines_reaction(result: RheaResult) -> None:
@@ -99,7 +99,7 @@ def test_symbolic_coefficient_unknown_balance_and_annotation(result: RheaResult)
     two_n = [p for p in event.participants if p.entity_id == "rheacomp:14399"]
     assert two_n and two_n[0].stoichiometry is None
     notes = {(a.name, a.value) for a in _evidence(result, event).source_annotations}
-    assert ("coefficient:rheacomp:14399", "2n") in notes
+    assert ("coefficient:rheacomp:14399|reactant", "2n") in notes
 
 
 def test_transport_event_sides(result: RheaResult) -> None:
@@ -204,3 +204,34 @@ def test_output_with_chemistry_passes_validation(
     dataset, quarantine = load_dataset(out)
     report = validate_dataset(dataset, PrefixRegistry.load(), prior_quarantine=quarantine)
     assert report.quarantined == []
+
+
+def test_annotations_name_role_and_side(parse: RheaParse) -> None:
+    """Same compound on both sides with symbolic coefficients: annotations stay distinct."""
+    base = next(r for r in parse.reactions if r.rhea_id == "17629")
+    parts = tuple(replace(p, coefficient="N" if p.side == "L" else "2n") for p in base.participants)
+    out = _run(replace(parse, reactions=[replace(base, participants=parts)]))
+    (event,) = out.events
+    notes = {(a.name, a.value) for a in _evidence(out, event).source_annotations}
+    assert notes == {
+        ("coefficient:CHEBI:16551|reactant|in", "N"),
+        ("coefficient:CHEBI:16551|product|out", "2n"),
+    }
+
+
+def test_unknown_status_is_quarantined_not_filtered(parse: RheaParse) -> None:
+    base = next(r for r in parse.reactions if r.rhea_id == "14685")
+    out = _run(replace(parse, reactions=[replace(base, status="unknown")]))
+    assert out.events == []
+    assert out.coverage["reactions"]["filtered_preliminary"] == 0
+    assert out.coverage["reactions"]["quarantined"] == 1
+    assert out.quarantine[0].reason_codes == ("unknown_status",)
+
+
+def test_participant_kind_counts(result: RheaResult) -> None:
+    assert result.coverage["participants_by_compound_kind"] == {
+        "generic_polynucleotide": 2,
+        "generic_polypeptide": 4,
+        "polymer": 4,
+        "small_molecule": 12,
+    }

@@ -8,12 +8,16 @@ from pathlib import Path
 import pytest
 from rhea_support import FIXTURES, PROTEINS, chemistry, proteins, snapshot
 
+from lcbkg.contracts import Entity, MappingRecord
+from lcbkg.contracts.base import SCHEMA_VERSION, SourceRecordRef
 from lcbkg.contracts.canonical import canonical_dict
 from lcbkg.contracts.predicate import PredicateRegistry
+from lcbkg.contracts.vocab import EntityType, MappingMethod, MappingRelation, OntologicalLevel
 from lcbkg.sources import rhea_catalysis
 from lcbkg.sources.rhea import RheaResult, normalize_reactions
 from lcbkg.sources.rhea_catalysis import add_catalysis
 from lcbkg.sources.rhea_rdf import parse_rhea_rdf
+from lcbkg.sources.signor_entities import Identity
 from lcbkg.validate.prefixes import PrefixRegistry
 
 PREDICATES = Path(__file__).resolve().parents[3] / "ontologies/predicates/lcbkg_predicates.jsonl"
@@ -21,7 +25,9 @@ DIRECTIONS = (FIXTURES / "rhea_directions_mini.tsv").read_text(encoding="utf-8")
 CATALYSIS = (FIXTURES / "rhea2uniprot_mini.tsv").read_text(encoding="utf-8")
 
 
-def _run(directions: str = DIRECTIONS, catalysis: str = CATALYSIS) -> RheaResult:
+def _run(
+    directions: str = DIRECTIONS, catalysis: str = CATALYSIS, identity: Identity | None = None
+) -> RheaResult:
     parse = parse_rhea_rdf((FIXTURES / "rhea_mini.rdf").read_bytes())
     predicates = PredicateRegistry.load(PREDICATES)
     result = normalize_reactions(
@@ -37,7 +43,7 @@ def _run(directions: str = DIRECTIONS, catalysis: str = CATALYSIS) -> RheaResult
         catalysis,
         snapshot("rhea_directions_mini.tsv", "Rhea-directions"),
         snapshot("rhea2uniprot_mini.tsv", "Rhea-UniProt-SwissProt"),
-        proteins=proteins(),
+        proteins=identity or proteins(),
         predicates=predicates,
     )
     return result
@@ -142,3 +148,50 @@ def test_unknown_reaction_id_quarantined() -> None:
 def test_bad_header_raises(directions: str, catalysis: str) -> None:
     with pytest.raises(ValueError, match="header"):
         _run(directions, catalysis)
+
+
+SYN = SourceRecordRef(source_name="synthetic", source_version="0", record_id="t")
+
+
+def _identity_with(secondary: str, primary: str, obsolete: str) -> Identity:
+    """Fixture proteins plus a secondary accession and one obsolete entry (synthetic)."""
+    obsolete_entity = Entity(
+        schema_version=SCHEMA_VERSION,
+        entity_id=f"uniprot:{obsolete}",
+        entity_type=EntityType.PROTEIN,
+        ontological_level=OntologicalLevel.CLASS,
+        taxon_id="NCBITaxon:9606",
+        sources=(SYN,),
+        obsolete=True,
+    )
+    entities = [*proteins().entities.values(), obsolete_entity]
+    mapping = MappingRecord(
+        schema_version=SCHEMA_VERSION,
+        mapping_id="example:m-sec",
+        subject_id=f"uniprot:{primary}",
+        relation=MappingRelation.EXACT,
+        object_id=f"uniprot:{secondary}",
+        method=MappingMethod.SOURCE_SECONDARY_ID,
+        mapping_version="0",
+        source=SYN,
+    )
+    return Identity.from_records(entities, [mapping])
+
+
+def test_cited_secondary_accession_is_kept() -> None:
+    identity = _identity_with("P0SEC1", "Q9NY64", "P0OBS1")
+    out = _run(catalysis=CATALYSIS + "17629\tUN\t17629\tP0SEC1\n", identity=identity)
+    (assertion,) = [a for a in out.assertions if a.object_id == "rhea:17629"]
+    assert assertion.subject_id == "uniprot:Q9NY64"
+    (evidence,) = [e for e in out.evidence if e.evidence_id == assertion.evidence_ids[0]]
+    notes = dict((a.name, a.value) for a in evidence.source_annotations)
+    assert notes["cited_accessions"] == "P0SEC1,Q9NY64"
+
+
+def test_obsolete_or_ambiguous_protein_is_quarantined_not_filtered() -> None:
+    identity = _identity_with("P0SEC1", "Q9NY64", "P0OBS1")
+    out = _run(catalysis=CATALYSIS + "17629\tUN\t17629\tP0OBS1\n", identity=identity)
+    codes = [q.reason_codes for q in out.quarantine if q.record_type == "assertion"]
+    assert ("unresolved_identifier",) in codes
+    assert out.coverage["catalysis"]["filtered_protein_not_in_store"] == 2  # unchanged
+    assert out.coverage["catalysis"]["quarantined"] == 2

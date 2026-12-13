@@ -12,7 +12,9 @@ directional reaction id (``RHEA_ID``) with its master (``MASTER_ID``). Rules:
 * One assertion per distinct (primary accession, master): the protein is **capable of**
   the reaction (predicate looked up by label). This states a capability, not that the
   reaction occurs in a given cell; the context carries only the protein's taxon. The
-  per-direction values are kept as the evidence annotation ``DIRECTION``.
+  per-direction values are kept as the evidence annotation ``DIRECTION``, and the accessions
+  as cited (``cited_accessions``) when any differs from the primary. An obsolete or
+  ambiguous accession quarantines the row (``unresolved_identifier``).
 
 Accounting: input rows = collapsed (rows merged into an assertion) + filtered + quarantined.
 """
@@ -114,7 +116,14 @@ def add_catalysis(
         elif f"rhea:{row.master}" not in imported:
             counts["filtered_reaction_not_imported"] += 1
         elif (found := proteins.resolve(f"uniprot:{row.accession}")).entity is None:
-            counts["filtered_protein_not_in_store"] += 1
+            if found.how == "unresolved":
+                counts["filtered_protein_not_in_store"] += 1
+            else:  # obsolete or ambiguous: an identity problem, not an absent protein
+                message = f"uniprot:{row.accession} is {found.how}"
+                result.quarantine.append(
+                    _quarantine(row, file_name, "unresolved_identifier", message)
+                )
+                counts["quarantined"] += 1
         else:
             subject = found.entity.entity_id
             taxa[subject] = found.entity.taxon_id
@@ -149,6 +158,15 @@ def add_catalysis(
     }
 
 
+def _annotations(accession: str, directions: str, rows: list[_Row]) -> tuple[SourceAnnotation, ...]:
+    """``DIRECTION`` as stated, plus the cited accessions when any differs from the primary."""
+    notes = [SourceAnnotation(name="DIRECTION", value=directions)]
+    cited = sorted({r.accession for r in rows})
+    if cited != [accession]:
+        notes.insert(0, SourceAnnotation(name="cited_accessions", value=",".join(cited)))
+    return tuple(notes)
+
+
 def _evidence(snapshot: RheaSnapshot, subject: str, master: str, rows: list[_Row]) -> Evidence:
     accession = subject.partition(":")[2]
     directions = ",".join(sorted({r.direction for r in rows}))
@@ -165,6 +183,6 @@ def _evidence(snapshot: RheaSnapshot, subject: str, master: str, rows: list[_Row
         extraction_method=ExtractionMethod.DATABASE_IMPORT,
         review_status=ReviewStatus.SOURCE_CURATED,
         license_id=snapshot.config.license_id,
-        source_annotations=(SourceAnnotation(name="DIRECTION", value=directions),),
+        source_annotations=_annotations(accession, directions, rows),
     )
     return with_minted_id(record)

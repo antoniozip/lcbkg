@@ -35,7 +35,7 @@
 2. A reaction whose ChEBI participant resolves only through a secondary id is rewritten to the primary id and the cited id is kept; an obsolete or ambiguous one quarantines the whole reaction.
 3. A symbolic coefficient (`N`, `2n`) on a reaction Rhea marks balanced yields `balance_status` unknown, never `balanced`.
 4. A catalysis row whose `MASTER_ID` disagrees with `rhea-directions.tsv` is quarantined, never remapped.
-5. Shuffled RDF triples and shuffled TSV rows give byte-identical output.
+5. Shuffled RDF triples give identical output; shuffled TSV rows give identical assertions and evidence content (only the evidence line pointer, and so its id, follows the file; ledger ruling).
 
 ---
 

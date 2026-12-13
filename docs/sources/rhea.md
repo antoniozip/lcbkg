@@ -48,7 +48,7 @@ uv run pytest -q -m integration tests/integration/test_rhea_real.py   # about 5 
 | `isTransport = true` | `event_type` transport; otherwise biochemical reaction |
 | Side `_L` / `_R` | role `reactant` / `product` (sides only; no direction implied) |
 | `rh:contains<n>` | `stoichiometry = n` |
-| `containsN`, `contains2n`, `containsNplus1`, `containsNminus1` | `stoichiometry` null; evidence annotation `coefficient:<entity_id>` = `N` / `2n` / `N+1` / `N-1` |
+| `containsN`, `contains2n`, `containsNplus1`, `containsNminus1` | `stoichiometry` null; evidence annotation `coefficient:<entity_id>|<role>[|<side>]` = `N` / `2n` / `N+1` / `N-1` |
 | `rh:location` In / Out | `location_side` in / out; `compartment_id` null |
 | `isChemicallyBalanced` | `balanced` only if true and all coefficients known; `unbalanced` if false; otherwise `unknown` |
 | PubMed `rh:citation` | one `Evidence` per event, `publication_ids` `pubmed:<n>` |
@@ -63,6 +63,8 @@ uv run pytest -q -m integration tests/integration/test_rhea_real.py   # about 5 
 | Case | Outcome |
 |---|---|
 | Preliminary / Obsolete reaction | filtered, counted (`filtered_preliminary`, `filtered_obsolete`) |
+| Any other status | reaction quarantined, `unknown_status` |
+| Catalysis row whose accession is obsolete or ambiguous in the loaded UniProt datasets | quarantined, `unresolved_identifier` |
 | Unknown coefficient property, unknown compound class, missing side, participant without compound, unknown location | reaction quarantined with that code |
 | ChEBI participant not resolvable | reaction quarantined, `unresolved_identifier` |
 | Event fails the contract (e.g. two cited ids rewritten to one primary) | reaction quarantined with the contract's code |

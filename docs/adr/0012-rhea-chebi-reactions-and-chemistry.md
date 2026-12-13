@@ -27,10 +27,10 @@ The user decided two things on 2026-12-12:
    - The schema version is now 0.2.0. Records declaring 0.1.0 remain valid as long as they do not use the new field (`field_not_in_schema_version`).
    - The duplicate-participant key includes the side.
 5. **Coefficients as stated.** Integers become `stoichiometry`.
-   - `N`, `2n`, `N+1`, `N-1` leave it null and are kept as the evidence annotation `coefficient:<entity_id>`.
+   - `N`, `2n`, `N+1`, `N-1` leave it null and are kept as the evidence annotation `coefficient:<entity_id>|<role>[|<side>]`.
    - `balance_status` is `balanced` only when Rhea says balanced and every coefficient is known; `unbalanced` when Rhea says not balanced; otherwise `unknown`. No balance is computed.
 6. **ChEBI resolution.** Small-molecule participants resolve against the ChEBI dataset (a chemistry `Identity`).
-   - An unambiguous secondary id is rewritten to the primary id, and the cited id is kept as `cited_id:<primary>`.
+   - An unambiguous secondary id is rewritten to the primary id, and the cited id is kept as `cited_id:<primary>|<role>[|<side>]`.
    - An obsolete, ambiguous or unknown id quarantines the reaction (`unresolved_identifier`).
 7. **Generic and polymer compounds.** These become `rheacomp:<number>` chemical entities with no taxon.
    - `rheacomp` is a project-local prefix: Bioregistry 0.16.1 registers no prefix for Rhea compounds (checked 2026-12-12).
@@ -41,7 +41,8 @@ The user decided two things on 2026-12-12:
    - The predicate is looked up by label, and its range gained `reaction` and `transport_event`.
    - *Enables* (RO:0002327, which lists "catalyzes" as an alternative term in the pinned RO) was not chosen: it means the activity is realised, whereas Rhea/UniProt state a capability.
    - The protein's taxon is the context.
-   - The `DIRECTION` values are kept as an annotation.
+   - The `DIRECTION` values are kept as an annotation, and the cited accessions (`cited_accessions`) when one differs from the primary.
+   - An obsolete or ambiguous accession quarantines the row (`unresolved_identifier`).
    - A row whose master disagrees with the directions file is quarantined (`master_mismatch`). Rows for proteins not loaded, or reactions not imported, are filtered and counted.
 9. **Order with ChEBI.** ChEBI's seeds are read from the Rhea *raw* parse (`seed_chebi_ids`), so the order is Rhea parse → ChEBI → Rhea normalize → SIGNOR normalize. The real-release normalization therefore runs in S2-03b.
 

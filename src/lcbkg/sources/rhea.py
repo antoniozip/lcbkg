@@ -10,8 +10,9 @@ Input is a :class:`~lcbkg.sources.rhea_rdf.RheaParse` of the pinned release. Out
   compartment.
 * one :class:`Evidence` per event with Rhea's PubMed citations. Coefficients that are not
   numbers (``N``, ``2n``, ``N+1``, ``N-1``) leave ``stoichiometry`` null and are kept as
-  ``coefficient:<entity_id>`` annotations; ChEBI ids rewritten from a secondary id keep the
-  cited id as ``cited_id:<primary>``.
+  ``coefficient:<entity_id>|<role>[|<side>]`` annotations; ChEBI ids rewritten from a
+  secondary id keep the cited id as ``cited_id:<primary>|<role>[|<side>]``. A status other than
+  Approved, Preliminary or Obsolete quarantines the reaction (``unknown_status``).
 * :class:`Entity` records for Rhea generic and polymer compounds (``rheacomp:<number>``,
   type chemical entity, no taxon). They are never mapped to ChEBI as identity: a polymer's
   underlying ChEBI id is an ``xref`` as asserted by Rhea, and a generic compound's reactive
@@ -131,20 +132,28 @@ def _entity_id(compound: RheaCompound) -> str:
     return f"{RHEACOMP}:{compound.number}"
 
 
+def _note(kind: str, entity_id: str, item: RheaParticipant) -> str:
+    """Annotation name naming the participant: ``<kind>:<entity>|<role>[|<side>]``."""
+    side = f"|{item.location}" if item.location else ""
+    return f"{kind}:{entity_id}|{_ROLE[item.side].value}{side}"
+
+
 def _participant(run: _Run, item: RheaParticipant, notes: list[SourceAnnotation]) -> Participant:
     compound = item.compound
     entity_id = _entity_id(compound)
+    role = _ROLE[item.side]
     if compound.kind == "SmallMolecule":
         primary = run.resolve(entity_id)
         if primary != entity_id:
-            notes.append(SourceAnnotation(name=f"cited_id:{primary}", value=entity_id))
+            notes.append(SourceAnnotation(name=_note("cited_id", primary, item), value=entity_id))
         entity_id = primary
     numeric = item.coefficient.isdigit()
     if not numeric:
-        notes.append(SourceAnnotation(name=f"coefficient:{entity_id}", value=item.coefficient))
+        name = _note("coefficient", entity_id, item)
+        notes.append(SourceAnnotation(name=name, value=item.coefficient))
     return Participant(
         entity_id=entity_id,
-        role=_ROLE[item.side],
+        role=role,
         stoichiometry=int(item.coefficient) if numeric else None,
         location_side=item.location,
     )
@@ -253,9 +262,13 @@ def normalize_reactions(
         result.quarantine.append(_quarantine(rdf, rid, codes[0], ", ".join(codes)))
     counts["quarantined"] += len(problem_ids)
     for reaction in parse.reactions:
+        if reaction.status in ("Obsolete", "Preliminary"):
+            counts[f"filtered_{reaction.status.lower()}"] += 1
+            continue
         if reaction.status != "Approved":
-            key = "filtered_obsolete" if reaction.status == "Obsolete" else "filtered_preliminary"
-            counts[key] += 1
+            message = f"unrecognised status {reaction.status!r}"
+            result.quarantine.append(_quarantine(rdf, reaction.rhea_id, "unknown_status", message))
+            counts["quarantined"] += 1
             continue
         try:
             event, evidence = _event(run, reaction)
@@ -302,11 +315,13 @@ def _finish(result: RheaResult, parse: RheaParse, run: _Run, counts: Counter[str
         **{k: counts[k] for k in ("accepted", "filtered_preliminary", "filtered_obsolete")},
         "quarantined": counts["quarantined"],
     }
-    kinds: Counter[str] = Counter()
-    for event_reaction in parse.reactions:
-        if f"rhea:{event_reaction.rhea_id}" in {e.event_id for e in result.events}:
-            for p in event_reaction.participants:
-                kinds[_KIND_KEYS[p.compound.kind]] += 1
+    accepted = {e.event_id for e in result.events}  # built once (was rebuilt per reaction)
+    kinds: Counter[str] = Counter(
+        _KIND_KEYS[p.compound.kind]
+        for r in parse.reactions
+        if f"rhea:{r.rhea_id}" in accepted
+        for p in r.participants
+    )
     result.coverage = {
         "adapter_version": ADAPTER_VERSION,
         "reactions": reactions,

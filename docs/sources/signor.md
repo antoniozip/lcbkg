@@ -94,7 +94,8 @@ Further rules:
 | Complexes (`protein_complex`) | Taxon = the single taxon of all resolved UniProt members, also through nested complexes. An accepted protein family may be a member ("the complex includes some member of the family"); its taxon counts like a protein member's. Any unresolved member (e.g. a viral protein, a rejected family) leaves the taxon undetermined, and the complex is quarantined. Membership becomes `has component` assertions with one evidence record per complex row (source `SIGNOR-complexes` snapshot). |
 | Protein families (`protein_family`, ADR 0010) | A named group of proteins; a claim on it concerns an unspecified member, never each member, and is never copied to the members. Taxon = the single taxon of all members, which must all be UniProt accessions or isoform ids resolved through the identity datasets; otherwise the family is quarantined (`family_taxon_undetermined`) with every row using it. Membership becomes non-causal `has member` (RO:0002351) assertions with one evidence record per family row (source `SIGNOR-families` snapshot). In strict path queries a family may be a path end but never an intermediate. |
 | Phenotypes (`phenotype`) | No taxon. The adapter does not map them to GO; an agent-drafted, unreviewed phenotype → GO process table and a separate derived dataset of inferred bridge claims do (S2-02f, ADR 0011, `ontologies/mappings/signor_phenotype_go.md`). |
-| Chemicals (ChEBI, PubChem) and RNAs (RNAcentral) | Created with SIGNOR's display name as label. RNA taxon comes from the RNAcentral `_taxid` suffix. |
+| ChEBI chemicals | Not created here since S2-03b: resolved against the ChEBI dataset (`--chemistry`); secondary ids rewritten and counted; unresolved ids quarantine the claim (`unresolved_identifier`) or block the complex (ADR 0012) |
+| PubChem chemicals and RNAs (RNAcentral) | Created with SIGNOR's display name as label. RNA taxon comes from the RNAcentral `_taxid` suffix. |
 
 **Never imported:**
 - ANNOTATOR. Quarantine `raw` is built from an allowlist of the pinned columns.
@@ -149,4 +150,4 @@ Together with the UniProt human and rodent datasets, all SIGNOR records pass bui
 - The SIGNOR score is not imported as confidence.
 - Upstream data-entry slip: the ANNOTATOR cell of `SIGNOR-282579` contains a drug name instead of a user name. It is not read either way.
 - Stimuli, fusion proteins and antibodies have no faithful `EntityType`. Rows using them are quarantined until a typing decision (schema change) is made. Protein families are typed since S2-02e (ADR 0010).
-- Chemical and RNA entities are created from SIGNOR display names. A future ChEBI/RNAcentral adapter will produce the same identifiers, and S2-02d+ must merge or deduplicate them before building them together (otherwise `duplicate_id`).
+- PubChem chemical and RNA entities are created from SIGNOR display names. A future RNAcentral adapter will produce the same identifiers and must take them over as ChEBI did (S2-03b), otherwise `duplicate_id`. ChEBI chemicals come from the ChEBI dataset; with it, Oct2026 resolves all 1,315 cited ChEBI ids (9 through secondary ids) and keeps the same row accounting.

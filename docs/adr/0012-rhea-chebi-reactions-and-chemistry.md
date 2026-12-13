@@ -1,9 +1,9 @@
 # ADR 0012: Rhea reactions and ChEBI chemistry
 
-**Status:** Proposed (Rhea parts, S2-03a; ChEBI and SIGNOR parts follow in S2-03b)  
+**Status:** Proposed (Rhea parts S2-03a; ChEBI and SIGNOR parts S2-03b; store and query follow in S2-03c)  
 **Date:** 2026-12-12  
 **Deciders:** user (scope and SIGNOR overlap, 2026-12-12); agent drafted, unreviewed  
-**Design:** `plan/S2-03-rhea-chebi-design.md`; plan `plan/S2-03a-rhea.md`
+**Design:** `plan/S2-03-rhea-chebi-design.md`; plans `plan/S2-03a-rhea.md`, `plan/S2-03b-chebi-signor.md`
 
 ## Context
 
@@ -45,6 +45,23 @@ The user decided two things on 2026-12-12:
    - An obsolete or ambiguous accession quarantines the row (`unresolved_identifier`).
    - A row whose master disagrees with the directions file is quarantined (`master_mismatch`). Rows for proteins not loaded, or reactions not imported, are filtered and counted.
 9. **Order with ChEBI.** ChEBI's seeds are read from the Rhea *raw* parse (`seed_chebi_ids`), so the order is Rhea parse → ChEBI → Rhea normalize → SIGNOR normalize. The real-release normalization therefore runs in S2-03b.
+10. **ChEBI source.** ChEBI release 258 (2026-12-04), `chebi.obo.gz`, pinned by SHA-256 from the current ontology directory. The LICENSE file says CC BY 4.0 and the README says CC BY-SA 4.0; the LICENSE file is followed.
+11. **Connected subset.** Seeds are the ChEBI ids cited by approved Rhea reactions and by SIGNOR (claim sides, complex members), read from the raw snapshots. The closure adds:
+    - conjugate acid/base families, followed **transitively** in both directions;
+    - then all `is_a` ancestors.
+
+    The design said one hop. Transitive was chosen because ATP and ATP(4−) are two links apart in ChEBI 258 (ATP ↔ ATP(3−) ↔ ATP(4−)), and one hop would never connect SIGNOR's neutral forms to Rhea's pH 7.3 forms.
+12. **ChEBI records.**
+    - Chemical-entity entities carry the label and EXACT synonyms.
+    - `is_a` becomes `subclass_of`.
+    - Conjugate relations become existential restrictions, with relation ids taken from ChEBI's own typedefs (never identity mappings). Both ends must lie in the subset.
+    - `alt_id`s become secondary-id mappings. A shared or primary `alt_id` is quarantined.
+    - Formula, charge, other relationships, cross-references and roles are counted, not imported. Formula and charge need a contract field, which is deferred until balance checking needs them.
+    - The dataset carries only ChEBI's manifest. The seed snapshots are listed as lineage in its coverage, because their manifests belong to the Rhea and SIGNOR datasets: a copy would collide at build (`duplicate_id`).
+13. **SIGNOR no longer creates `CHEBI:` entities.** ChEBI ids on claim sides and complex members resolve against the ChEBI dataset; the argument is required.
+    - Secondary ids are rewritten and counted, as for UniProt. The cited id stays recoverable from the evidence's raw record pointer.
+    - An unresolved id quarantines the claim (`unresolved_identifier`) or blocks the complex. An ambiguous one uses SIGNOR's existing `ambiguous_secondary_accession`.
+    - PubChem and RNAcentral entities are still created from SIGNOR.
 
 ## Alternatives considered
 
@@ -86,6 +103,13 @@ The adapter is additive. Dropping Rhea removes its datasets; the contract field 
 
 - Unit tests on a fixture cut from release 143 (`tests/fixtures/rhea/`), covering every compound class, symbolic coefficients, transport, statuses, secondary/obsolete ChEBI, catalysis accounting and order independence.
 - An opt-in integration test checks the parser against the recon counts of the pinned release.
+
+## Results (first real run, 2026-12-13)
+
+- **ChEBI 258:** a 26,685-term subset of 219,229, from 15,402 seeds, none unresolved.
+- **Rhea 143:** 18,612 reactions accepted, 0 quarantined, 35,638 catalysis assertions.
+- **SIGNOR Oct2026:** all 1,315 cited ChEBI ids resolved (9 via secondary ids). Row accounting is unchanged, and 19 assertions changed identifier.
+- Details are in `docs/sources/chebi.md` and `docs/sources/rhea.md`.
 
 ## Open questions
 

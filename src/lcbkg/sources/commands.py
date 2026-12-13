@@ -269,13 +269,15 @@ def _normalize_chebi(config: SourceConfig, args: argparse.Namespace) -> int:
         registry,
     )
     result.coverage["seed_sources"] = {"Rhea": len(rhea_seeds), "SIGNOR": len(signor_seeds)}
+    # Seed snapshots are lineage only: their manifests belong to the Rhea and SIGNOR datasets.
+    result.coverage["seed_snapshots"] = [f"{m.resource}@{m.snapshot_id}" for m in manifests[1:]]
     write_dataset(
         args.output,
         {
             "entity": list(result.entities),
             "ontology_relation": list(result.relations),
             "mapping": list(result.mappings),
-            "source_manifest": [*manifests],
+            "source_manifest": [manifests[0]],
         },
         result.quarantine,
         result.coverage,

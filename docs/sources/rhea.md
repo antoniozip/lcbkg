@@ -1,6 +1,13 @@
 # Source contract: Rhea (curated biochemical reactions)
 
-**Status:** pinned, parsed and normalizer tested on fixtures (S2-03a). Normalization of the full release needs the ChEBI dataset and runs in S2-03b. Decisions: ADR 0012.
+**Status:** pinned and normalized (S2-03a adapter, first real run S2-03b against ChEBI 258). Decisions: ADR 0012.
+
+**Real run (2026-12-13):**
+- **Reactions:** 18,612 accepted, 393 preliminary and 297 obsolete filtered, 0 quarantined.
+- **ChEBI:** 85,011 small-molecule participant lookups resolved, 5 via a secondary id.
+- **Compounds and coefficients:** 2,244 `rheacomp` compound entities, 2,021 has-part axioms (0 reactive parts unresolved), 184 symbolic coefficients.
+- **Catalysis:** 35,638 assertions from 57,587 collapsed rows. Of the 404,521 rows, 343,818 were filtered because the protein is not in the human/rodent Swiss-Prot datasets, 3,116 because the reaction was not imported, and 0 were quarantined.
+- **Cost:** about 16 minutes and 2.6 GB on the workstation.
 
 | Item | Value |
 |---|---|

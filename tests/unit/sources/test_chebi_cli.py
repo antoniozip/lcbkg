@@ -65,7 +65,9 @@ def test_cli_normalize_chebi(tmp_path: Path, capsys: pytest.CaptureFixture[str])
     resources = sorted(
         json.loads(m)["resource"] for m in (out / "manifests.jsonl").read_text("utf-8").splitlines()
     )
-    assert resources == ["ChEBI", "Rhea", "SIGNOR", "SIGNOR-complexes"]
+    # Only ChEBI's own manifest: the seed snapshots' manifests belong to the Rhea and SIGNOR
+    # datasets (a copy here would collide with them at build: duplicate_id).
+    assert resources == ["ChEBI"]
     entity_ids = {
         json.loads(e)["entity_id"] for e in (out / "entities.jsonl").read_text("utf-8").splitlines()
     }
@@ -73,6 +75,11 @@ def test_cli_normalize_chebi(tmp_path: Path, capsys: pytest.CaptureFixture[str])
     coverage = json.loads((out / "coverage.json").read_text("utf-8"))
     assert coverage["seeds"]["unresolved"]  # Rhea fixture ids absent from the ChEBI fixture
     assert coverage["seed_sources"] == {"Rhea": 21, "SIGNOR": 3}
+    assert [s.split("@")[0] for s in coverage["seed_snapshots"]] == [
+        "Rhea",
+        "SIGNOR",
+        "SIGNOR-complexes",
+    ]
 
 
 def test_cli_chebi_missing_seed_snapshot(

@@ -103,7 +103,7 @@ def test_row_accounting(run: tuple[SignorResult, SignorSnapshot, SignorSnapshot]
     assert coverage["family_membership_assertions"] == 719
     assert coverage["complexes"]["accepted"] == 682
     assert coverage["entities_by_type"] == {
-        "chemical_entity": 1553,
+        "chemical_entity": 244,  # PubChem only: ChEBI chemicals come from ChEBI (S2-03b)
         "phenotype": 227,
         "protein_complex": 682,
         "protein_family": 89,
@@ -188,7 +188,7 @@ def test_family_taxa(run: tuple[SignorResult, SignorSnapshot, SignorSnapshot]) -
 def test_validates_with_identity_datasets(
     run: tuple[SignorResult, SignorSnapshot, SignorSnapshot], tmp_path: Path
 ) -> None:
-    """SIGNOR + UniProt human + rodents together, as `lcbkg build` would see them."""
+    """SIGNOR + UniProt human + rodents + ChEBI together, as `lcbkg build` would see them."""
     result = run[0]
     out = tmp_path / "signor"
     write_dataset(
@@ -201,7 +201,7 @@ def test_validates_with_identity_datasets(
         [],
         {},
     )
-    datasets = [load_dataset(d) for d in (out, *IDENTITY)]
+    datasets = [load_dataset(d) for d in (out, *IDENTITY, CHEMISTRY)]
     combined, prior = datasets[0]
     for dataset, quarantine in datasets[1:]:
         for record_type, items in dataset.records.items():
@@ -210,5 +210,5 @@ def test_validates_with_identity_datasets(
     report = validate_dataset(combined, PrefixRegistry.load(), prior_quarantine=prior)
     new = report.quarantined[len(prior) :]
     codes = Counter(code for q in new for code in q.reason_codes)
-    assert codes == {"secondary_id_shared": 2679}  # identity-side only (S2-02b)
+    assert codes == {"secondary_id_shared": 2679}  # identity-side only (S2-02b); ChEBI adds none
     assert len(report.accepted.of("assertion")) == 38091  # every SIGNOR assertion accepted

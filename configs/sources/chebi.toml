@@ -1,0 +1,25 @@
+# ChEBI release 258 (2026-12-04): ontology README "ChEBI Release: 258" and the OBO header
+# "data-version: 258". Pinned from the current ontology directory by SHA-256: archive/rel258 did
+# not exist yet on 2026-12-12 (latest rel257), so after ChEBI's next release this URL serves other
+# bytes and a re-fetch fails by design; the archived copy then lives under archive/rel258.
+# License: the LICENSE file is "Creative Commons Attribution 4.0 International"; the ontology README
+# body says "CC Attribution-ShareAlike 4.0". Both recorded (ADR 0012); the LICENSE file is followed.
+# Only a connected subset is normalized (S2-03b, ADR 0012).
+[source]
+resource = "ChEBI"
+release = "258"
+url = "https://ftp.ebi.ac.uk/pub/databases/chebi/ontology/chebi.obo.gz"
+file_name = "chebi.obo.gz"
+sha256 = "f9f0ad30ec425673912776b11d409e88bd6160fab09862dff478680a3b9ec8ed"
+size_bytes = 47762986
+compression = "gzip"
+license_id = "CC-BY-4.0"
+terms_url = "https://creativecommons.org/licenses/by/4.0/"
+redistribution = "permitted_with_conditions"
+citation = "Malik A, et al. ChEBI: re-engineered for a sustainable future. Nucleic Acids Res. 2026;54(D1):D1768-D1778. doi:10.1093/nar/gkaf1271. PMID:41312627 (verified via PubMed 2026-12-13)"
+limitations = [
+  "Connected subset only: terms cited by Rhea or SIGNOR, their conjugate acid/base families and is_a ancestors.",
+  "Formula, charge, masses, structures, roles and other relationship types are not imported (counted).",
+  "Only EXACT synonyms are kept; cross-references are not imported.",
+  "Species-neutral chemistry: no taxon applies.",
+]

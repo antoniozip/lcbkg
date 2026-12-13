@@ -29,6 +29,8 @@ DEFAULT_PREDICATES = Path("ontologies/predicates/lcbkg_predicates.jsonl")
 SIGNOR_LISTS = ("signor_complexes.toml", "signor_phenotypes.toml", "signor_families.toml")
 #: Rhea companion configs (directions, Swiss-Prot catalysis), looked up next to rhea.toml.
 RHEA_FILES = ("rhea_directions.toml", "rhea2uniprot_sprot.toml")
+#: Seed sources of the ChEBI subset, looked up next to chebi.toml (raw snapshots, ADR 0012).
+CHEBI_SEED_CONFIGS = ("rhea.toml", "signor.toml", "signor_complexes.toml")
 
 
 def add_source_parser(sub: Any) -> None:
@@ -232,6 +234,58 @@ def _normalize_rhea(config: SourceConfig, args: argparse.Namespace) -> int:
     return 1 if result.quarantine else 0
 
 
+def _normalize_chebi(config: SourceConfig, args: argparse.Namespace) -> int:
+    import gzip
+
+    from lcbkg.sources.chebi import ADAPTER_VERSION as CHEBI_ADAPTER
+    from lcbkg.sources.chebi import normalize_chebi
+    from lcbkg.sources.chebi_seeds import rhea_chebi_ids, signor_chebi_ids
+    from lcbkg.sources.snapshot import iter_verified_lines, read_verified_bytes
+    from lcbkg.validate.prefixes import PrefixRegistry
+
+    registry = PrefixRegistry.load()
+    rhea, signor, complexes = (
+        load_source_config(args.config.parent / n) for n in CHEBI_SEED_CONFIGS
+    )
+    data = read_verified_bytes(rhea, args.raw_root)
+    rhea_seeds = rhea_chebi_ids(gzip.decompress(data) if rhea.compression == "gzip" else data)
+    signor_seeds = signor_chebi_ids(
+        read_verified_text(signor, args.raw_root),
+        read_verified_text(complexes, args.raw_root),
+        registry,
+    )
+    manifests = [
+        build_manifest(c, args.raw_root, CHEBI_ADAPTER) for c in (config, rhea, signor, complexes)
+    ]
+    result = normalize_chebi(
+        iter_verified_lines(config, args.raw_root),
+        config,
+        manifests[0],
+        rhea_seeds | signor_seeds,
+        registry,
+    )
+    result.coverage["seed_sources"] = {"Rhea": len(rhea_seeds), "SIGNOR": len(signor_seeds)}
+    write_dataset(
+        args.output,
+        {
+            "entity": list(result.entities),
+            "ontology_relation": list(result.relations),
+            "mapping": list(result.mappings),
+            "source_manifest": [*manifests],
+        },
+        result.quarantine,
+        result.coverage,
+    )
+    terms, seeds = result.coverage["terms"], result.coverage["seeds"]
+    sys.stdout.write(
+        f"terms: {terms['input']}  subset: {terms['in_subset']}  accepted: {terms['accepted']}  "
+        f"seeds: {seeds['input']}  unresolved seeds: {len(seeds['unresolved'])}  "
+        f"relations: {len(result.relations)}  alt_id mappings: {len(result.mappings)} "
+        f"-> {args.output}\n"
+    )
+    return 1 if result.quarantine else 0
+
+
 def _normalize(config: SourceConfig, raw_root: Path, output: Path) -> int:
     from lcbkg.sources.go import ADAPTER_VERSION as GO_ADAPTER
     from lcbkg.sources.go import normalize_go
@@ -283,6 +337,8 @@ def run_source(args: argparse.Namespace) -> int:
             return _normalize_signor(config, args)
         elif config.resource == "Rhea":
             return _normalize_rhea(config, args)
+        elif config.resource == "ChEBI":
+            return _normalize_chebi(config, args)
         else:
             return _normalize(config, args.raw_root, args.output)
     except (SnapshotError, OutputError, OSError, ValueError) as exc:

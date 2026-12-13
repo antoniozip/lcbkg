@@ -2,7 +2,8 @@
 
 "Which reactions involve AMP, and which enzymes catalyse them?" on
 ``data/releases/energy-stress-s2-03c``. Chemicals are addressed by their ChEBI labels;
-expected values were measured on 2026-12-13 from the pinned inputs (reports/s2-03-rhea-chebi.md).
+expected values were measured on 2026-12-13 from the pinned inputs
+(docs/reports/s2-03-rhea-chebi.md).
 Rhea reactions have unknown direction and context: these are candidate reactions, not
 reactions shown to run in a human cell.
 """

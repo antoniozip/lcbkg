@@ -1,9 +1,9 @@
 # ADR 0012: Rhea reactions and ChEBI chemistry
 
-**Status:** Proposed (Rhea parts S2-03a; ChEBI and SIGNOR parts S2-03b; store and query follow in S2-03c)  
+**Status:** Proposed (Rhea S2-03a; ChEBI and SIGNOR S2-03b; store and reaction query S2-03c)  
 **Date:** 2026-12-12  
 **Deciders:** user (scope and SIGNOR overlap, 2026-12-12); agent drafted, unreviewed  
-**Design:** `plan/S2-03-rhea-chebi-design.md`; plans `plan/S2-03a-rhea.md`, `plan/S2-03b-chebi-signor.md`
+**Design:** `plan/S2-03-rhea-chebi-design.md`; plans `plan/S2-03a-rhea.md`, `plan/S2-03b-chebi-signor.md`, `plan/S2-03c-store-reactions.md`; report `docs/reports/s2-03-rhea-chebi.md`
 
 ## Context
 
@@ -104,12 +104,24 @@ The adapter is additive. Dropping Rhea removes its datasets; the contract field 
 - Unit tests on a fixture cut from release 143 (`tests/fixtures/rhea/`), covering every compound class, symbolic coefficients, transport, statuses, secondary/obsolete ChEBI, catalysis accounting and order independence.
 - An opt-in integration test checks the parser against the recon counts of the pinned release.
 
+14. **Reaction query (S2-03c).** `lcbkg query reactions`:
+    - Matching is exact by default.
+    - Expansion is opt-in and reported per match: `conjugates` follows ChEBI conjugate links transitively; `subclasses` follows `subclass_of` descendants. No superclass expansion.
+    - Catalysts are filtered strictly by taxon; reactions are never dropped for lacking one.
+    - Every answer carries the direction-unknown and context-unknown caveats.
+    - A non-chemical query term is rejected.
+15. **Store (S2-03c).** `configs/energy_stress.toml` adds ChEBI 258 and Rhea 143 and uses the ChEBI-resolved SIGNOR output.
+    - The bridge is regenerated with ChEBI as an extra `--identity` (typing only), into `…/a703ad47d18d-chebi258`.
+    - Store `data/releases/energy-stress-s2-03c`, content hash `bfca1fb2…3838`, reproduced byte-identically.
+
 ## Results (first real run, 2026-12-13)
 
 - **ChEBI 258:** a 26,685-term subset of 219,229, from 15,402 seeds, none unresolved.
 - **Rhea 143:** 18,612 reactions accepted, 0 quarantined, 35,638 catalysis assertions.
 - **SIGNOR Oct2026:** all 1,315 cited ChEBI ids resolved (9 via secondary ids). Row accounting is unchanged, and 19 assertions changed identifier.
-- Details are in `docs/sources/chebi.md` and `docs/sources/rhea.md`.
+- **Store:** 669,612 records; quarantine only the 2,679 UniProt `secondary_id_shared`. The bridge is unchanged (1,142 claims).
+- **Reaction CQ:** AMP matches 0 reactions exactly and 626 with conjugate expansion (148 with a human catalyst), including RHEA:12973 with 8 human adenylate kinases.
+- Details are in `docs/sources/chebi.md`, `docs/sources/rhea.md` and `docs/reports/s2-03-rhea-chebi.md`.
 
 ## Open questions
 

@@ -1,21 +1,28 @@
-# S2-02d store for the end-to-end question (CQ3, energy stress -> autophagy; ADR 0009).
-# Inputs are normalized datasets (run `lcbkg source normalize` for each; see README):
+# S2-03c store for the end-to-end questions (CQ3 energy stress -> autophagy, ADR 0009; the
+# reaction question "which reactions involve chemical X, and which enzymes catalyse them",
+# ADR 0012). Inputs are normalized datasets (run `lcbkg source normalize` for each; see README
+# and docs/sources/chebi.md for the order):
 #   UniProtKB/Swiss-Prot 2026_04 human and rodents (protein identity, S2-02b),
-#   SIGNOR Oct2026 normalized against exactly these two identity datasets (S2-02c),
+#   SIGNOR Oct2026 normalized against exactly these two identity datasets and ChEBI 258
+#     (S2-02c, S2-03b: SIGNOR no longer creates ChEBI entities),
 #   GO 2026-08-05 (classes and class axioms; compartment hierarchy),
-#   the S2-02f derived dataset: inferred SIGNOR phenotype -> GO process bridge claims and the
-#   agent-drafted, unreviewed mapping records (`lcbkg derive signor-phenotype-go`; directory
-#   named by the first 12 hex characters of the mapping table's SHA-256; ADR 0011).
-# Not release-ready: SHACL is off and the store holds unreviewed agent-drafted mappings.
-# RDF/SHACL are off: the canonical JSONL store is the queried artifact; the RDF projection of
-# GO alone is ~1.2M triples (S2-01b notes) and is validated separately.
+#   ChEBI 258 connected subset (chemical entities, is_a and conjugate relations, S2-03b),
+#   Rhea 143 (reaction events, Rhea compound entities, catalysis assertions, S2-03a/b),
+#   the S2-02f/g derived dataset regenerated from that SIGNOR output: inferred SIGNOR
+#     phenotype -> GO process bridge claims and the curator-reviewed mapping records
+#     (`lcbkg derive signor-phenotype-go ... --identity <ChEBI>`; directory named by the
+#     first 12 hex characters of the mapping table's SHA-256 plus the ChEBI release; ADR 0011).
+# Not release-ready: SHACL is off and the identity quarantine is non-empty.
+# RDF/SHACL are off: the canonical JSONL store is the queried artifact.
 [build]
 inputs = [
   "data/normalized/uniprot/human-2026_04",
   "data/normalized/uniprot/rodents-2026_04",
-  "data/normalized/signor/Oct2026",
+  "data/normalized/signor/Oct2026-chebi258",
   "data/normalized/go/2026-08-05",
-  "data/derived/signor-phenotype-go/a703ad47d18d",
+  "data/normalized/chebi/258",
+  "data/normalized/rhea/143",
+  "data/derived/signor-phenotype-go/a703ad47d18d-chebi258",
 ]
 release = true
 emit_rdf = false

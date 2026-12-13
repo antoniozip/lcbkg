@@ -155,10 +155,46 @@ def test_chemical_only_set_is_a_shared_chemical(human: ReactomeEntities) -> None
     assert "reactome:R-ALL-9674075" not in {e.entity_id for e in human.entities}
 
 
-def test_mixed_and_complex_sets_quarantined(human: ReactomeEntities) -> None:
-    reasons = _reasons(human)
-    assert "mixed_entity_set" in reasons.values()
-    assert human.coverage["quarantine_reasons"]["mixed_entity_set"] >= 2
+def test_set_with_an_unsupported_member_is_blocked(human: ReactomeEntities) -> None:
+    # "Extracellular matrix ligands": one member has no database id at all
+    assert _reasons(human)["reactome:R-HSA-381946"] == "set_blocked"
+
+
+def test_truly_mixed_set_quarantined() -> None:
+    """A set of a protein form and ATP (built from fixture parts) mixes kinds."""
+    from lcbkg.sources.reactome_biopax import Element
+
+    doc = _doc("Homo_sapiens_mini.owl")
+    xref = Element("UnificationXref", (("db", "Reactome"), ("id", "R-HSA-999999901")))
+    mixed = Element(
+        "PhysicalEntity",
+        (("memberPhysicalEntity", "Protein2"), ("memberPhysicalEntity", "SmallMolecule1"),
+         ("xref", "XrefMixed"), ("displayName", "synthetic mixed set")),
+    )  # fmt: skip
+    reaction = Element(
+        "BiochemicalReaction",
+        (("left", "PhysicalEntityMixed"), ("right", "Protein2"), ("displayName", "synthetic")),
+    )
+    doc.elements |= {"XrefMixed": xref, "PhysicalEntityMixed": mixed, "BRMixed": reaction}
+    identity, _, _ = _identity(doc)
+    result = normalize_entities(
+        doc, "Homo_sapiens.owl", _snapshot(), proteins=identity, registry=PrefixRegistry.load()
+    )
+    assert _reasons(result)["reactome:R-HSA-999999901"] == "mixed_entity_set"
+
+
+def test_set_of_complexes_is_a_complex_class(human: ReactomeEntities) -> None:
+    """User decision 2026-12-13 (option A): homogeneous sets take their members' kind."""
+    sets = [
+        e
+        for e in human.entities
+        if e.entity_type is EntityType.PROTEIN_COMPLEX
+        and e.sources[0].raw_record_pointer == "biopax.zip:Homo_sapiens.owl#Complex10833"
+    ]
+    assert len(sets) == 1 and sets[0].taxon_id == "NCBITaxon:9606"
+    assert "mixed_entity_set" not in {
+        q.reason_codes[0] for q in human.quarantine if "Complex10833" in q.location
+    }
 
 
 def test_protein_only_set_is_a_protein_family(human: ReactomeEntities) -> None:

@@ -139,7 +139,7 @@ Each follows an existing project rule or precedent; ADR 0013 records them.
    - A complex whose emitted components span several taxa (host–pathogen) is quarantined (`complex_taxon_undetermined`), as in SIGNOR.
    - The event context taxon is the species file's organism; this is the curated species of the event.
 4. **Entities shared across species files** (`R-ALL-…`, mostly chemicals without ChEBI) go to one shared dataset, `reactome/98/shared`, emitted once. The per-species datasets reference it. An entity is emitted if any curated event in any file uses it.
-5. **Entity sets** (`memberPhysicalEntity`) are typed by their members:
+5. **Entity sets** (`memberPhysicalEntity`) — *amended 2026-12-13 by user decision (option A, after measurement: the original rule left only 67% of curated human reactions whole):* a set whose members all share one kind is a class of alternatives of that kind (protein forms → protein family, complexes → protein complex, genes → gene, RNAs → RNA, chemicals → chemical entity); sets mixing kinds are quarantined. Original wording:
    - only protein forms (proteoforms, isoforms, sets of them) → protein family with `has member`;
    - only chemicals → chemical entity (a class) with `has member`;
    - mixed sets (e.g. complexes with chemicals, Dna with proteins) → quarantined (`mixed_entity_set`), counted, and listed.

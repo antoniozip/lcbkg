@@ -20,8 +20,10 @@ Input is one species file indexed by :mod:`lcbkg.sources.reactome_biopax`. Rules
   through the loaded UniProt identity. This is never an identity merge.
 * ``Complex`` → protein complex with the single taxon of its components (several taxa →
   ``complex_taxon_undetermined``; a component that cannot be emitted → ``complex_blocked``).
-* **Sets** (``memberPhysicalEntity``) are typed by their members: protein forms → protein family;
-  chemicals → chemical entity; otherwise ``mixed_entity_set``.
+* **Sets** (``memberPhysicalEntity``) are classes of alternatives typed by their members'
+  kind when all members share it: protein forms → protein family, complexes → protein
+  complex, genes → gene, RNAs → RNA, chemicals → chemical entity (user decision
+  2026-12-13, option A); sets mixing kinds → ``mixed_entity_set``.
 * ``SmallMolecule`` with a ChEBI xref is not emitted (``chebi_ids`` maps it to its ChEBI id;
   the ChEBI dataset owns chemicals); with only GtoP/PubChem ids it becomes a Reactome-local
   chemical entity. ``Dna`` → gene, ``Rna`` → RNA.
@@ -47,6 +49,13 @@ ADAPTER_VERSION = "reactome-biopax/0.1.0"
 EVENT_CLASSES = ("BiochemicalReaction", "Degradation")
 ENTITY_CLASSES = ("Protein", "Complex", "SmallMolecule", "Dna", "Rna", "PhysicalEntity")
 RESOLVED_TAXA = frozenset({"NCBITaxon:9606", "NCBITaxon:10090", "NCBITaxon:10116"})
+#: Entity type of a homogeneous set by member kind (chemical sets handled separately).
+_SET_TYPES = {
+    "protein": EntityType.PROTEIN_FAMILY,
+    "complex": EntityType.PROTEIN_COMPLEX,
+    "gene": EntityType.GENE,
+    "rna": EntityType.RNA,
+}
 _XREF_DBS = {  # BioPAX db name -> project prefix, for local chemicals, genes and RNAs
     "Guide to Pharmacology - Ligands": "iuphar.ligand",
     "PubChem Compound": "pubchem.compound",
@@ -308,15 +317,17 @@ class _Normalizer:
                     f"member {member}: {built.problem.code}",
                 )
             kinds.add(built.kind)
-        if kinds == {"protein"}:
-            taxa = self._parts_taxa(members, "set_blocked")
-            if len(taxa) != 1:
-                raise _Problem("family_taxon_undetermined", f"{rid}: member taxa {sorted(taxa)}")
-            ent = self.entity(rid, EntityType.PROTEIN_FAMILY, self._label(rid), next(iter(taxa)))
-            return _Built(entity=ent, kind="protein")
         if kinds == {"chemical"}:
             ent = self.entity(rid, EntityType.CHEMICAL_ENTITY, self._label(rid))
             return _Built(entity=ent, kind="chemical")
+        if len(kinds) == 1 and (kind := next(iter(kinds))) in _SET_TYPES:
+            # A homogeneous set is a class of alternatives of its members' kind (user
+            # decision 2026-12-13, option A; protein sets are families, ADR 0010).
+            taxa = self._parts_taxa(members, "set_blocked")
+            if len(taxa) != 1:
+                raise _Problem("family_taxon_undetermined", f"{rid}: member taxa {sorted(taxa)}")
+            ent = self.entity(rid, _SET_TYPES[kind], self._label(rid), next(iter(taxa)))
+            return _Built(entity=ent, kind=kind)
         raise _Problem("mixed_entity_set", f"{rid}: member kinds {sorted(kinds)}")
 
 

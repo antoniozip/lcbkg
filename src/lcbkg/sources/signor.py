@@ -133,6 +133,8 @@ class _Normalizer:
         self.registry = registry
         self.complexes = complexes
         self.phenotypes = phenotypes
+        self.chemistry = Identity()
+        self.cited_chebi: set[str] = set()
         self.names: dict[str, Counter[str]] = defaultdict(Counter)
         self.rna_taxa: dict[str, str] = {}
         self.counts: dict[str, Counter[str]] = defaultdict(Counter)
@@ -188,6 +190,14 @@ class _Normalizer:
             curie = self.registry.normalize(value)
             if curie is None:
                 return None, "invalid_identifier"
+            if curie.startswith("CHEBI:"):  # ChEBI owns chemical entities (S2-03b)
+                self.cited_chebi.add(curie)
+                found = self.chemistry.resolve(curie)
+                if found.entity is None:
+                    ambiguous = found.how == "ambiguous"
+                    code = "ambiguous_secondary_accession" if ambiguous else "unresolved_identifier"
+                    return None, code
+                return _Side(found.entity.entity_id, EntityType.CHEMICAL_ENTITY, None), ""
             self.names[curie][row[f"ENTITY{s}"].strip()] += 1
             return _Side(curie, EntityType.CHEMICAL_ENTITY, None), ""
         if kind in RNA_TYPES:
@@ -357,24 +367,29 @@ def normalize_signor(
     phenotypes_list: SignorSnapshot,
     families_list: SignorSnapshot,
     identity: Identity,
+    chemistry: Identity,
     effects: EffectMap,
     predicates: PredicateRegistry,
     registry: PrefixRegistry,
 ) -> SignorResult:
-    """Normalize verified SIGNOR snapshots against loaded protein identity.
+    """Normalize verified SIGNOR snapshots against loaded protein and ChEBI identity.
+
+    ChEBI ids on claim sides and complex members resolve against ``chemistry`` (the ChEBI
+    dataset, S2-03b): no ``CHEBI:`` entity is created here; an unresolved id quarantines
+    the claim or blocks the complex (``unresolved_identifier``).
 
     Raises:
         ValueError: on a structurally malformed release or entity list (explicit failure,
             not permissive parsing), or a predicate missing from the registry.
     """
-    from lcbkg.sources.signor_entities import read_entity_list
+    from lcbkg.sources.signor_entities import complex_members, read_entity_list
 
     complex_entries, complex_conflicts = read_entity_list(complexes_list.text)
     phenotype_entries, phenotype_conflicts = read_entity_list(phenotypes_list.text)
     family_entries, family_conflicts = read_entity_list(families_list.text)
     families = build_families(family_entries, identity)
     families.listed |= set(family_conflicts)
-    complexes = build_complexes(complex_entries, identity, registry, families)
+    complexes = build_complexes(complex_entries, identity, registry, families, chemistry)
     complexes.listed |= set(complex_conflicts)
     norm = _Normalizer(
         identity,
@@ -386,6 +401,7 @@ def normalize_signor(
         frozenset(phenotype_conflicts),
         families,
     )
+    norm.chemistry = chemistry
     by_label = {d.label: d.predicate_id for d in predicates}
     has_component = by_label["has component"]
     has_member = by_label["has member"]
@@ -521,6 +537,20 @@ def normalize_signor(
         "member_problems": dict(sorted(Counter(c for *_, c in families.member_problems).items())),
     }
     result.coverage["family_membership_assertions"] = family_membership
+    member_chebi = {
+        c
+        for entry in complex_entries.values()
+        for m in complex_members(entry)
+        if (c := registry.normalize(m)) and c.startswith("CHEBI:")
+    }
+    cited = sorted(norm.cited_chebi | member_chebi)
+    outcomes = Counter(chemistry.resolve(c).how for c in cited)
+    result.coverage["chemistry"] = {
+        "note": "distinct ChEBI ids cited by claims or complex members, by resolution",
+        **{k: outcomes[k] for k in ("primary", "secondary", "obsolete", "ambiguous", "unresolved")},
+        "unresolved_ids": [c for c in cited if chemistry.resolve(c).entity is None],
+    }
+    result.coverage["chemistry_datasets"] = list(chemistry.sources)
     return result
 
 
@@ -656,9 +686,7 @@ def _entities(
     for signor_id, entry in sorted(phenotype_entries.items()):
         source = _source(phenotypes_list, signor_id, entry.line_no)
         out.append(_entity(f"signor:{signor_id}", EntityType.PHENOTYPE, entry.name, source))
-    for curie in sorted(
-        c for c in used if c.split(":")[0] in ("CHEBI", "pubchem.compound", "rnacentral")
-    ):
+    for curie in sorted(c for c in used if c.split(":")[0] in ("pubchem.compound", "rnacentral")):
         names = sorted(norm.names[curie].items(), key=lambda kv: (-kv[1], kv[0]))
         label = names[0][0] if names else None
         synonyms = tuple(n for n, _ in names[1:] if n and n != label)

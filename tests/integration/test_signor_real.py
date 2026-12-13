@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 
 from lcbkg.contracts.predicate import PredicateRegistry
+from lcbkg.contracts.vocab import EntityType
 from lcbkg.sources.output import write_dataset
 from lcbkg.sources.signor import ADAPTER_VERSION, SignorResult, SignorSnapshot, normalize_signor
 from lcbkg.sources.signor_entities import Identity
@@ -41,6 +42,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.slow]
 REPO = Path(__file__).resolve().parents[2]
 RAW = REPO / "data" / "raw"
 IDENTITY = [REPO / "data" / "normalized" / "uniprot" / f"{d}-2026_04" for d in ("human", "rodents")]
+CHEMISTRY = REPO / "data" / "normalized" / "chebi" / "258"
 PREDICATES = REPO / "ontologies" / "predicates" / "lcbkg_predicates.jsonl"
 
 
@@ -59,6 +61,8 @@ def _snapshot(name: str) -> SignorSnapshot:
 def run() -> tuple[SignorResult, SignorSnapshot, SignorSnapshot]:
     if not all((d / "entities.jsonl").is_file() for d in IDENTITY):
         pytest.skip("normalized UniProt identity datasets not present")
+    if not (CHEMISTRY / "entities.jsonl").is_file():
+        pytest.skip("normalized ChEBI dataset not present (S2-03b)")
     release = _snapshot("signor.toml")
     complexes = _snapshot("signor_complexes.toml")
     phenotypes = _snapshot("signor_phenotypes.toml")
@@ -70,6 +74,7 @@ def run() -> tuple[SignorResult, SignorSnapshot, SignorSnapshot]:
         phenotypes,
         families,
         identity=Identity.load(IDENTITY),
+        chemistry=Identity.load([CHEMISTRY], frozenset({EntityType.CHEMICAL_ENTITY})),
         effects=load_effect_map(REPO / "ontologies/mappings/signor_effects.toml", predicates),
         predicates=predicates,
         registry=PrefixRegistry.load(),

@@ -112,18 +112,41 @@ def predicates() -> PredicateRegistry:
     return PredicateRegistry.load(PREDICATES)
 
 
-@pytest.fixture(scope="module")
-def result(predicates: PredicateRegistry) -> SignorResult:
+CHEM = frozenset({EntityType.CHEMICAL_ENTITY})
+
+
+def _chem(curie: str) -> Entity:
+    """A synthetic stand-in for a ChEBI dataset entity (S2-03b)."""
+    return Entity(
+        schema_version=SCHEMA_VERSION,
+        entity_id=curie,
+        entity_type=EntityType.CHEMICAL_ENTITY,
+        ontological_level=OntologicalLevel.CLASS,
+        label=f"synthetic {curie}",
+        sources=(SourceRecordRef(source_name="synthetic", source_version="0", record_id=curie),),
+    )
+
+
+CHEMISTRY_ENTITIES = [_chem("CHEBI:15377"), _chem("CHEBI:15379"), _chem("CHEBI:15422")]
+
+
+def _normalize(predicates: PredicateRegistry, chemistry: Identity | None = None) -> SignorResult:
     return normalize_signor(
         _snapshot("release_mini.tsv", "SIGNOR", "Oct2099"),
         _snapshot("complexes_mini.csv", "SIGNOR-complexes", "snapshot-2099-01-02"),
         _snapshot("phenotypes_mini.csv", "SIGNOR-phenotypes", "snapshot-2099-01-02"),
         _snapshot("families_mini.csv", "SIGNOR-families", "snapshot-2099-01-02"),
         identity=Identity.from_records(IDENTITY_ENTITIES, IDENTITY_MAPPINGS),
+        chemistry=chemistry or Identity.from_records(CHEMISTRY_ENTITIES, [], entity_types=CHEM),
         effects=load_effect_map(EFFECTS, predicates),
         predicates=predicates,
         registry=PrefixRegistry.load(),
     )
+
+
+@pytest.fixture(scope="module")
+def result(predicates: PredicateRegistry) -> SignorResult:
+    return _normalize(predicates)
 
 
 def _label(predicates: PredicateRegistry, pid: str) -> str:
@@ -282,8 +305,7 @@ def test_entities_and_complexes(result: SignorResult, predicates: PredicateRegis
     assert "signor:SIGNOR-C2" not in entities  # human + mouse members: no taxon invented
     assert entities["signor:SIGNOR-PH1"].entity_type is EntityType.PHENOTYPE
     assert entities["signor:SIGNOR-PH1"].taxon_id is None
-    assert entities["CHEBI:15377"].label == "water"
-    assert entities["CHEBI:15422"].label is None  # only a complex member, unnamed
+    assert not [e for e in entities if e.startswith("CHEBI:")]  # ChEBI owns them (S2-03b)
     assert entities["rnacentral:URS0000000001_9606"].taxon_id == HUMAN
     assert not any(e.entity_type is EntityType.PROTEIN for e in result.entities)
     other = {
@@ -322,7 +344,7 @@ def _validated(result: SignorResult, tmp_path: Path):  # type: ignore[no-untyped
     write_dataset(
         out,
         {
-            "entity": [*IDENTITY_ENTITIES, *result.entities],
+            "entity": [*IDENTITY_ENTITIES, *CHEMISTRY_ENTITIES, *result.entities],
             "mapping": list(IDENTITY_MAPPINGS),
             "assertion": list(result.assertions),
             "evidence": list(result.evidence),
@@ -448,7 +470,7 @@ def combined_dir(result: SignorResult, tmp_path: Path) -> Path:
     write_dataset(
         out,
         {
-            "entity": [*IDENTITY_ENTITIES, *result.entities],
+            "entity": [*IDENTITY_ENTITIES, *CHEMISTRY_ENTITIES, *result.entities],
             "mapping": [m for m in IDENTITY_MAPPINGS if m.object_id != "uniprot:Q9ZZZ3"],
             "assertion": list(result.assertions),
             "evidence": list(result.evidence),
@@ -595,3 +617,63 @@ def test_query_paths_reports_family_caveat_and_flags(
     assert payload["search"]["pruned_family_intermediate"] == 0
     # ADR 0010 decision 6: each node's entity type is shown (review finding I1)
     assert path["node_types"] == ["protein_family", "protein"]
+
+
+# --- ChEBI resolution (S2-03b) -----------------------------------------------------------
+
+
+def _chemistry(*entities: Entity, mappings: list[MappingRecord] | None = None) -> Identity:
+    return Identity.from_records(list(entities), mappings or [], entity_types=CHEM)
+
+
+def test_signor_creates_no_chebi_entities(result: SignorResult) -> None:
+    assert not [e for e in result.entities if e.entity_id.startswith("CHEBI:")]
+    rows = _by_record(result)
+    assert rows["SIGNOR-X5"].subject_id == "CHEBI:15377"  # reference kept
+    assert result.coverage["chemistry"]["primary"] >= 3
+
+
+def test_pubchem_and_rna_entities_still_created(result: SignorResult) -> None:
+    ids = {e.entity_id for e in result.entities}
+    assert "pubchem.compound:2244" in ids
+    assert "rnacentral:URS0000000001_9606" in ids
+
+
+def test_signor_chebi_secondary_rewritten(predicates: PredicateRegistry) -> None:
+    primary = _chem("CHEBI:900377")
+    chemistry = _chemistry(
+        primary,
+        _chem("CHEBI:15379"),
+        _chem("CHEBI:15422"),
+        mappings=[_secondary("CHEBI:900377", "CHEBI:15377")],
+    )
+    out = _normalize(predicates, chemistry)
+    assert _by_record(out)["SIGNOR-X5"].subject_id == "CHEBI:900377"
+    assert out.coverage["chemistry"]["secondary"] == 1
+
+
+def test_signor_unresolved_chebi_claim_quarantined(predicates: PredicateRegistry) -> None:
+    out = _normalize(predicates, _chemistry(_chem("CHEBI:15377"), _chem("CHEBI:15422")))
+    assert "SIGNOR-X6" not in _by_record(out)  # oxygen, CHEBI:15379, not in the dataset
+    (row,) = [q for q in out.quarantine if q.raw and q.raw.get("SIGNOR_ID") == "SIGNOR-X6"]
+    assert "unresolved_identifier" in row.reason_codes
+    assert "SIGNOR-X5" in _by_record(out)  # other claims unaffected
+
+
+def test_complex_with_unresolved_chebi_member_quarantined(predicates: PredicateRegistry) -> None:
+    out = _normalize(predicates, _chemistry(_chem("CHEBI:15377"), _chem("CHEBI:15379")))
+    assert "signor:SIGNOR-C1" not in {e.entity_id for e in out.entities}
+    complexes = {q.record_id for q in out.quarantine if q.record_type == "entity"}
+    assert "signor:SIGNOR-C1" in complexes
+    assert not [a for a in out.assertions if "signor:SIGNOR-C1" in (a.subject_id, a.object_id)]
+
+
+def test_cli_signor_requires_chemistry(tmp_path: Path) -> None:
+    import argparse
+
+    from lcbkg.sources.commands import _normalize_signor
+    from lcbkg.sources.snapshot import SnapshotError
+
+    args = argparse.Namespace(identity=[tmp_path], chemistry=[], config=tmp_path / "s.toml")
+    with pytest.raises(SnapshotError, match="--chemistry"):
+        _normalize_signor(None, args)  # type: ignore[arg-type]

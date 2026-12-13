@@ -60,7 +60,7 @@ def add_source_parser(sub: Any) -> None:
                 type=Path,
                 action="append",
                 default=[],
-                help="Rhea only: normalized ChEBI dataset directory (repeatable).",
+                help="Rhea, SIGNOR: normalized ChEBI dataset directory (repeatable).",
             )
             command.add_argument("--effect-map", type=Path, default=DEFAULT_EFFECT_MAP)
             command.add_argument("--predicates", type=Path, default=DEFAULT_PREDICATES)
@@ -125,6 +125,7 @@ def _normalize_uniprot(config: SourceConfig, raw_root: Path, output: Path) -> in
 
 def _normalize_signor(config: SourceConfig, args: argparse.Namespace) -> int:
     from lcbkg.contracts.predicate import PredicateRegistry
+    from lcbkg.contracts.vocab import EntityType
     from lcbkg.sources.signor import ADAPTER_VERSION as SIGNOR_ADAPTER
     from lcbkg.sources.signor import SignorSnapshot, normalize_signor
     from lcbkg.sources.signor_entities import Identity
@@ -133,6 +134,8 @@ def _normalize_signor(config: SourceConfig, args: argparse.Namespace) -> int:
 
     if not args.identity:
         raise SnapshotError("SIGNOR needs --identity (normalized UniProt datasets)")
+    if not args.chemistry:
+        raise SnapshotError("SIGNOR needs --chemistry (normalized ChEBI datasets, S2-03b)")
     snapshots = []
     for cfg in [config, *(load_source_config(args.config.parent / n) for n in SIGNOR_LISTS)]:
         text = read_verified_text(cfg, args.raw_root)
@@ -147,6 +150,7 @@ def _normalize_signor(config: SourceConfig, args: argparse.Namespace) -> int:
         phenotypes,
         families,
         identity=Identity.load(args.identity),
+        chemistry=Identity.load(args.chemistry, frozenset({EntityType.CHEMICAL_ENTITY})),
         effects=load_effect_map(args.effect_map, predicates),
         predicates=predicates,
         registry=PrefixRegistry.load(),

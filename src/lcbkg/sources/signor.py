@@ -549,6 +549,12 @@ def normalize_signor(
         "note": "distinct ChEBI ids cited by claims or complex members, by resolution",
         **{k: outcomes[k] for k in ("primary", "secondary", "obsolete", "ambiguous", "unresolved")},
         "unresolved_ids": [c for c in cited if chemistry.resolve(c).entity is None],
+        # cited secondary id -> primary used (claims and complex members): the rewrite trace
+        "secondary_ids": {
+            c: found.entity.entity_id
+            for c in cited
+            if (found := chemistry.resolve(c)).how == "secondary" and found.entity is not None
+        },
     }
     result.coverage["chemistry_datasets"] = list(chemistry.sources)
     return result

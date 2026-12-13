@@ -650,6 +650,20 @@ def test_signor_chebi_secondary_rewritten(predicates: PredicateRegistry) -> None
     out = _normalize(predicates, chemistry)
     assert _by_record(out)["SIGNOR-X5"].subject_id == "CHEBI:900377"
     assert out.coverage["chemistry"]["secondary"] == 1
+    assert out.coverage["chemistry"]["secondary_ids"] == {"CHEBI:15377": "CHEBI:900377"}
+
+
+def test_complex_member_chebi_rewrite_is_traced(predicates: PredicateRegistry) -> None:
+    chemistry = _chemistry(
+        _chem("CHEBI:15377"),
+        _chem("CHEBI:15379"),
+        _chem("CHEBI:900422"),
+        mappings=[_secondary("CHEBI:900422", "CHEBI:15422")],
+    )
+    out = _normalize(predicates, chemistry)
+    members = {(a.subject_id, a.object_id) for a in out.assertions}
+    assert ("signor:SIGNOR-C1", "CHEBI:900422") in members
+    assert out.coverage["chemistry"]["secondary_ids"] == {"CHEBI:15422": "CHEBI:900422"}
 
 
 def test_signor_unresolved_chebi_claim_quarantined(predicates: PredicateRegistry) -> None:

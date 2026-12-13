@@ -277,10 +277,14 @@ def normalize_chebi(
             ]
             continue
         result.mappings.append(builder.alt_mapping(by_id[claimants[0]], alt))
-    result.relations.sort(key=lambda r: r.ontology_relation_id)
+    accepted = {e.entity_id for e in result.entities}
+    kept = [r for r in result.relations if r.subject_id in accepted and r.object_id in accepted]
+    dropped = len(result.relations) - len(kept)  # targets quarantined above: never dangle
+    result.relations = sorted(kept, key=lambda r: r.ontology_relation_id)
     result.mappings.sort(key=lambda m: m.mapping_id)
     result.quarantine.sort(key=lambda q: (q.location, q.reason_codes))
     result.coverage = _coverage(result, manifest, stanzas, subset, info, seeds, builder)
+    result.coverage["relations_to_quarantined_terms"] = dropped
     return result
 
 

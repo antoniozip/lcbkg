@@ -64,7 +64,7 @@ uv run lcbkg source normalize --config configs/sources/signor.toml --chemistry d
 
 Downstream, with this dataset:
 - **Rhea 143:** 18,612 reactions accepted, 0 quarantined. Its 85,011 small-molecule participant lookups resolved, 5 of them through a secondary id. 35,638 catalysis assertions.
-- **SIGNOR Oct2026:** all 1,315 distinct cited ChEBI ids resolved, 9 through a secondary id. The row accounting is unchanged (42,281 of 43,727 accepted), and exactly 19 assertions changed identifier because of the 9 rewritten ids.
+- **SIGNOR Oct2026:** all 1,315 distinct cited ChEBI ids resolved, 9 through a secondary id. The row accounting is unchanged (42,281 of 43,727 accepted), and exactly 19 assertions changed identifier because of the 9 rewritten ids. The rewrites, as listed in `coverage.json` (`chemistry.secondary_ids`), are CHEBI:1219→28612, 535597→34687, 681→16787, 91372→228209, 91617→3090, 92322→183083, 93235→5121, 94128→131174 and 94525→197437.
 
 ## Limitations
 

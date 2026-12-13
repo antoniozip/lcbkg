@@ -170,3 +170,17 @@ def test_output_validates(tmp_path: Path) -> None:
     dataset, quarantine = load_dataset(out)
     report = validate_dataset(dataset, PrefixRegistry.load(), prior_quarantine=quarantine)
     assert report.quarantined == []
+
+
+def test_no_relation_to_a_quarantined_subset_term() -> None:
+    """A parent whose stanza is malformed is quarantined; children must not point at it."""
+    broken = TEXT.replace(
+        "id: CHEBI:24431\nname: chemical entity\n",
+        "id: CHEBI:24431\nname: chemical entity\nthis line has no tag separator\n",
+    )
+    assert broken != TEXT
+    result = _run({ATP}, text=broken)
+    assert "CHEBI:24431" not in _ids(result)
+    assert [q.record_id for q in result.quarantine] == ["CHEBI:24431"]
+    assert not [r for r in result.relations if r.object_id == "CHEBI:24431"]
+    assert result.coverage["relations_to_quarantined_terms"] >= 1

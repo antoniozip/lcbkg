@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 
 from lcbkg.contracts.predicate import PredicateRegistry
+from lcbkg.contracts.vocab import EntityType
 from lcbkg.sources.output import write_dataset
 from lcbkg.sources.signor import ADAPTER_VERSION, SignorResult, SignorSnapshot, normalize_signor
 from lcbkg.sources.signor_entities import Identity
@@ -41,6 +42,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.slow]
 REPO = Path(__file__).resolve().parents[2]
 RAW = REPO / "data" / "raw"
 IDENTITY = [REPO / "data" / "normalized" / "uniprot" / f"{d}-2026_04" for d in ("human", "rodents")]
+CHEMISTRY = REPO / "data" / "normalized" / "chebi" / "258"
 PREDICATES = REPO / "ontologies" / "predicates" / "lcbkg_predicates.jsonl"
 
 
@@ -59,6 +61,8 @@ def _snapshot(name: str) -> SignorSnapshot:
 def run() -> tuple[SignorResult, SignorSnapshot, SignorSnapshot]:
     if not all((d / "entities.jsonl").is_file() for d in IDENTITY):
         pytest.skip("normalized UniProt identity datasets not present")
+    if not (CHEMISTRY / "entities.jsonl").is_file():
+        pytest.skip("normalized ChEBI dataset not present (S2-03b)")
     release = _snapshot("signor.toml")
     complexes = _snapshot("signor_complexes.toml")
     phenotypes = _snapshot("signor_phenotypes.toml")
@@ -70,6 +74,7 @@ def run() -> tuple[SignorResult, SignorSnapshot, SignorSnapshot]:
         phenotypes,
         families,
         identity=Identity.load(IDENTITY),
+        chemistry=Identity.load([CHEMISTRY], frozenset({EntityType.CHEMICAL_ENTITY})),
         effects=load_effect_map(REPO / "ontologies/mappings/signor_effects.toml", predicates),
         predicates=predicates,
         registry=PrefixRegistry.load(),
@@ -98,7 +103,7 @@ def test_row_accounting(run: tuple[SignorResult, SignorSnapshot, SignorSnapshot]
     assert coverage["family_membership_assertions"] == 719
     assert coverage["complexes"]["accepted"] == 682
     assert coverage["entities_by_type"] == {
-        "chemical_entity": 1553,
+        "chemical_entity": 244,  # PubChem only: ChEBI chemicals come from ChEBI (S2-03b)
         "phenotype": 227,
         "protein_complex": 682,
         "protein_family": 89,
@@ -183,7 +188,7 @@ def test_family_taxa(run: tuple[SignorResult, SignorSnapshot, SignorSnapshot]) -
 def test_validates_with_identity_datasets(
     run: tuple[SignorResult, SignorSnapshot, SignorSnapshot], tmp_path: Path
 ) -> None:
-    """SIGNOR + UniProt human + rodents together, as `lcbkg build` would see them."""
+    """SIGNOR + UniProt human + rodents + ChEBI together, as `lcbkg build` would see them."""
     result = run[0]
     out = tmp_path / "signor"
     write_dataset(
@@ -196,7 +201,7 @@ def test_validates_with_identity_datasets(
         [],
         {},
     )
-    datasets = [load_dataset(d) for d in (out, *IDENTITY)]
+    datasets = [load_dataset(d) for d in (out, *IDENTITY, CHEMISTRY)]
     combined, prior = datasets[0]
     for dataset, quarantine in datasets[1:]:
         for record_type, items in dataset.records.items():
@@ -205,5 +210,5 @@ def test_validates_with_identity_datasets(
     report = validate_dataset(combined, PrefixRegistry.load(), prior_quarantine=prior)
     new = report.quarantined[len(prior) :]
     codes = Counter(code for q in new for code in q.reason_codes)
-    assert codes == {"secondary_id_shared": 2679}  # identity-side only (S2-02b)
+    assert codes == {"secondary_id_shared": 2679}  # identity-side only (S2-02b); ChEBI adds none
     assert len(report.accepted.of("assertion")) == 38091  # every SIGNOR assertion accepted

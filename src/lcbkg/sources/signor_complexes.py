@@ -66,9 +66,11 @@ class _Resolver:
         identity: Identity,
         registry: PrefixRegistry,
         families: FamilyResult | None,
+        chemistry: Identity | None = None,
     ):
         self.entries = entries
         self.identity = identity
+        self.chemistry = chemistry
         self.registry = registry
         self.families = families
         self.memo: dict[str, tuple[set[str], list[str]]] = {}
@@ -97,7 +99,16 @@ class _Resolver:
             return Member(resolution.entity.entity_id, resolution.entity.entity_type), ""
         chemical = self.registry.normalize(value)
         if chemical and chemical.startswith("CHEBI:"):
-            return Member(chemical, EntityType.CHEMICAL_ENTITY), ""
+            if self.chemistry is None:  # family resolution: ChEBI members are not expected
+                return None, "unresolved_identifier"
+            found = self.chemistry.resolve(chemical)  # ChEBI owns chemical entities (S2-03b)
+            if found.entity is None:
+                ambiguous = found.how == "ambiguous"
+                return (
+                    None,
+                    "ambiguous_secondary_accession" if ambiguous else "unresolved_identifier",
+                )
+            return Member(found.entity.entity_id, EntityType.CHEMICAL_ENTITY), ""
         return None, "unresolved_identifier"
 
     def taxa(
@@ -144,9 +155,14 @@ def build_complexes(
     identity: Identity,
     registry: PrefixRegistry,
     families: FamilyResult | None = None,
+    chemistry: Identity | None = None,
 ) -> ComplexResult:
-    """Resolve members and taxa of every listed complex (families from ``families``)."""
-    resolver = _Resolver(entries, identity, registry, families)
+    """Resolve members and taxa of every listed complex (families from ``families``).
+
+    ChEBI members resolve against ``chemistry`` (the ChEBI dataset); without it, or when
+    a ChEBI id does not resolve there, the member blocks the complex.
+    """
+    resolver = _Resolver(entries, identity, registry, families, chemistry)
     out = ComplexResult(listed=set(entries))
     for complex_id in sorted(entries):
         taxa, blockers = resolver.taxa(complex_id)

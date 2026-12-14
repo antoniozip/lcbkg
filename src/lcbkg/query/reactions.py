@@ -12,7 +12,10 @@ loaded dataset or store. Semantics:
   never an identity.
 * **Catalysts** are "protein *capable of* reaction" assertions. ``taxon_id`` keeps only
   catalysts whose context taxon equals it; reactions are never dropped for lacking one.
-* Every answer carries :data:`CAVEATS`: Rhea reactions have no direction and no context.
+* Every reaction carries its source's caveats (:func:`caveats_for`): Rhea reactions have
+  no direction and no context; Reactome reactions are curated with direction,
+  compartments and the curated species. The answer lists the caveats of the sources
+  present. ``taxon_id`` also drops Reactome events curated for another species.
 * The two expansions start from the query term independently; they do not chain
   (subclasses of conjugate forms are not added).
 * ``side`` filters on the **written** side of the equation (left/right), never on
@@ -43,6 +46,30 @@ CAVEATS = (
     "(Rhea master reactions have no direction)",
     "context unknown: Rhea reactions are chemistry, not claims about a cell, tissue or taxon",
 )
+
+
+REACTOME_CAVEATS = (
+    "curated in Reactome: direction and compartments as stated; the event's context taxon is "
+    "the species it was curated for, not evidence that it occurs in every cell of that species",
+    "Reactome complexes and sets stand for their components or any of their members; "
+    "activators and inhibitors are roles in the event, not signed causal claims",
+)
+
+
+def source_of(event_id: str) -> str:
+    """The source of a reaction event, from its id prefix (``reactome`` or ``rhea``)."""
+    return (
+        "reactome"
+        if event_id.startswith("reactome:")
+        else "rhea"
+        if event_id.startswith("rhea:")
+        else "other"
+    )
+
+
+def caveats_for(source: str) -> tuple[str, ...]:
+    """Caveats of one source's reactions; events without a stated direction get Rhea's."""
+    return REACTOME_CAVEATS if source == "reactome" else CAVEATS
 
 
 class ReactionQueryError(ValueError):
@@ -141,6 +168,8 @@ def reactions_for(
         ]
         if not matches:
             continue
+        if taxon_id is not None and event.context.taxon_id not in (None, taxon_id):
+            continue  # a curated event of another species (Reactome); Rhea has no event taxon
         reactions.append(_payload(event, matches, entities, evidence, catalysts))
     return {
         "query": {
@@ -156,7 +185,10 @@ def reactions_for(
             "reactions": len(reactions),
             "with_catalyst": sum(1 for r in reactions if r["catalysts"]),
         },
-        "caveats": [*CAVEATS, *([SIDE_CAVEAT.format(side=side)] if side != "any" else [])],
+        "caveats": [
+            *dict.fromkeys(c for r in reactions for c in r["caveats"]),
+            *([SIDE_CAVEAT.format(side=side)] if side != "any" else []),
+        ],
     }
 
 
@@ -170,8 +202,12 @@ def _payload(
     pubs = sorted(
         {p for eid in event.evidence_ids if eid in evidence for p in evidence[eid].publication_ids}
     )
+    source = source_of(event.event_id)
     return {
         "event_id": event.event_id,
+        "source": source,
+        "caveats": list(caveats_for(source)),
+        "context_taxon_id": event.context.taxon_id,
         "event_type": event.event_type.value,
         "direction": event.direction.value,
         "balance_status": event.balance_status.value,
@@ -189,22 +225,45 @@ def _payload(
         "evidence_ids": list(event.evidence_ids),
         "publication_ids": pubs,
         "catalysts": [
-            {
-                "protein": a.subject_id,
-                "label": entities[a.subject_id].label if a.subject_id in entities else None,
-                "taxon_id": a.context.taxon_id,
-                "assertion_id": a.assertion_id,
-                "evidence_ids": list(a.evidence_ids),
-                "directions": sorted(
-                    {
-                        n.value
-                        for eid in a.evidence_ids
-                        if eid in evidence
-                        for n in evidence[eid].source_annotations
-                        if n.name == "DIRECTION"
-                    }
-                ),
-            }
-            for a in sorted(catalysts.get(event.event_id, []), key=lambda x: x.subject_id)
+            *(
+                {
+                    "protein": p.entity_id,
+                    "kind": "participant",
+                    "label": entities[p.entity_id].label if p.entity_id in entities else None,
+                    "taxon_id": entities[p.entity_id].taxon_id if p.entity_id in entities else None,
+                    "compartment_id": p.compartment_id,
+                }
+                for p in event.participants
+                if p.role.value == "catalyst"
+            ),
+            *_capable_of(event, entities, evidence, catalysts),
         ],
     }
+
+
+def _capable_of(
+    event: ReactionEvent,
+    entities: dict[str, Entity],
+    evidence: dict[str, Evidence],
+    catalysts: dict[str, list[Assertion]],
+) -> list[dict[str, Any]]:
+    return [
+        {
+            "protein": a.subject_id,
+            "kind": "capable_of",
+            "label": entities[a.subject_id].label if a.subject_id in entities else None,
+            "taxon_id": a.context.taxon_id,
+            "assertion_id": a.assertion_id,
+            "evidence_ids": list(a.evidence_ids),
+            "directions": sorted(
+                {
+                    n.value
+                    for eid in a.evidence_ids
+                    if eid in evidence
+                    for n in evidence[eid].source_annotations
+                    if n.name == "DIRECTION"
+                }
+            ),
+        }
+        for a in sorted(catalysts.get(event.event_id, []), key=lambda x: x.subject_id)
+    ]

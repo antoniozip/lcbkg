@@ -1,4 +1,4 @@
-# S2-03c store for the end-to-end questions (CQ3 energy stress -> autophagy, ADR 0009; the
+# S2-04c store (S2-03c plus Reactome 98, all species, ADR 0013) for the end-to-end questions (CQ3 energy stress -> autophagy, ADR 0009; the
 # reaction question "which reactions involve chemical X, and which enzymes catalyse them",
 # ADR 0012). Inputs are normalized datasets (run `lcbkg source normalize` for each; see README
 # and docs/sources/chebi.md for the order):
@@ -7,6 +7,8 @@
 #     (S2-02c, S2-03b: SIGNOR no longer creates ChEBI entities),
 #   GO 2026-08-05 (classes and class axioms; compartment hierarchy),
 #   ChEBI 258 connected subset (chemical entities, is_a and conjugate relations, S2-03b),
+#     re-seeded with Reactome's ChEBI ids (`--with-reactome`, S2-04b),
+#   Reactome 98 curated events of all 15 species plus shared entities (S2-04a/b),
 #   Rhea 143 (reaction events, Rhea compound entities, catalysis assertions, S2-03a/b),
 #   the S2-02f/g derived dataset regenerated from that SIGNOR output: inferred SIGNOR
 #     phenotype -> GO process bridge claims and the curator-reviewed mapping records
@@ -20,9 +22,25 @@ inputs = [
   "data/normalized/uniprot/rodents-2026_04",
   "data/normalized/signor/Oct2026-chebi258",
   "data/normalized/go/2026-08-05",
-  "data/normalized/chebi/258",
+  "data/normalized/chebi/258-reactome",
   "data/normalized/rhea/143",
   "data/derived/signor-phenotype-go/a703ad47d18d-chebi258",
+  "data/normalized/reactome/98/bos_taurus",
+  "data/normalized/reactome/98/caenorhabditis_elegans",
+  "data/normalized/reactome/98/canis_familiaris",
+  "data/normalized/reactome/98/danio_rerio",
+  "data/normalized/reactome/98/dictyostelium_discoideum",
+  "data/normalized/reactome/98/drosophila_melanogaster",
+  "data/normalized/reactome/98/gallus_gallus",
+  "data/normalized/reactome/98/homo_sapiens",
+  "data/normalized/reactome/98/mus_musculus",
+  "data/normalized/reactome/98/plasmodium_falciparum",
+  "data/normalized/reactome/98/rattus_norvegicus",
+  "data/normalized/reactome/98/saccharomyces_cerevisiae",
+  "data/normalized/reactome/98/schizosaccharomyces_pombe",
+  "data/normalized/reactome/98/sus_scrofa",
+  "data/normalized/reactome/98/xenopus_tropicalis",
+  "data/normalized/reactome/98/shared",
 ]
 release = true
 emit_rdf = false

@@ -49,7 +49,8 @@ def test_family_allowed_exactly_where_adr_says(registry: PredicateRegistry) -> N
         assert in_domain == (d.label in FAMILY_PREDICATES | {"has member"} | BRIDGE_PREDICATES), (
             d.label
         )
-        assert in_range == (d.label in FAMILY_PREDICATES | {"has component"}), d.label
+        # ADR 0013: nested Reactome sets make a family a member of another set
+        assert in_range == (d.label in FAMILY_PREDICATES | {"has component", "has member"}), d.label
 
 
 @pytest.mark.scientific
@@ -57,5 +58,6 @@ def test_has_member_resolved_from_ro(registry: PredicateRegistry) -> None:
     (d,) = [d for d in registry if d.label == "has member"]
     assert d.predicate_id == "RO:0002351"
     assert d.family is PredicateFamily.TAXONOMY_STRUCTURE
-    assert set(d.domain_types) == {EntityType.PROTEIN_FAMILY}
-    assert set(d.range_types) == {EntityType.PROTEIN, EntityType.PROTEIN_ISOFORM}
+    # ADR 0010 (SIGNOR families), widened by ADR 0013 for Reactome sets typed by member kind
+    assert EntityType.PROTEIN_FAMILY in d.domain_types
+    assert {EntityType.PROTEIN, EntityType.PROTEIN_ISOFORM} <= set(d.range_types)

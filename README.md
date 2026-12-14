@@ -75,8 +75,8 @@ Raw snapshots live under `data/raw/<resource>/<release>/` (git-ignored). The pri
 **End-to-end question (S2-02d, CQ3).** A build config may list several normalized datasets (`inputs = [...]`), which are validated together:
 
 ```bash
-uv run lcbkg build --config configs/energy_stress.toml --output data/releases/energy-stress-s2-03c
-uv run lcbkg query paths --input data/releases/energy-stress-s2-03c \
+uv run lcbkg build --config configs/energy_stress.toml --output data/releases/energy-stress-s2-04c
+uv run lcbkg query paths --input data/releases/energy-stress-s2-04c \
     --predicates ontologies/predicates/lcbkg_predicates.jsonl \
     --source signor:SIGNOR-C15 --target signor:SIGNOR-PH31 --taxon NCBITaxon:9606 --permissive --evidence
 ```
@@ -100,7 +100,7 @@ Since S2-03 the ChEBI dataset is passed as an extra `--identity` so that SIGNOR'
 **Reactions (S2-03c, ADR 0012).** `lcbkg query reactions` lists the reactions a chemical takes part in, with participants, publications and *capable of* catalysts:
 
 ```bash
-uv run lcbkg query reactions --input data/releases/energy-stress-s2-03c \
+uv run lcbkg query reactions --input data/releases/energy-stress-s2-04c \
     --chemical CHEBI:16027 --expand conjugates --taxon NCBITaxon:9606
 ```
 
@@ -112,7 +112,23 @@ Matching is exact by default.
 - `--written-side left|right` filters on the side of the written equation, not direction.
 - `--taxon` filters catalysts strictly, never reactions; a taxon absent from the input is rejected.
 
-Every answer states that direction and context are unknown: Rhea reactions are chemistry, not claims about a cell. For AMP, an exact query finds no reactions; with conjugates it finds 626, 148 of them with a human catalyst, including the adenylate kinase reaction (`docs/reports/s2-03-rhea-chebi.md`).
+Each reaction names its source and carries that source's caveats.
+- Rhea reactions have unknown direction and context: they are chemistry, not claims about a cell.
+- Reactome reactions are curated with direction, compartments and a species. `--taxon` also drops Reactome events curated for another species. Their catalysts are event participants.
+
+For AMP with conjugates, the store gives 626 Rhea reactions (148 with a human catalyst, including adenylate kinase) and 107 Reactome reactions, 98 of them human (`docs/reports/s2-03-rhea-chebi.md`, `docs/reports/s2-04-reactome.md`).
+
+**Pathways (S2-04c, ADR 0013).** `lcbkg query pathways` lists the curated Reactome pathways that contain the reactions an entity takes part in:
+
+```bash
+uv run lcbkg query pathways --input data/releases/energy-stress-s2-04c \
+    --entity uniprot:Q13131 --taxon NCBITaxon:9606
+```
+
+- It matches the entity, Reactome forms whose cross-references name it, and the complexes and sets that contain them, then follows *part of* to pathways and their ancestors.
+- Every match reports its path, for example PRKAA1 → its proteoform → the AMPK alpha set → the AMPK heterotrimer.
+- `--expand conjugates` applies to chemicals.
+- Membership is curated structure, not evidence that the entity is active in the pathway.
 
 **Curating the mapping table (S2-02g).** `lcbkg derive curation-page` builds a self-contained, offline HTML page for reviewing the table row by row (accept, change relation, flag). The page exports a `review-<sha12>.json` file, and `lcbkg derive apply-review` writes it into the table's `review` columns. Flagged rows derive no bridge claims. The workflow is described in `ontologies/mappings/signor_phenotype_go.md`.
 

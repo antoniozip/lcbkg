@@ -215,7 +215,9 @@ class _Normalizer:
                 self.uniprot["not_attempted"] += 1
                 continue
             found = self.proteins.resolve(curie)
-            self.uniprot["unresolved" if found.entity is None else found.how] += 1
+            self.uniprot[found.how] += (
+                1  # primary/secondary, or why not: unresolved/ambiguous/obsolete
+            )
             if found.entity is not None:
                 out.append(found.entity.entity_id)
         return out
@@ -385,10 +387,15 @@ def normalize_entities(
                     else result.entities
                 )
                 target.append(built.entity)
-            else:  # ChEBI-referenced: the ChEBI dataset owns it
-                counts[tag]["emitted"] += 1
+            else:  # ChEBI-referenced: the ChEBI dataset owns it; no entity is written
                 stable = doc.stable_id(rid)
-                if stable and built.chebi:
+                if stable is None or built.chebi is None:
+                    problem = _Problem("missing_stable_id", f"{rid} has no Reactome stable id")
+                    counts[tag]["quarantined"] += 1
+                    reasons[problem.code] += 1
+                    result.quarantine.append(_quarantine(norm, rid, problem))
+                else:
+                    counts[tag]["chebi_mapped"] += 1
                     result.chebi_ids[stable] = built.chebi
     for rid in events["Pathway"]["curated"]:
         el = doc.get(rid)
@@ -420,7 +427,7 @@ def _finish(
         {e.entity_id: e for e in result.shared}.values(), key=lambda e: e.entity_id
     )
     result.quarantine.sort(key=lambda q: (str(q.record_id), q.reason_codes))
-    keys = ("input", "emitted", "quarantined", "only_inferred_use", "unused")
+    keys = ("input", "emitted", "chebi_mapped", "quarantined", "only_inferred_use", "unused")
     result.coverage = {
         "adapter_version": ADAPTER_VERSION,
         "species_file": file_name,

@@ -226,7 +226,8 @@ def test_mouse_inferred_event_entities_not_emitted(mouse: ReactomeEntities) -> N
 def test_accounting_adds_up(human: ReactomeEntities, mouse: ReactomeEntities) -> None:
     for result in (human, mouse):
         for cls, c in result.coverage["entities"].items():
-            parts = c["emitted"] + c["quarantined"] + c["only_inferred_use"] + c["unused"]
+            parts = c["emitted"] + c["chebi_mapped"] + c["quarantined"]
+            parts += c["only_inferred_use"] + c["unused"]
             assert c["input"] == parts, cls
 
 
@@ -262,3 +263,47 @@ def test_deterministic(human: ReactomeEntities) -> None:
         hashlib.sha256(str(again.coverage).encode()).hexdigest()
         == hashlib.sha256(str(human.coverage).encode()).hexdigest()
     )
+
+
+def test_chebi_mapped_counted_apart_from_emitted(human: ReactomeEntities) -> None:
+    small = human.coverage["entities"]["SmallMolecule"]
+    assert small["chebi_mapped"] >= 1
+    written = sum(
+        1
+        for e in [*human.entities, *human.shared]
+        if "SmallMolecule" in (e.sources[0].raw_record_pointer or "")
+    )
+    assert small["emitted"] == written  # "emitted" means an entity record was written
+
+
+def test_chebi_molecule_without_stable_id_is_quarantined() -> None:
+    from lcbkg.sources.reactome_biopax import Element
+
+    doc = _doc("Homo_sapiens_mini.owl")
+    molecule = Element("SmallMolecule", (("entityReference", "SmallMoleculeReference1"),))
+    reaction = Element(
+        "BiochemicalReaction", (("left", "SmallMoleculeNoId"), ("right", "Protein2"))
+    )
+    doc.elements |= {"SmallMoleculeNoId": molecule, "BRNoId": reaction}
+    identity, _, _ = _identity(doc)
+    result = normalize_entities(
+        doc, "Homo_sapiens.owl", _snapshot(), proteins=identity, registry=PrefixRegistry.load()
+    )
+    assert _reasons(result)["SmallMoleculeNoId"] == "missing_stable_id"
+
+
+def test_obsolete_uniprot_counted_as_obsolete() -> None:
+    doc = _doc("Homo_sapiens_mini.owl")
+    _, entities, mappings = _identity(doc)
+    stale = [
+        e.model_copy(update={"obsolete": True}) if e.entity_id == "uniprot:P54646" else e
+        for e in entities
+    ]
+    result = normalize_entities(
+        doc,
+        "Homo_sapiens.owl",
+        _snapshot(),
+        proteins=Identity.from_records(stale, mappings),
+        registry=PrefixRegistry.load(),
+    )
+    assert result.coverage["uniprot"]["obsolete"] >= 1

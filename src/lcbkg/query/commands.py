@@ -43,7 +43,7 @@ class QueryError(RuntimeError):
 
 
 def add_query_parser(sub: Any) -> None:
-    """Register ``query lookup``, ``query paths`` and ``query reactions``."""
+    """Register ``query lookup``, ``paths``, ``reactions`` and ``pathways``."""
     query = sub.add_parser("query", help="Query a dataset directory or canonical store.")
     qsub = query.add_subparsers(dest="query_command", required=True)
 
@@ -88,6 +88,7 @@ def add_query_parser(sub: Any) -> None:
         help="Attach each edge's evidence trace (source record, publications, context, text).",
     )
     _add_reactions_parser(qsub)
+    _add_pathways_parser(qsub)
 
 
 def _add_reactions_parser(qsub: Any) -> None:
@@ -111,6 +112,42 @@ def _add_reactions_parser(qsub: Any) -> None:
     )
     reactions.add_argument("--predicates", type=Path, default=DEFAULT_RELATION_REGISTRY)
     reactions.add_argument("--max-reactions", type=int, default=200)
+
+
+def _add_pathways_parser(qsub: Any) -> None:
+    pathways = qsub.add_parser(
+        "pathways", help="Curated pathways containing an entity's reactions (S2-04c)."
+    )
+    pathways.add_argument("--input", type=Path, required=True)
+    pathways.add_argument("--entity", required=True, help="Entity id or unambiguous label.")
+    pathways.add_argument("--taxon", help="Drop events and links curated for other species.")
+    pathways.add_argument(
+        "--expand", action="append", default=[], choices=["conjugates"],
+        help="Chemicals only: also match ChEBI conjugate acid/base forms.",
+    )  # fmt: skip
+    pathways.add_argument("--predicates", type=Path, default=DEFAULT_RELATION_REGISTRY)
+    pathways.add_argument("--max-reactions", type=int, default=200)
+
+
+def _pathways(args: argparse.Namespace) -> dict[str, Any]:
+    from lcbkg.query.pathways import PathwayQueryError, pathways_for
+
+    dataset, origin = load_input(args.input)
+    entity = _resolve(EntityIndex(dataset), args.entity, None)
+    try:
+        result = pathways_for(
+            dataset,
+            entity,
+            predicates=PredicateRegistry.load(args.predicates),
+            taxon_id=args.taxon,
+            expand=frozenset(args.expand),
+        )
+    except (PathwayQueryError, KeyError) as exc:
+        raise QueryError(str(exc)) from exc
+    total = len(result["reactions"])
+    result["reactions"] = result["reactions"][: args.max_reactions]
+    result["truncated"] = total > args.max_reactions
+    return {"input": origin, "files": _file_hashes(args.input), **result}
 
 
 def _reactions(args: argparse.Namespace) -> dict[str, Any]:
@@ -167,7 +204,12 @@ def _resolve(index: EntityIndex, term: str, taxon: str | None) -> str:
 
 def run_query(args: argparse.Namespace) -> int:
     """Execute a query subcommand; print JSON; return an exit code."""
-    handlers = {"lookup": _lookup, "paths": _paths, "reactions": _reactions}
+    handlers = {
+        "lookup": _lookup,
+        "paths": _paths,
+        "reactions": _reactions,
+        "pathways": _pathways,
+    }
     try:
         payload = handlers[args.query_command](args)
     except (QueryError, OSError, ValueError) as exc:

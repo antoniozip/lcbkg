@@ -1,9 +1,9 @@
 # ADR 0013: Reactome as the primary pathway and reaction layer
 
-**Status:** Proposed (entities S2-04a; events, membership and real runs S2-04b; store and queries follow in S2-04c)  
+**Status:** Proposed; implemented (entities S2-04a; events, membership and real runs S2-04b; store and queries S2-04c). Awaiting user review.  
 **Date:** 2026-12-13  
 **Deciders:** user (scope, species, identity, format, inferred events, set typing; 2026-12-13); agent drafted, unreviewed  
-**Design:** `plan/S2-04-reactome-design.md`; plans `plan/S2-04a-reactome-entities.md`, `plan/S2-04b-reactome-events.md`
+**Design:** `plan/S2-04-reactome-design.md`; plans `plan/S2-04a-reactome-entities.md`, `plan/S2-04b-reactome-events.md`, `plan/S2-04c-reactome-store.md`; report `docs/reports/s2-04-reactome.md`
 
 ## Context
 
@@ -56,6 +56,20 @@ The user wants the graph to "lay on Reactome": curated reactions placed in compa
     - ChEBI is re-seeded with Reactome's ChEBI ids (explicit `--with-reactome`) into `chebi/258-reactome`. It is a superset, and every id Rhea and SIGNOR cite still resolves.
 17. **Evidence** keeps PubMed publications and, from curator credit comments, only ISO dates (`reviewed_dates`).
 
+## Decision (store and queries, S2-04c)
+
+18. **Shared records once.**
+    - Entities found in several species files go to `shared`, as `R-ALL` entities already did. Examples are pathogen proteins in host files.
+    - Their membership assertions go there too, merged by id with the evidence of every file.
+    - The first file alphabetically wins. Copies that differ beyond their raw-record pointer are counted.
+19. **Source-aware reaction answers.** Each reaction names its source (from the id prefix) and that source's caveats.
+    - Reactome catalysts that are event participants are listed beside Rhea's *capable of* catalysts.
+    - `--taxon` also drops Reactome events curated for another species. Rhea events have no event taxon and are never dropped.
+20. **`query pathways`.** It matches the entity, opt-in ChEBI conjugates, Reactome entities whose xrefs name a match (xref matches are distinct forms, with a caveat), and the complexes and sets that contain a match. Set hops are labelled `member_of_set` and flagged `through_set`; a Reactome event with no stated direction carries a caveat saying so. It then follows *part of* to pathways and their ancestors.
+    - Every match reports its path.
+    - `--taxon` drops events and *part of* links of other species.
+    - Cycles terminate.
+
 ## Results (2026-12-14)
 
 - **Human:** 12,834 of 16,159 curated reactions and 16 of 20 degradations emitted (857 transports); 3,329 quarantined as `participant_unavailable`.
@@ -63,7 +77,9 @@ The user wants the graph to "lay on Reactome": curated reactions placed in compa
   - 21,262 ChEBI lookups (participants and membership, including reactions later quarantined), none unresolved.
 - **Mouse:** 1,194 of 1,339 reactions. **Rat:** 270 of 307. **Fly:** 237. **Chicken:** 200. **Budding yeast:** 41.
 - **ChEBI** re-seeded: 27,574 terms (from 26,685); seeds Rhea 14,389, SIGNOR 1,315, Reactome 2,035.
-- Each of human, mouse and rat, validated with UniProt, ChEBI and the shared dataset, shows only the 2,679 UniProt `secondary_id_shared` records: no dangling reference.
+- Each of human, mouse and rat, validated with UniProt, ChEBI and the shared dataset, shows only the 2,679 UniProt `secondary_id_shared` records: no dangling reference (measured in S2-04b, before the shared partition; the S2-04c store build, which validates all datasets together, confirms it).
+- **Shared:** 1,874 entities and 3,515 membership assertions. No entity copies differ beyond their source pointer; assertion copies cannot differ by construction (ids are minted from content without evidence).
+- **Store** `energy-stress-s2-04c`: content hash `0f6385df…11bb`, reproduced by a second build. The quarantine is only the 2,679 `secondary_id_shared` records. Competency answers are in `docs/reports/s2-04-reactome.md`.
 
 ## Consequences
 

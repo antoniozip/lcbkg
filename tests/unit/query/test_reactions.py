@@ -221,8 +221,9 @@ def test_payload_has_participants_and_evidence(dataset: Dataset) -> None:
     assert reaction["participants"][0]["label"]
 
 
-def test_caveats_always_present(dataset: Dataset) -> None:
-    assert _run(dataset, "example:A0")["caveats"][:2] == list(CAVEATS)
+def test_caveats_follow_the_sources_present(dataset: Dataset) -> None:
+    out = _run(dataset, "example:A2")  # example events count as Rhea-like (no stated direction)
+    assert out["caveats"][:2] == list(CAVEATS)
     assert any("direction unknown" in c for c in CAVEATS)
     assert any("context unknown" in c for c in CAVEATS)
 
@@ -285,3 +286,88 @@ def test_cli_ambiguous_label(tmp_path, dataset: Dataset, capsys) -> None:  # typ
     directory = _cli_dir(tmp_path, dataset)
     assert cli.main(["query", "reactions", "--input", str(directory), "--chemical", "A2"]) == 2
     assert "ambiguous" in capsys.readouterr().err
+
+
+# --- source-aware answers (S2-04c) ------------------------------------------------------
+
+
+def _with_reactome(dataset: Dataset) -> Dataset:
+    from lcbkg.contracts.vocab import ReactionDirection
+
+    def event(
+        eid: str, taxon: str, direction: ReactionDirection = ReactionDirection.LEFT_TO_RIGHT
+    ) -> ReactionEvent:
+        return ReactionEvent(
+            schema_version=SCHEMA_VERSION,
+            event_id=eid,
+            event_type=EventType.BIOCHEMICAL_REACTION,
+            participants=(
+                Participant(
+                    entity_id="example:A2",
+                    role=ParticipantRole.REACTANT,
+                    compartment_id="GO:0005829",
+                ),
+                Participant(
+                    entity_id="example:Fh",
+                    role=ParticipantRole.CATALYST,
+                    compartment_id="GO:0005829",
+                ),
+            ),
+            direction=direction,
+            context=Context(taxon_id=taxon),
+            epistemic_status=EpistemicStatus.IMPORTED_CURATED,
+            evidence_ids=("example:e1",),
+        )
+
+    form = _entity("example:Fh", EntityType.PROTEOFORM, HUMAN)
+    return _dataset(
+        {
+            **{
+                t: list(dataset.of(t))
+                for t in ("entity", "ontology_relation", "assertion", "evidence")
+            },
+            "entity": [*dataset.of("entity"), form],
+            "reaction_event": [
+                *dataset.of("reaction_event"),
+                event("reactome:R-HSA-1", HUMAN),
+                event("reactome:R-MMU-2", MOUSE),
+                event("reactome:R-HSA-3", HUMAN, ReactionDirection.UNKNOWN),
+            ],
+        }
+    )
+
+
+def test_reactome_answers_are_source_aware(dataset: Dataset) -> None:
+    out = _run(_with_reactome(dataset), "example:A2")
+    by_id = {r["event_id"]: r for r in out["reactions"]}
+    reactome, rhea = by_id["reactome:R-HSA-1"], by_id["example:R1"]
+    assert reactome["source"] == "reactome" and rhea["source"] != "reactome"
+    assert not [c for c in reactome["caveats"] if "direction unknown" in c]
+    assert [c for c in rhea["caveats"] if "direction unknown" in c]
+    assert reactome["direction"] == "left_to_right"
+    assert {c for c in out["caveats"]} >= set(reactome["caveats"]) | set(rhea["caveats"])
+
+
+def test_reactome_participant_catalysts(dataset: Dataset) -> None:
+    out = _run(_with_reactome(dataset), "example:A2")
+    (reactome,) = [r for r in out["reactions"] if r["event_id"] == "reactome:R-HSA-1"]
+    assert [(c["protein"], c["kind"], c["taxon_id"]) for c in reactome["catalysts"]] == [
+        ("example:Fh", "participant", HUMAN)
+    ]
+
+
+def test_taxon_drops_other_species_reactome_events_only(dataset: Dataset) -> None:
+    ids = _ids(_run(_with_reactome(dataset), "example:A2", taxon_id=HUMAN))
+    assert "reactome:R-HSA-1" in ids and "reactome:R-MMU-2" not in ids
+    assert "example:R1" in ids  # a Rhea-like event has no event taxon: never dropped
+
+
+def test_no_reactions_no_source_caveats(dataset: Dataset) -> None:
+    assert _run(dataset, "example:A0")["caveats"] == []
+
+
+def test_reactome_event_without_stated_direction_says_so(dataset: Dataset) -> None:
+    out = _run(_with_reactome(dataset), "example:A2")
+    by_id = {r["event_id"]: r for r in out["reactions"]}
+    assert any("not stated" in c for c in by_id["reactome:R-HSA-3"]["caveats"])
+    assert not any("not stated" in c for c in by_id["reactome:R-HSA-1"]["caveats"])

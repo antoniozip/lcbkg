@@ -31,7 +31,10 @@ def test_species_datasets_and_shared() -> None:
     _coverage(OUT / "shared")
     names = sorted(p.name for p in OUT.iterdir())
     assert len(names) == 16 and "shared" in names and "homo_sapiens" in names
-    assert _coverage(OUT / "shared")["shared_entities"] == 1870
+    shared = _coverage(OUT / "shared")
+    # 1,870 R-ALL entities plus 4 entities found in several species files (S2-04c fix)
+    assert shared["shared_entities"] == 1874 and shared["multi_file_entities"] == 4
+    assert shared["shared_assertions"] == 3515 and shared["conflicting_copies"] == {}
     assert not (OUT / "homo_sapiens" / "manifests.jsonl").exists()
 
 

@@ -35,3 +35,14 @@ def signor_chebi_ids(release_text: str, complexes_text: str, registry: PrefixReg
 def rhea_chebi_ids(rdf_bytes: bytes) -> set[str]:
     """ChEBI ids cited by approved Rhea reactions (uncompressed RDF/XML bytes)."""
     return seed_chebi_ids(parse_rhea_rdf(rdf_bytes))
+
+
+def reactome_chebi_ids(zip_bytes: bytes) -> set[str]:
+    """ChEBI ids cited by small molecules in every species file of a Reactome BioPAX zip."""
+    from lcbkg.sources.reactome import chebi_seed_ids
+    from lcbkg.sources.reactome_biopax import open_member, parse_biopax, species_members
+
+    seeds: set[str] = set()
+    for name in species_members(zip_bytes):
+        seeds |= chebi_seed_ids(parse_biopax(open_member(zip_bytes, name)))
+    return seeds

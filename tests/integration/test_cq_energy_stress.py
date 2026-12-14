@@ -1,8 +1,9 @@
 """Opt-in competency question CQ3 (S2-02d): energy stress (AMPK) -> autophagy, in human.
 
 Runs on the store built by ``lcbkg build --config configs/energy_stress.toml --output
-data/releases/energy-stress-s2-03c`` (UniProt 2026_04 human + rodents, SIGNOR Oct2026
-resolved against ChEBI 258, GO 2026-08-05, ChEBI 258 subset, Rhea 143, phenotype bridge).
+data/releases/energy-stress-s2-04c`` (UniProt 2026_04 human + rodents, SIGNOR Oct2026
+resolved against ChEBI 258, GO 2026-08-05, ChEBI 258 subset re-seeded with Reactome,
+Rhea 143, phenotype bridge, Reactome 98 curated events of all species).
 Entities are addressed by their SIGNOR names. The expected answers were
 hand-checked on 2026-12-10 against the SIGNOR release rows and the cited publications
 (docs/reports/s2-02d-energy-stress.md). Results are candidate mechanisms from curated
@@ -34,13 +35,14 @@ from lcbkg.sources.snapshot import SnapshotError, load_source_config, read_verif
 pytestmark = [pytest.mark.integration, pytest.mark.slow, pytest.mark.scientific]
 
 REPO = Path(__file__).resolve().parents[2]
-STORE = REPO / "data" / "releases" / "energy-stress-s2-03c"
+STORE = REPO / "data" / "releases" / "energy-stress-s2-04c"
 PREDICATES = REPO / "ontologies" / "predicates" / "lcbkg_predicates.jsonl"
 HUMAN = "NCBITaxon:9606"
-#: Content hash of the store (S2-03c: ChEBI 258, Rhea 143, SIGNOR resolved against ChEBI,
-#: schema 0.2.0, ADR 0012); reproduced byte-identically by a second build (2026-12-13).
-#: Earlier: S2-02d 821870bb...f419, S2-02e 202c94d5...732f, S2-02f/g 8db83c33...6b.
-CONTENT_HASH = "bfca1fb203bd430213d99712b7d3b9d57e57eab27e7566ed16de75b264073838"
+#: Content hash of the store (S2-04c: S2-03c plus Reactome 98 and the Reactome-seeded
+#: ChEBI subset, ADR 0013); reproduced byte-identically by a second build (2026-12-14).
+#: Earlier: S2-02d 821870bb...f419, S2-02e 202c94d5...732f, S2-02f/g 8db83c33...6b,
+#: S2-03c bfca1fb2...3838.
+CONTENT_HASH = "0f6385dffe98f676df7efccc5c6f4881d039e72c5e28d7c79952315976ad11bb"
 
 
 @pytest.fixture(scope="module")

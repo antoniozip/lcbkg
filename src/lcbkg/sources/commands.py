@@ -62,6 +62,12 @@ def add_source_parser(sub: Any) -> None:
                 default=[],
                 help="Rhea, SIGNOR: normalized ChEBI dataset directory (repeatable).",
             )
+            command.add_argument(
+                "--with-reactome",
+                action="store_true",
+                help="ChEBI only: also seed from the pinned Reactome zip (reactome.toml next to "
+                "the ChEBI config; S2-04b, ADR 0013).",
+            )
             command.add_argument("--effect-map", type=Path, default=DEFAULT_EFFECT_MAP)
             command.add_argument("--predicates", type=Path, default=DEFAULT_PREDICATES)
         if name == "fetch":
@@ -258,17 +264,26 @@ def _normalize_chebi(config: SourceConfig, args: argparse.Namespace) -> int:
         read_verified_text(complexes, args.raw_root),
         registry,
     )
-    manifests = [
-        build_manifest(c, args.raw_root, CHEBI_ADAPTER) for c in (config, rhea, signor, complexes)
-    ]
+    seed_configs = [rhea, signor, complexes]
+    reactome_seeds: set[str] = set()
+    reactome_path = args.config.parent / "reactome.toml"
+    if args.with_reactome:  # Reactome ChEBI ids (S2-04b, ADR 0013): explicit opt-in
+        from lcbkg.sources.chebi_seeds import reactome_chebi_ids
+
+        reactome = load_source_config(reactome_path)
+        reactome_seeds = reactome_chebi_ids(read_verified_bytes(reactome, args.raw_root))
+        seed_configs.append(reactome)
+    manifests = [build_manifest(c, args.raw_root, CHEBI_ADAPTER) for c in (config, *seed_configs)]
     result = normalize_chebi(
         iter_verified_lines(config, args.raw_root),
         config,
         manifests[0],
-        rhea_seeds | signor_seeds,
+        rhea_seeds | signor_seeds | reactome_seeds,
         registry,
     )
     result.coverage["seed_sources"] = {"Rhea": len(rhea_seeds), "SIGNOR": len(signor_seeds)}
+    if reactome_seeds:
+        result.coverage["seed_sources"]["Reactome"] = len(reactome_seeds)
     # Seed snapshots are lineage only: their manifests belong to the Rhea and SIGNOR datasets.
     result.coverage["seed_snapshots"] = [f"{m.resource}@{m.snapshot_id}" for m in manifests[1:]]
     write_dataset(
@@ -345,6 +360,10 @@ def run_source(args: argparse.Namespace) -> int:
             return _normalize_rhea(config, args)
         elif config.resource == "ChEBI":
             return _normalize_chebi(config, args)
+        elif config.resource == "Reactome":
+            from lcbkg.sources.reactome_cli import normalize_reactome
+
+            return normalize_reactome(config, args)
         else:
             return _normalize(config, args.raw_root, args.output)
     except (SnapshotError, OutputError, OSError, ValueError) as exc:

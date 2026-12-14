@@ -1,6 +1,26 @@
 # Source contract: Reactome (pathways and reactions)
 
-**Status:** pinned; entities normalized (S2-04a). Events, complex/set membership and pathway membership follow in S2-04b. Decisions: ADR 0013.
+**Status:** pinned and normalized (entities S2-04a; events and membership S2-04b). Decisions: ADR 0013.
+
+## Commands
+
+```bash
+uv run lcbkg source fetch --config configs/sources/reactome.toml
+uv run lcbkg source normalize --config configs/sources/chebi.toml --with-reactome --output data/normalized/chebi/258-reactome
+U="--identity data/normalized/uniprot/human-2026_04 --identity data/normalized/uniprot/rodents-2026_04"
+uv run lcbkg source normalize --config configs/sources/reactome.toml --chemistry data/normalized/chebi/258-reactome $U \
+    --output data/normalized/reactome/98
+```
+
+This writes `data/normalized/reactome/98/<species>/` for each of the 15 files plus `shared/`. It takes about 10 minutes and 2 GB. It exits 1, because entities and reactions are quarantined.
+
+## Events (2026-12-14)
+
+| Species | Reactions emitted / curated | Transport | Quarantined (participant unavailable) | Membership links |
+|---|---|---|---|---|
+| Human | 12,834 / 16,159 (+16 / 20 degradations) | 857 | 3,329 | 80,884 |
+| Mouse | 1,194 / 1,339 | 62 | 145 | 5,625 |
+| Rat | 270 / 307 | 25 | 37 | 920 |
 
 | Item | Value |
 |---|---|

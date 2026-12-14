@@ -222,9 +222,9 @@ counterexamples = ["Participation without a stated direction of effect does not 
 [[predicate]]
 relation_label = "part of"
 family = "taxonomy_structure"
-domain_types = ["cellular_component", "protein_complex", "protein", "protein_isoform", "proteoform", "rna", "chemical_entity", "biological_process", "molecular_activity", "anatomical_entity"]
+domain_types = ["cellular_component", "protein_complex", "protein", "protein_isoform", "proteoform", "rna", "chemical_entity", "biological_process", "molecular_activity", "anatomical_entity", "reaction", "transport_event"]
 range_types = ["cellular_component", "protein_complex", "biological_process", "anatomical_entity"]
-scope_note = "Instance-level parthood claim. Transitivity is recorded from RO but not used for inference."
+scope_note = "Instance-level parthood claim; also a reaction or sub-pathway part of a Reactome pathway (ADR 0013). Transitivity is recorded from RO but not used for inference."
 
 [[predicate]]
 relation_label = "has part"
@@ -236,15 +236,15 @@ range_types = ["cellular_component", "protein_complex", "protein", "protein_isof
 relation_label = "has component"
 family = "taxonomy_structure"
 domain_types = ["protein_complex"]
-range_types = ["protein", "protein_isoform", "proteoform", "rna", "chemical_entity", "protein_complex", "protein_family"]
-scope_note = "Complex membership (subunits)."
+range_types = ["protein", "protein_isoform", "proteoform", "rna", "chemical_entity", "protein_complex", "protein_family", "gene"]
+scope_note = "Complex membership (subunits); genes for DNA-protein complexes (Reactome, ADR 0013)."
 
 [[predicate]]
 relation_label = "has member"
 family = "taxonomy_structure"
-domain_types = ["protein_family"]
-range_types = ["protein", "protein_isoform"]
-scope_note = "Protein family membership as listed by the source; a family is a group of alternatives, not a complex."
+domain_types = ["protein_family", "protein_complex", "gene", "rna", "chemical_entity"]
+range_types = ["protein", "protein_isoform", "proteoform", "protein_complex", "protein_family", "gene", "rna", "chemical_entity"]
+scope_note = "Membership of a group of alternatives as listed by the source (SIGNOR families, Reactome entity sets typed by member kind, ADR 0010/0013); a set is not a complex."
 counterexamples = ["Complex subunits use 'has component'."]
 
 [[predicate]]

@@ -80,6 +80,10 @@ class ReactomeEntities:
     entities: list[Entity] = field(default_factory=list)
     shared: list[Entity] = field(default_factory=list)
     chebi_ids: dict[str, str] = field(default_factory=dict)
+    #: rdf:ID -> emitted entity id or cited ChEBI id, for every used entity that resolved.
+    by_rid: dict[str, str] = field(default_factory=dict)
+    #: rdf:ID -> quarantine reason code, for every used entity that did not.
+    problems: dict[str, str] = field(default_factory=dict)
     quarantine: list[Quarantined] = field(default_factory=list)
     coverage: dict[str, Any] = field(default_factory=dict)
 
@@ -376,10 +380,12 @@ def normalize_entities(
                 continue
             built = norm.build(rid)
             if built.problem is not None:
+                result.problems[rid] = built.problem.code
                 counts[tag]["quarantined"] += 1
                 reasons[built.problem.code] += 1
                 result.quarantine.append(_quarantine(norm, rid, built.problem))
             elif built.entity is not None:
+                result.by_rid[rid] = built.entity.entity_id
                 counts[tag]["emitted"] += 1
                 target = (
                     result.shared
@@ -391,20 +397,23 @@ def normalize_entities(
                 stable = doc.stable_id(rid)
                 if stable is None or built.chebi is None:
                     problem = _Problem("missing_stable_id", f"{rid} has no Reactome stable id")
+                    result.problems[rid] = problem.code
                     counts[tag]["quarantined"] += 1
                     reasons[problem.code] += 1
                     result.quarantine.append(_quarantine(norm, rid, problem))
                 else:
                     counts[tag]["chebi_mapped"] += 1
                     result.chebi_ids[stable] = built.chebi
+                    result.by_rid[rid] = built.chebi
     for rid in events["Pathway"]["curated"]:
         el = doc.get(rid)
         assert el is not None
         try:
-            result.entities.append(
-                norm.entity(rid, EntityType.BIOLOGICAL_PROCESS, el.first("displayName"))
-            )
+            pathway = norm.entity(rid, EntityType.BIOLOGICAL_PROCESS, el.first("displayName"))
+            result.entities.append(pathway)
+            result.by_rid[rid] = pathway.entity_id
         except _Problem as problem:
+            result.problems[rid] = problem.code
             reasons[problem.code] += 1
             result.quarantine.append(_quarantine(norm, rid, problem))
     _finish(result, doc, events, counts, reasons, norm, file_name)

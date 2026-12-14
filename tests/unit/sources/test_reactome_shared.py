@@ -95,3 +95,12 @@ def test_conflicting_copies_counted_first_file_wins() -> None:
     (dvi,) = [e for e in shared.entities if e.entity_id == "reactome:R-DVI-1"]
     assert dvi.label == "x"
     assert shared.coverage["conflicting_copies"] == {"entity": 1}
+
+
+def test_copies_differing_only_in_source_pointer_are_not_conflicts() -> None:
+    outputs = _outputs()
+    other = SourceRecordRef(source_name="synthetic", source_version="0", record_id="other")
+    moved = outputs[1].entities[0].model_copy(update={"sources": (other,)})
+    outputs[1] = SpeciesOutput(**{**outputs[1].__dict__, "entities": [moved]})
+    _, shared = partition_shared(outputs)
+    assert shared.coverage["conflicting_copies"] == {}

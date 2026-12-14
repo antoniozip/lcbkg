@@ -57,7 +57,8 @@ def partition_shared(outputs: list[SpeciesOutput]) -> tuple[list[SpeciesOutput],
     Shared entities: ``R-ALL`` ones and any entity id found in several files. Assertions
     about them (and any assertion id found in several files) are merged by id with the
     union of their evidence; evidence moves only when no record left in its file uses it.
-    The alphabetically first file's copy wins; differing copies are counted.
+    The alphabetically first file's copy wins; copies differing beyond their source pointer
+    are counted.
     """
     ordered = sorted(outputs, key=lambda o: o.species)
     seen = Counter(e.entity_id for o in ordered for e in o.entities)
@@ -74,7 +75,7 @@ def partition_shared(outputs: list[SpeciesOutput]) -> tuple[list[SpeciesOutput],
     for o in ordered:
         for e in [*o.shared, *(x for x in o.entities if x.entity_id in shared_ids)]:
             kept_entity = entities.setdefault(e.entity_id, e)
-            if kept_entity is not e and canonical_dict(kept_entity) != canonical_dict(e):
+            if kept_entity is not e and _content(kept_entity) != _content(e):
                 conflicts["entity"] += 1
         for a in filter(is_shared, o.assertions):
             first: Assertion = assertions.setdefault(a.assertion_id, a)
@@ -116,6 +117,11 @@ def partition_shared(outputs: list[SpeciesOutput]) -> tuple[list[SpeciesOutput],
         evidence=sorted(evidence.values(), key=lambda e: e.evidence_id),
         coverage=coverage,
     )
+
+
+def _content(e: Entity) -> dict[str, Any]:
+    """An entity without its source pointers: copies read from different files differ there."""
+    return {k: v for k, v in canonical_dict(e).items() if k != "sources"}
 
 
 def _without_evidence(a: Assertion) -> dict[str, Any]:

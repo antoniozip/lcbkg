@@ -1,9 +1,9 @@
 # ADR 0013: Reactome as the primary pathway and reaction layer
 
-**Status:** Proposed (entities S2-04a; events, membership and store follow in S2-04b/c)  
+**Status:** Proposed (entities S2-04a; events, membership and real runs S2-04b; store and queries follow in S2-04c)  
 **Date:** 2026-12-13  
 **Deciders:** user (scope, species, identity, format, inferred events, set typing; 2026-12-13); agent drafted, unreviewed  
-**Design:** `plan/S2-04-reactome-design.md`; plan `plan/S2-04a-reactome-entities.md`
+**Design:** `plan/S2-04-reactome-design.md`; plans `plan/S2-04a-reactome-entities.md`, `plan/S2-04b-reactome-events.md`
 
 ## Context
 
@@ -34,6 +34,35 @@ The user wants the graph to "lay on Reactome": curated reactions placed in compa
     - GtoP/PubChem-only molecules become Reactome-local chemical entities (new prefixes `iuphar.ligand`, `mirbase`).
 11. **Generic "other" entities** with no database id (polyubiquitin chains, "unfolded protein", membranes) are quarantined (`unsupported_physical_entity`). A new entity type for them would be a contract change; deferred.
 12. **No person names:** curator credits and author fields are never read into records, and the fixtures are scrubbed.
+
+## Decision (events and membership, S2-04b)
+
+13. **Reaction events.**
+    - One per curated `BiochemicalReaction` and `Degradation`, id `reactome:R-XXX-n`.
+    - Roles: left → reactant, right → product, `Catalysis` → catalyst, `Control` ACTIVATION/INHIBITION → activator/inhibitor.
+    - Compartment = the participant's GO location; direction as stated (LEFT-TO-RIGHT); context taxon = the file's species, read from its `BioSource`.
+    - Transport: the same reference entity on both sides in different compartments.
+    - Stoichiometry only where stated, otherwise null (not 1). Balance unknown.
+14. **No partial reactions.** A reaction with any participant or controller that could not be emitted is quarantined whole (`participant_unavailable`). A ChEBI participant must resolve in the ChEBI dataset (secondary ids rewritten).
+15. **Membership as class-level structure**, imported_curated, with no context:
+    - complex *has component* component;
+    - set *has member* member;
+    - reaction or sub-pathway *part of* pathway.
+
+    Links to nodes that were not emitted are dropped and counted. The predicate spec widens `has member`, `has component` and `part of` accordingly.
+16. **Datasets.**
+    - One per species file, plus `shared` (R-ALL entities merged across files: the alphabetically first file's source reference wins), with the snapshot manifest written once, in `shared`.
+    - ChEBI is re-seeded with Reactome's ChEBI ids into `chebi/258-reactome`. It is a superset, and every id Rhea and SIGNOR cite still resolves.
+17. **Evidence** keeps PubMed publications and, from curator credit comments, only ISO dates (`reviewed_dates`).
+
+## Results (2026-12-14)
+
+- **Human:** 12,834 of 16,159 curated reactions and 16 of 20 degradations emitted (857 transports); 3,329 quarantined as `participant_unavailable`.
+  - Membership: 31,939 *has component*, 32,432 *has member* and 16,513 *part of* links; 3,483 *part of* links dropped because their reaction was quarantined.
+  - 21,262 ChEBI participant lookups, none unresolved.
+- **Mouse:** 1,194 of 1,339 reactions. **Rat:** 270 of 307. **Fly:** 237. **Chicken:** 200. **Budding yeast:** 41.
+- **ChEBI** re-seeded: 27,574 terms (from 26,685); seeds Rhea 14,389, SIGNOR 1,315, Reactome 2,035.
+- Each of human, mouse and rat, validated with UniProt, ChEBI and the shared dataset, shows only the 2,679 UniProt `secondary_id_shared` records: no dangling reference.
 
 ## Consequences
 

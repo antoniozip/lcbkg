@@ -206,4 +206,41 @@ def test_membership_respects_predicate_types(human: ReactomeEvents) -> None:
     assert human.assertions
     assert all(registry.get(a.predicate_id) is not None for a in human.assertions)
     assert all(a.evidence_ids for a in human.assertions)
-    assert all(a.context.taxon_id is None for a in human.assertions)  # class-level structure
+    part_of = PredicateRegistry.load(PREDICATES).by_label("part of").predicate_id
+    for a in human.assertions:  # complexes/sets: class-level, no context; pathways: species
+        assert a.context.taxon_id == (HUMAN if a.predicate_id == part_of else None)
+
+
+def test_unmapped_controls_are_counted() -> None:
+    """Plan ruling 3: controls that are not imported are counted, never dropped silently."""
+    from lcbkg.sources.reactome_biopax import Element
+
+    doc = _doc("Homo_sapiens_mini.owl")
+    doc.elements |= {
+        "CatalysisNoType": Element(
+            "Catalysis", (("controller", "Complex4468"), ("controlled", "BiochemicalReaction12174"))
+        ),
+        "ControlOfPathway": Element(
+            "Control",
+            (
+                ("controlType", "ACTIVATION"),
+                ("controller", "Protein2"),
+                ("controlled", "Pathway1783"),
+            ),
+        ),
+    }
+    result = _run("Homo_sapiens_mini.owl", doc=doc)
+    dropped = result.coverage["controls_not_imported"]
+    assert dropped == {"control_type:Catalysis:<none>": 1, "target:Pathway": 1}
+
+
+def test_part_of_drops_are_split_by_reason() -> None:
+    from lcbkg.sources.reactome_biopax import Element
+
+    doc = _doc("Homo_sapiens_mini.owl")
+    pathway = doc.elements["Pathway1783"]
+    doc.elements["Pathway1783"] = Element(
+        pathway.tag, (*pathway.props, ("pathwayComponent", "BiochemicalReaction12178"))
+    )  # FASL binds FAS: quarantined (host-pathogen inhibitor)
+    result = _run("Homo_sapiens_mini.owl", doc=doc)
+    assert result.coverage["links_dropped"]["part_of:reaction_quarantined"] == 1

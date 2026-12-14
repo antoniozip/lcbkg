@@ -175,17 +175,29 @@ def _reference(doc: BioPaxDoc, rid: str) -> str:
     return (el.first("entityReference") if el is not None else None) or rid
 
 
-def _controllers(doc: BioPaxDoc) -> dict[str, list[tuple[ParticipantRole, str]]]:
+def _controllers(
+    doc: BioPaxDoc, counts: Counter[str]
+) -> dict[str, list[tuple[ParticipantRole, str]]]:
+    """Controllers per controlled curated event; everything else is counted (ruling 3)."""
+    events = {r for t in EVENT_CLASSES for r in doc.of(t) if not doc.is_inferred(r)}
     out: dict[str, list[tuple[ParticipantRole, str]]] = defaultdict(list)
     for tag in ("Catalysis", "Control"):
         for cid in doc.of(tag):
             el = doc.get(cid)
             assert el is not None
-            role = _CONTROL_ROLE.get((tag, el.first("controlType") or ""))
+            stated = el.first("controlType")
+            role = _CONTROL_ROLE.get((tag, stated or ""))
             if role is None:
+                counts[f"control_type:{tag}:{stated or '<none>'}"] += 1
                 continue
             for target in el.all("controlled"):
-                out[target] += [(role, c) for c in el.all("controller")]
+                if target in events:
+                    out[target] += [(role, c) for c in el.all("controller")]
+                    continue
+                t = doc.get(target)
+                kind = t.tag if t is not None else "missing"
+                inferred = t is not None and t.tag in EVENT_CLASSES and doc.is_inferred(target)
+                counts["target:inferred_event" if inferred else f"target:{kind}"] += 1
     return out
 
 
@@ -273,7 +285,7 @@ def normalize_events(
     """Events and membership of one species file (see the module docstring)."""
     b = _Builder(doc, file_name, entities, snapshot, chemistry)
     taxon = species_taxon(doc, file_name)
-    controls = _controllers(doc)
+    controls = _controllers(doc, b.counts["controls_not_imported"])
     result = ReactomeEvents()
     emitted_rids: dict[str, str] = {}
     for tag in EVENT_CLASSES:
@@ -296,7 +308,7 @@ def normalize_events(
             result.events.append(event)
             result.evidence.append(evidence)
             emitted_rids[rid] = event.event_id
-    _membership(b, result, predicates, emitted_rids)
+    _membership(b, result, predicates, emitted_rids, taxon)
     _finish(b, result, taxon)
     return result
 
@@ -308,6 +320,7 @@ def _link(
     predicate: str,
     target: str,
     evidence_id: str,
+    taxon: str | None = None,
 ) -> None:
     assertion = Assertion(
         schema_version=SCHEMA_VERSION,
@@ -315,14 +328,33 @@ def _link(
         subject_id=subject,
         predicate_id=predicate,
         object_id=target,
+        context=Context(taxon_id=taxon),
         qualifiers=Qualifiers(epistemic_status=EpistemicStatus.IMPORTED_CURATED),
         evidence_ids=(evidence_id,),
     )
     result.assertions.append(with_minted_id(assertion))
 
 
+def _drop_reason(b: _Builder, rid: str) -> str:
+    """Why a pathway component has no emitted node (for the split drop counter)."""
+    el = b.doc.get(rid)
+    if el is None:
+        return "missing"
+    if el.tag in (*EVENT_CLASSES, "Pathway") and b.doc.is_inferred(rid):
+        return "inferred"
+    if el.tag in EVENT_CLASSES:
+        return "reaction_quarantined"
+    if el.tag == "Pathway":
+        return "pathway_not_emitted"
+    return f"not_imported:{el.tag}"
+
+
 def _membership(
-    b: _Builder, result: ReactomeEvents, predicates: PredicateRegistry, emitted: dict[str, str]
+    b: _Builder,
+    result: ReactomeEvents,
+    predicates: PredicateRegistry,
+    emitted: dict[str, str],
+    taxon: str | None,
 ) -> None:
     doc, by_rid = b.doc, b.entities.by_rid
     has_component = predicates.by_label("has component").predicate_id
@@ -341,7 +373,7 @@ def _membership(
                     else None
                 )
                 if target is None:
-                    b.counts["links_dropped"]["part_of"] += 1
+                    b.counts["links_dropped"][f"part_of:{_drop_reason(b, comp)}"] += 1
                     continue
                 links.append((target, part_of, entity_id))
         else:
@@ -356,8 +388,11 @@ def _membership(
             continue
         evidence = b.evidence(rid, [])
         result.evidence.append(evidence)
+        # A pathway's membership is stated for the file's species (design: pathway taxon in
+        # the context of its membership); complex/set structure stays context-free.
+        context_taxon = taxon if el.tag == "Pathway" else None
         for subject, predicate, target in links:
-            _link(b, result, subject, predicate, target, evidence.evidence_id)
+            _link(b, result, subject, predicate, target, evidence.evidence_id, context_taxon)
 
 
 def _finish(b: _Builder, result: ReactomeEvents, taxon: str | None) -> None:
@@ -386,4 +421,5 @@ def _finish(b: _Builder, result: ReactomeEvents, taxon: str | None) -> None:
         },
         "membership_by_predicate": dict(sorted(predicates.items())),
         "links_dropped": dict(sorted(b.counts["links_dropped"].items())),
+        "controls_not_imported": dict(sorted(b.counts["controls_not_imported"].items())),
     }

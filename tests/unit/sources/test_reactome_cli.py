@@ -104,3 +104,25 @@ def test_reactome_chebi_seeds_from_the_zip() -> None:
     seeds = reactome_chebi_ids(_zip())
     assert {"CHEBI:30616", "CHEBI:456216"} <= seeds
     assert all(s.startswith("CHEBI:") for s in seeds)
+
+
+def test_failure_mid_run_leaves_no_partial_output(
+    setup: tuple[Path, Path, Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import lcbkg.sources.reactome_events as events
+
+    real = events.normalize_events
+
+    def failing(doc, name, *args, **kwargs):  # type: ignore[no-untyped-def]
+        if name == "Mus_musculus.owl":
+            raise ValueError("simulated failure in the second species file")
+        return real(doc, name, *args, **kwargs)
+
+    monkeypatch.setattr(events, "normalize_events", failing)
+    config, raw, proteins, chem = setup
+    out = tmp_path / "out"
+    args = ["source", "normalize", "--config", str(config), "--raw-root", str(raw)]
+    args += ["--identity", str(proteins), "--chemistry", str(chem), "--output", str(out)]
+    assert cli.main(args) == 1
+    assert not out.exists()
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith(".out")]  # staging removed

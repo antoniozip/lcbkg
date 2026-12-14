@@ -62,6 +62,12 @@ def add_source_parser(sub: Any) -> None:
                 default=[],
                 help="Rhea, SIGNOR: normalized ChEBI dataset directory (repeatable).",
             )
+            command.add_argument(
+                "--with-reactome",
+                action="store_true",
+                help="ChEBI only: also seed from the pinned Reactome zip (reactome.toml next to "
+                "the ChEBI config; S2-04b, ADR 0013).",
+            )
             command.add_argument("--effect-map", type=Path, default=DEFAULT_EFFECT_MAP)
             command.add_argument("--predicates", type=Path, default=DEFAULT_PREDICATES)
         if name == "fetch":
@@ -261,7 +267,7 @@ def _normalize_chebi(config: SourceConfig, args: argparse.Namespace) -> int:
     seed_configs = [rhea, signor, complexes]
     reactome_seeds: set[str] = set()
     reactome_path = args.config.parent / "reactome.toml"
-    if reactome_path.is_file():  # Reactome ChEBI ids (S2-04b, ADR 0013), when pinned
+    if args.with_reactome:  # Reactome ChEBI ids (S2-04b, ADR 0013): explicit opt-in
         from lcbkg.sources.chebi_seeds import reactome_chebi_ids
 
         reactome = load_source_config(reactome_path)

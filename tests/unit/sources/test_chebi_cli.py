@@ -91,3 +91,15 @@ def test_cli_chebi_missing_seed_snapshot(
     assert cli.main([*args, "--output", str(out)]) == 1
     assert "snapshot not found" in capsys.readouterr().err
     assert not out.exists()
+
+
+def test_reactome_seeds_only_with_explicit_flag(tmp_path: Path) -> None:
+    """A reactome.toml next to chebi.toml changes nothing unless --with-reactome is given."""
+    configs, raw = _setup(tmp_path)
+    (configs / "reactome.toml").write_text("[source]\n", encoding="utf-8")  # unusable on purpose
+    out = tmp_path / "out"
+    args = ["source", "normalize", "--config", str(configs / "chebi.toml"), "--raw-root", str(raw)]
+    assert cli.main([*args, "--output", str(out)]) == 0  # not read without the flag
+    coverage = json.loads((out / "coverage.json").read_text("utf-8"))
+    assert "Reactome" not in coverage["seed_sources"]
+    assert cli.main([*args, "--with-reactome", "--output", str(tmp_path / "o2")]) != 0

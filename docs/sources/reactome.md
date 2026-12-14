@@ -6,7 +6,7 @@
 
 ```bash
 uv run lcbkg source fetch --config configs/sources/reactome.toml
-uv run lcbkg source normalize --config configs/sources/chebi.toml --output data/normalized/chebi/258-reactome   # seeds include Reactome
+uv run lcbkg source normalize --config configs/sources/chebi.toml --with-reactome --output data/normalized/chebi/258-reactome
 U="--identity data/normalized/uniprot/human-2026_04 --identity data/normalized/uniprot/rodents-2026_04"
 uv run lcbkg source normalize --config configs/sources/reactome.toml --chemistry data/normalized/chebi/258-reactome $U \
     --output data/normalized/reactome/98

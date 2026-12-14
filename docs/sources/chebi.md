@@ -20,7 +20,7 @@ uv run lcbkg source fetch --config configs/sources/chebi.toml
 uv run lcbkg source normalize --config configs/sources/chebi.toml --output data/normalized/chebi/258
 ```
 
-`normalize` reads its seeds from the pinned **raw** Rhea and SIGNOR snapshots next to `chebi.toml` (`rhea.toml`, `signor.toml`, `signor_complexes.toml`); they must be fetched first. On the workstation it took about 24 minutes and 2.6 GB of memory: about 5 minutes of that is the Rhea RDF parse, and most of the rest is parsing the 261 MB OBO file.
+`normalize` reads its seeds from the pinned **raw** Rhea and SIGNOR snapshots next to `chebi.toml`, and with `--with-reactome` also from the Reactome zip (S2-04b; output `data/normalized/chebi/258-reactome`) (`rhea.toml`, `signor.toml`, `signor_complexes.toml`); they must be fetched first. On the workstation it took about 24 minutes and 2.6 GB of memory: about 5 minutes of that is the Rhea RDF parse, and most of the rest is parsing the 261 MB OBO file.
 
 Then Rhea and SIGNOR resolve their ChEBI ids against this dataset:
 

@@ -44,22 +44,23 @@ The user wants the graph to "lay on Reactome": curated reactions placed in compa
     - Transport: the same reference entity on both sides in different compartments.
     - Stoichiometry only where stated, otherwise null (not 1). Balance unknown.
 14. **No partial reactions.** A reaction with any participant or controller that could not be emitted is quarantined whole (`participant_unavailable`). A ChEBI participant must resolve in the ChEBI dataset (secondary ids rewritten).
-15. **Membership as class-level structure**, imported_curated, with no context:
+15. **Membership**, imported_curated. Complex and set structure carries no context; a pathway's *part of* links carry the file's species taxon. Controls that are not imported (unmapped type, target not a curated event) are counted:
     - complex *has component* component;
     - set *has member* member;
     - reaction or sub-pathway *part of* pathway.
 
     Links to nodes that were not emitted are dropped and counted. The predicate spec widens `has member`, `has component` and `part of` accordingly.
 16. **Datasets.**
+    - Written into a staging directory and renamed into place at the end, so a failure leaves no partial tree.
     - One per species file, plus `shared` (R-ALL entities merged across files: the alphabetically first file's source reference wins), with the snapshot manifest written once, in `shared`.
-    - ChEBI is re-seeded with Reactome's ChEBI ids into `chebi/258-reactome`. It is a superset, and every id Rhea and SIGNOR cite still resolves.
+    - ChEBI is re-seeded with Reactome's ChEBI ids (explicit `--with-reactome`) into `chebi/258-reactome`. It is a superset, and every id Rhea and SIGNOR cite still resolves.
 17. **Evidence** keeps PubMed publications and, from curator credit comments, only ISO dates (`reviewed_dates`).
 
 ## Results (2026-12-14)
 
 - **Human:** 12,834 of 16,159 curated reactions and 16 of 20 degradations emitted (857 transports); 3,329 quarantined as `participant_unavailable`.
-  - Membership: 31,939 *has component*, 32,432 *has member* and 16,513 *part of* links; 3,483 *part of* links dropped because their reaction was quarantined.
-  - 21,262 ChEBI participant lookups, none unresolved.
+  - Membership: 31,939 *has component*, 32,432 *has member* and 16,513 *part of* links (pathway links carry the species taxon). 3,483 *part of* links were dropped: 3,475 to quarantined reactions and 8 to template reactions.
+  - 21,262 ChEBI lookups (participants and membership, including reactions later quarantined), none unresolved.
 - **Mouse:** 1,194 of 1,339 reactions. **Rat:** 270 of 307. **Fly:** 237. **Chicken:** 200. **Budding yeast:** 41.
 - **ChEBI** re-seeded: 27,574 terms (from 26,685); seeds Rhea 14,389, SIGNOR 1,315, Reactome 2,035.
 - Each of human, mouse and rat, validated with UniProt, ChEBI and the shared dataset, shows only the 2,679 UniProt `secondary_id_shared` records: no dangling reference.

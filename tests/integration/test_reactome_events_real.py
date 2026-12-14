@@ -52,7 +52,11 @@ def test_human_events() -> None:
         "RO:0002180": 31939,  # has component
         "RO:0002351": 32432,  # has member
     }
-    assert c["links_dropped"] == {"part_of": 3483}
+    assert c["links_dropped"] == {
+        "part_of:not_imported:TemplateReaction": 8,
+        "part_of:reaction_quarantined": 3475,
+    }
+    assert c["controls_not_imported"] == {}  # every human control targets a curated event
 
 
 def test_rodent_events() -> None:

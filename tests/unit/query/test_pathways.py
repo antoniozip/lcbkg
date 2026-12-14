@@ -65,7 +65,11 @@ def _reaction(eid: str, participant: str, taxon: str | None) -> ReactionEvent:
     )
 
 
-def _records(extra_links: tuple[Assertion, ...] = ()) -> Dataset:
+def _records(
+    extra_links: tuple[Assertion, ...] = (),
+    extra_entities: tuple[Entity, ...] = (),
+    extra_events: tuple[ReactionEvent, ...] = (),
+) -> Dataset:
     form = Entity(
         schema_version=SCHEMA_VERSION,
         entity_id="reactome:R-HSA-9000001",
@@ -88,6 +92,7 @@ def _records(extra_links: tuple[Assertion, ...] = ()) -> Dataset:
                 _entity("CHEBI:900001"),
                 _entity("CHEBI:900002"),
                 *pathways,
+                *extra_entities,
             ],
             "ontology_relation": [
                 _relation("CHEBI:900002", "is conjugate base of", "CHEBI:900001")
@@ -96,6 +101,7 @@ def _records(extra_links: tuple[Assertion, ...] = ()) -> Dataset:
                 _reaction("reactome:R-HSA-9000003", "reactome:R-HSA-9000002", HUMAN),
                 _reaction("reactome:R-HSA-9000004", "CHEBI:900002", HUMAN),
                 _reaction("reactome:R-MMU-9000005", "reactome:R-HSA-9000002", MOUSE),
+                *extra_events,
             ],
             "assertion": [
                 _link("reactome:R-HSA-9000002", HAS_COMPONENT, "reactome:R-HSA-9000001"),
@@ -181,3 +187,56 @@ def test_cli_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
         "reactome:R-HSA-9000011",
         "reactome:R-HSA-9000012",
     }
+
+
+HAS_MEMBER = REGISTRY.by_label("has member").predicate_id
+SET = "reactome:R-HSA-9000006"  # a protein set with member F
+SET_REACTION = "reactome:R-HSA-9000007"
+W5 = "reactome:R-HSA-9000015"
+
+
+def _with_set() -> Dataset:
+    return _records(
+        extra_links=(
+            _link(SET, HAS_MEMBER, "reactome:R-HSA-9000001"),
+            _link(SET_REACTION, PART_OF, W5, HUMAN),
+        ),
+        extra_entities=(
+            _entity(SET, EntityType.PROTEIN_FAMILY, HUMAN),
+            _entity(W5, EntityType.BIOLOGICAL_PROCESS),
+        ),
+        extra_events=(_reaction(SET_REACTION, SET, HUMAN),),
+    )
+
+
+def test_set_hops_are_labelled_and_flagged() -> None:
+    out = _run(_with_set(), "example:P", taxon_id=HUMAN)
+    matched = out["matched_entities"]
+    assert matched[SET]["via"] == "member_of_set" and matched[SET]["through_set"] is True
+    assert matched["reactome:R-HSA-9000002"]["via"] == "component_of"
+    assert matched["reactome:R-HSA-9000002"]["through_set"] is False
+    (via_set,) = [r for r in out["reactions"] if r["event_id"] == SET_REACTION]
+    assert via_set["matches"][0]["through_set"] is True
+    pathways = _by_pathway(out)
+    assert pathways[W5]["only_through_sets"] is True
+    assert pathways["reactome:R-HSA-9000011"]["only_through_sets"] is False
+
+
+def test_xref_matching_is_limited_to_reactome_forms() -> None:
+    other = Entity(
+        schema_version=SCHEMA_VERSION,
+        entity_id="example:Q",
+        entity_type=EntityType.PROTEIN,
+        ontological_level=OntologicalLevel.CLASS,
+        taxon_id=HUMAN,
+        xrefs=("example:P",),
+        sources=(SRC,),
+    )
+    out = _run(_records(extra_entities=(other,)), "example:P")
+    assert "example:Q" not in out["matched_entities"]
+    assert any("distinct" in c and "xref" in c for c in out["caveats"])
+
+
+def test_unknown_taxon_rejected(dataset: Dataset) -> None:
+    with pytest.raises(PathwayQueryError, match="taxon"):
+        _run(dataset, "example:P", taxon_id="9606")

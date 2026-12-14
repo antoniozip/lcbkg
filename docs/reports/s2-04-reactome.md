@@ -33,7 +33,7 @@ uv run lcbkg build --config configs/energy_stress.toml --output data/releases/en
 
 - **Reactome added**: per-species datasets and one `shared` dataset.
   - `shared` holds the species-neutral `R-ALL` entities and the entities found in several species files, such as pathogen proteins in host files. It also holds their membership assertions, written once with the evidence of every file.
-  - The first store build found these records repeated per file: 154 `duplicate_id` and 22 dangling references. They are now written once (`reactome_cli.partition_shared`). Copies are compared without their raw-record pointers, and none differ.
+  - The first store build found these records repeated per file: 154 `duplicate_id` and 22 dangling references. They are now written once (`reactome_cli.partition_shared`). Entity copies are compared without their raw-record pointers, and none differ.
 - **ChEBI** re-seeded with Reactome's 2,035 ChEBI ids. All 14,104 ChEBI ids cited by Rhea and SIGNOR still resolve.
 - **Queries.**
   - `query reactions` now gives each reaction's source and that source's caveats, and lists Reactome catalysts that are event participants.

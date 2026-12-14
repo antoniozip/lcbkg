@@ -94,3 +94,19 @@ def test_inferred_mouse_event_is_absent_and_curated_mouse_events_keep_their_taxo
     mouse = [r for r in events if r.event_id.startswith("reactome:R-MMU-")]
     assert len(mouse) == 1194
     assert {r.context.taxon_id for r in mouse} == {MOUSE}
+
+
+def test_pathways_containing_amp_reactions(world: dict[str, Any]) -> None:
+    """Plan CQ: pathways with AMP reactions include the LKB1-AMPK-mTOR pathway."""
+    out = pathways_for(
+        world["dataset"],
+        "CHEBI:16027",  # adenosine 5'-monophosphate; Reactome cites its conjugate forms
+        predicates=world["registry"],
+        taxon_id=HUMAN,
+        expand=frozenset({"conjugates"}),
+    )
+    by_id = {p["pathway"]: p for p in out["pathways"]}
+    assert LKB1_AMPK_MTOR in by_id
+    assert by_id[LKB1_AMPK_MTOR]["direct"] is True
+    assert {r["context_taxon_id"] for r in out["reactions"]} <= {HUMAN, None}
+    print("AMP pathways", out["counts"], by_id[LKB1_AMPK_MTOR])

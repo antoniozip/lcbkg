@@ -110,7 +110,7 @@ Matching is exact by default.
 - Each expanded match reports its path.
 - The two expansions start from the query term independently; they do not chain.
 - `--written-side left|right` filters on the side of the written equation, not direction.
-- `--taxon` filters catalysts strictly, never reactions; a taxon absent from the input is rejected.
+- `--taxon` filters Rhea catalysts strictly and never drops Rhea reactions (they have no taxon); it drops Reactome events curated for another species. A taxon absent from the input is rejected.
 
 Each reaction names its source and carries that source's caveats.
 - Rhea reactions have unknown direction and context: they are chemistry, not claims about a cell.
@@ -126,6 +126,7 @@ uv run lcbkg query pathways --input data/releases/energy-stress-s2-04c \
 ```
 
 - It matches the entity, Reactome forms whose cross-references name it, and the complexes and sets that contain them, then follows *part of* to pathways and their ancestors.
+- Each match says how it was reached (`xref`, `component_of`, `member_of_set`). `through_set` and `only_through_sets` mark answers that rest on set membership, where any one member may take part.
 - Every match reports its path, for example PRKAA1 → its proteoform → the AMPK alpha set → the AMPK heterotrimer.
 - `--expand conjugates` applies to chemicals.
 - Membership is curated structure, not evidence that the entity is active in the pathway.

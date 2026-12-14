@@ -56,6 +56,12 @@ REACTOME_CAVEATS = (
 )
 
 
+NO_DIRECTION_CAVEAT = (
+    "direction not stated by the source for this event: participants on the left are not "
+    "established as consumed"
+)
+
+
 def source_of(event_id: str) -> str:
     """The source of a reaction event, from its id prefix (``reactome`` or ``rhea``)."""
     return (
@@ -206,7 +212,14 @@ def _payload(
     return {
         "event_id": event.event_id,
         "source": source,
-        "caveats": list(caveats_for(source)),
+        "caveats": [
+            *caveats_for(source),
+            *(
+                [NO_DIRECTION_CAVEAT]
+                if source == "reactome" and event.direction.value == "unknown"
+                else []
+            ),
+        ],
         "context_taxon_id": event.context.taxon_id,
         "event_type": event.event_type.value,
         "direction": event.direction.value,

@@ -294,7 +294,9 @@ def test_cli_ambiguous_label(tmp_path, dataset: Dataset, capsys) -> None:  # typ
 def _with_reactome(dataset: Dataset) -> Dataset:
     from lcbkg.contracts.vocab import ReactionDirection
 
-    def event(eid: str, taxon: str) -> ReactionEvent:
+    def event(
+        eid: str, taxon: str, direction: ReactionDirection = ReactionDirection.LEFT_TO_RIGHT
+    ) -> ReactionEvent:
         return ReactionEvent(
             schema_version=SCHEMA_VERSION,
             event_id=eid,
@@ -311,7 +313,7 @@ def _with_reactome(dataset: Dataset) -> Dataset:
                     compartment_id="GO:0005829",
                 ),
             ),
-            direction=ReactionDirection.LEFT_TO_RIGHT,
+            direction=direction,
             context=Context(taxon_id=taxon),
             epistemic_status=EpistemicStatus.IMPORTED_CURATED,
             evidence_ids=("example:e1",),
@@ -329,6 +331,7 @@ def _with_reactome(dataset: Dataset) -> Dataset:
                 *dataset.of("reaction_event"),
                 event("reactome:R-HSA-1", HUMAN),
                 event("reactome:R-MMU-2", MOUSE),
+                event("reactome:R-HSA-3", HUMAN, ReactionDirection.UNKNOWN),
             ],
         }
     )
@@ -361,3 +364,10 @@ def test_taxon_drops_other_species_reactome_events_only(dataset: Dataset) -> Non
 
 def test_no_reactions_no_source_caveats(dataset: Dataset) -> None:
     assert _run(dataset, "example:A0")["caveats"] == []
+
+
+def test_reactome_event_without_stated_direction_says_so(dataset: Dataset) -> None:
+    out = _run(_with_reactome(dataset), "example:A2")
+    by_id = {r["event_id"]: r for r in out["reactions"]}
+    assert any("not stated" in c for c in by_id["reactome:R-HSA-3"]["caveats"])
+    assert not any("not stated" in c for c in by_id["reactome:R-HSA-1"]["caveats"])

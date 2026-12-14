@@ -16,6 +16,7 @@ from lcbkg.sources.snapshot import (
     build_manifest,
     fetch,
     load_source_config,
+    read_verified_text,
     snapshot_dir,
     verify_snapshot,
 )
@@ -387,3 +388,60 @@ def test_uniprot_configs_load(division: str) -> None:
     )
     assert config.file_name == f"uniprot_sprot_{division}.dat.gz"
     assert config.url.endswith("/taxonomic_divisions/" + config.file_name)
+
+
+# --- zip archives (S2-04a: Reactome biopax.zip) ----------------------------------------
+
+
+def _zip_config(path: Path, **overrides: object) -> SourceConfig:
+    import hashlib
+
+    data = path.read_bytes()
+    fields: dict[str, object] = {
+        "resource": "ZipSource",
+        "release": "1",
+        "url": path.as_uri(),
+        "file_name": path.name,
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "size_bytes": len(data),
+        "compression": "zip",
+    }
+    return SourceConfig.model_validate(fields | overrides)
+
+
+def _make_zip(path: Path, members: dict[str, bytes]) -> Path:
+    import zipfile
+
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, payload in members.items():
+            archive.writestr(name, payload)
+    return path
+
+
+def test_zip_snapshot_fetches_and_verifies(tmp_path: Path) -> None:
+    source = _make_zip(tmp_path / "a.zip", {"x.owl": b"<rdf/>", "y.owl": b"<rdf/>"})
+    config = _zip_config(source)
+    raw = tmp_path / "raw"
+    fetch(config, raw, allow_file_url=True)
+    assert verify_snapshot(config, raw).name == "a.zip"
+
+
+def test_zip_with_corrupt_member_fails_verification(tmp_path: Path) -> None:
+    import random
+
+    rng = random.Random(1)
+    payload = bytes(rng.randrange(256) for _ in range(4000))  # incompressible
+    source = _make_zip(tmp_path / "a.zip", {"x.owl": payload})
+    data = bytearray(source.read_bytes())
+    data[1000] ^= 0xFF  # inside the member data (header ~35 bytes); pin the damaged bytes
+    source.write_bytes(bytes(data))
+    with pytest.raises(SnapshotError, match="zip"):
+        fetch(_zip_config(source), tmp_path / "raw", allow_file_url=True)
+
+
+def test_zip_cannot_be_read_as_text(tmp_path: Path) -> None:
+    source = _make_zip(tmp_path / "a.zip", {"x.owl": b"<rdf/>"})
+    config = _zip_config(source)
+    fetch(config, tmp_path / "raw", allow_file_url=True)
+    with pytest.raises(SnapshotError, match="zip"):
+        read_verified_text(config, tmp_path / "raw")

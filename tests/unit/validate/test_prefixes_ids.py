@@ -31,7 +31,17 @@ def _first(name: str) -> dict[str, object]:
 
 
 @pytest.mark.parametrize(
-    "curie", ["GO:0005829", "NCBITaxon:9606", "uniprot:P12345", "CHEBI:15422", "example:x"]
+    "curie",
+    [
+        "GO:0005829",
+        "NCBITaxon:9606",
+        "uniprot:P12345",
+        "CHEBI:15422",
+        "example:x",
+        "reactome:R-HSA-109581",
+        "iuphar.ligand:1755",  # Reactome GtoP ligands (S2-04a)
+        "mirbase:MI0000001",  # Reactome miRNAs (S2-04a)
+    ],
 )
 def test_valid_curies(registry: PrefixRegistry, curie: str) -> None:
     assert registry.check(curie) is None

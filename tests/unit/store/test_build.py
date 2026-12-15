@@ -506,3 +506,26 @@ def test_pre_adr_0014_manifests_with_quarantine_still_load(source: Path, tmp_pat
     assert data["reason_codes"] and "unexpected_reason_codes" not in data
     assert BuildManifest.model_validate(data).unexpected_codes()
     load_store(tmp_path / "a")  # verify_store reads the manifest
+
+
+def test_code_version_is_captured_when_the_build_starts(
+    source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: the manifest must name the code that ran, not the checkout at the end."""
+    import lcbkg.store.build as build_module
+    from lcbkg.contracts.build import CodeVersion
+
+    state = {"checkout": "at-start"}
+    real_load = build_module._load_inputs
+
+    def load_then_change_checkout(*args, **kwargs):  # type: ignore[no-untyped-def]
+        result = real_load(*args, **kwargs)
+        state["checkout"] = "changed-mid-build"  # e.g. a commit while a long build runs
+        return result
+
+    monkeypatch.setattr(build_module, "_load_inputs", load_then_change_checkout)
+    monkeypatch.setattr(
+        build_module, "code_version", lambda: CodeVersion(package_version=state["checkout"])
+    )
+    manifest = _build(source, tmp_path / "a")
+    assert manifest.code.package_version == "at-start"

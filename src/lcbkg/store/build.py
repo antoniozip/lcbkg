@@ -205,6 +205,7 @@ def build(config: BuildConfig, output: Path, *, base_dir: Path | None = None) ->
         BuildError: on missing input or unsafe output location.
     """
     started = dt.datetime.now(dt.UTC)
+    code_ref = code_version()  # the code that runs, before any later change to the checkout
     inputs = [((base_dir or Path.cwd()) / name, name) for name in config.input_dirs()]
     for input_dir, _ in inputs:
         if not input_dir.is_dir():
@@ -227,7 +228,7 @@ def build(config: BuildConfig, output: Path, *, base_dir: Path | None = None) ->
 
     staging = _prepare_staging(output)
     try:
-        manifest = _write_store(staging, inputs, config, report, registry, started)
+        manifest = _write_store(staging, inputs, config, report, registry, started, code_ref)
         _swap_into_place(staging, output)
     except BaseException:
         if staging.exists():
@@ -263,6 +264,7 @@ def _write_store(
     report: ValidationReport,
     registry: PrefixRegistry,
     started: dt.datetime,
+    code_ref: CodeVersion,
 ) -> BuildManifest:
     record_sums = write_records(staging, report.accepted)
     write_lf(staging / QUARANTINE_FILE, render_quarantine(report.quarantined))
@@ -323,7 +325,7 @@ def _write_store(
         outputs=tuple(sorted(outputs, key=lambda f: f.path)),
         source_snapshots=tuple(snapshots),
         prefix_registry=_registry_ref(registry),
-        code=code_version(),
+        code=code_ref,
         counts=counts,
         reason_codes=reason_counts,
         unexpected_reason_codes=unexpected if config.expected_quarantine else None,

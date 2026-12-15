@@ -97,7 +97,7 @@ def test_store_is_the_pinned_build() -> None:
     if manifest["config"].get("shacl"):  # release lcbkg-2026.12.0 (ADR 0014): same records
         assert manifest["shacl_conforms"] is True and manifest["release_ready"] is True
         assert manifest["config"]["expected_quarantine"].keys() == {"secondary_id_shared"}
-        assert "unexpected_reason_codes" not in manifest
+        assert manifest["unexpected_reason_codes"] == []
     else:  # analysis store: SHACL not run, so never release-ready
         assert manifest["release_ready"] is False and manifest["shacl_conforms"] is None
 

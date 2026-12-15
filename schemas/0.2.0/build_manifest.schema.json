@@ -362,13 +362,20 @@
       "type": "array"
     },
     "unexpected_reason_codes": {
-      "default": [],
-      "description": "reason_codes not listed in config.expected_quarantine (ADR 0014). Omitted when empty.",
-      "items": {
-        "$ref": "#/$defs/ReasonCount"
-      },
-      "title": "Unexpected Reason Codes",
-      "type": "array"
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/ReasonCount"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "reason_codes not listed in config.expected_quarantine (ADR 0014). Written only when the config lists expected codes; absent (None) in other and pre-ADR-0014 manifests, where every reason code counts as unexpected.",
+      "title": "Unexpected Reason Codes"
     },
     "warnings": {
       "default": [],

@@ -326,7 +326,7 @@ def _write_store(
         code=code_version(),
         counts=counts,
         reason_codes=reason_counts,
-        unexpected_reason_codes=unexpected,
+        unexpected_reason_codes=unexpected if config.expected_quarantine else None,
         warnings=tuple(sorted({*report.warnings, *ignored})),
         shacl_conforms=shacl_conforms,
         release_ready=release_ready,

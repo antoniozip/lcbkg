@@ -21,7 +21,9 @@ Every store that holds UniProt carries a quarantine that must never be released:
    - every reason code in the quarantine is listed in `expected_quarantine`.
 
    Any other code blocks the release. A record with several codes is unexpected if any one of them is not listed.
-3. The manifest records `unexpected_reason_codes`, the reason codes outside the list. A validator checks it against `reason_codes`, so it cannot be forged.
+3. The manifest records `unexpected_reason_codes`, the reason codes outside the list, when the config lists expected codes. A validator checks it against `reason_codes`, so it cannot be forged.
+   - Manifests without the field (other builds, and every manifest written before this ADR) stay valid: there the unexpected codes are derived as "all reason codes".
+   - A dry run of the release report on the S2-04c store caught the first version rejecting such manifests; a regression test now covers it.
 4. **Backward compatibility.** Empty `expected_quarantine` and `unexpected_reason_codes` are omitted from serialization. Builds that do not use the feature keep byte-identical manifests and config hashes, and with an empty list the old zero-quarantine behaviour is unchanged.
 5. **Schema version 0.2.0 is amended in place.** No release has been published under 0.2.0; ADR 0010 is the precedent. The generated schema and data dictionary are regenerated.
 6. **First release.**

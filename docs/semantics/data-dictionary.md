@@ -207,7 +207,7 @@ Deterministic description of a canonical store build.
 | `code` | `CodeVersion` | yes |  |
 | `counts` | `list[RecordCount]` | yes |  |
 | `reason_codes` | `list[ReasonCount]` | no |  |
-| `unexpected_reason_codes` | `list[ReasonCount]` | no | reason_codes not listed in config.expected_quarantine (ADR 0014). Omitted when empty. |
+| `unexpected_reason_codes` | `list[ReasonCount] \| null` | no | reason_codes not listed in config.expected_quarantine (ADR 0014). Written only when the config lists expected codes; absent (None) in other and pre-ADR-0014 manifests, where every reason code counts as unexpected. |
 | `warnings` | `list[string]` | no |  |
 | `shacl_conforms` | `boolean \| null` | no |  |
 | `release_ready` | `boolean` | yes | True only for release-mode builds passing SHACL whose quarantine carries only reviewed expected reason codes (ADR 0014). |

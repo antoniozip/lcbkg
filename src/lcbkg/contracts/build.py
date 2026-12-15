@@ -131,10 +131,11 @@ class BuildManifest(CanonicalModel):
     code: CodeVersion
     counts: tuple[RecordCount, ...] = Field(min_length=1)
     reason_codes: tuple[ReasonCount, ...] = ()
-    unexpected_reason_codes: tuple[ReasonCount, ...] = Field(
-        default=(),
+    unexpected_reason_codes: tuple[ReasonCount, ...] | None = Field(
+        default=None,
         description="reason_codes not listed in config.expected_quarantine (ADR 0014). "
-        "Omitted when empty.",
+        "Written only when the config lists expected codes; absent (None) in other and "
+        "pre-ADR-0014 manifests, where every reason code counts as unexpected.",
     )
     warnings: tuple[str, ...] = ()
     shacl_conforms: bool | None = None
@@ -143,11 +144,16 @@ class BuildManifest(CanonicalModel):
         "carries only reviewed expected reason codes (ADR 0014)."
     )
 
+    def unexpected_codes(self) -> tuple[ReasonCount, ...]:
+        """Reason codes outside ``config.expected_quarantine`` (derived, never trusted)."""
+        expected = self.config.expected_quarantine
+        return tuple(r for r in self.reason_codes if r.code not in expected)
+
     @model_validator(mode="after")
     def _release_ready_is_earned(self) -> BuildManifest:
-        expected = self.config.expected_quarantine
-        unexpected = tuple(r for r in self.reason_codes if r.code not in expected)
-        if unexpected != self.unexpected_reason_codes:
+        unexpected = self.unexpected_codes()
+        recorded = self.unexpected_reason_codes
+        if recorded is not None and recorded != unexpected:
             raise invariant_error(
                 "unexpected_reason_codes_mismatch",
                 "unexpected_reason_codes must list the reason_codes outside expected_quarantine",
@@ -165,6 +171,6 @@ class BuildManifest(CanonicalModel):
     @model_serializer(mode="wrap")
     def _omit_empty_unexpected(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         data: dict[str, Any] = handler(self)
-        if not data.get("unexpected_reason_codes"):  # keeps pre-ADR-0014 manifests identical
+        if data.get("unexpected_reason_codes") is None:  # pre-ADR-0014 manifests unchanged
             data.pop("unexpected_reason_codes", None)
         return data

@@ -435,10 +435,12 @@ def _claim(manifest: BuildManifest, **changes: object) -> dict[str, object]:
 
 def test_unexpected_codes_are_recorded(source: Path, tmp_path: Path) -> None:
     _dirty(source)
-    plain = _build(source, tmp_path / "a")
-    assert [(r.code, r.count) for r in plain.unexpected_reason_codes] == [("json_invalid", 1)]
+    plain = _build(source, tmp_path / "a")  # no expected list: field not written (old format)
+    assert plain.unexpected_reason_codes is None
+    assert [(r.code, r.count) for r in plain.unexpected_codes()] == [("json_invalid", 1)]
     expected = build(BuildConfig(input=str(source), expected_quarantine=EXPECTED), tmp_path / "b")
     assert expected.unexpected_reason_codes == ()
+    assert expected.unexpected_codes() == ()
     assert expected.config.expected_quarantine == EXPECTED
 
 
@@ -493,3 +495,14 @@ def test_manifests_without_expected_quarantine_keep_their_bytes(
     text = (tmp_path / "a" / MANIFEST_FILE).read_text("utf-8")
     assert "expected_quarantine" not in text and "unexpected_reason_codes" not in text
     assert "expected_quarantine" not in canonical_dict(manifest.config)
+
+
+def test_pre_adr_0014_manifests_with_quarantine_still_load(source: Path, tmp_path: Path) -> None:
+    """Regression: stores written before ADR 0014 have no unexpected_reason_codes field."""
+    _dirty(source)
+    _build(source, tmp_path / "a")
+    path = tmp_path / "a" / MANIFEST_FILE
+    data = json.loads(path.read_text("utf-8"))
+    assert data["reason_codes"] and "unexpected_reason_codes" not in data
+    assert BuildManifest.model_validate(data).unexpected_codes()
+    load_store(tmp_path / "a")  # verify_store reads the manifest

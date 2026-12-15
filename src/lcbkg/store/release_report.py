@@ -101,7 +101,8 @@ def compute_report(
     ]
     total_input = sum(c["input"] for c in counts)
     reasons = {r["code"]: r["count"] for r in manifest.get("reason_codes", [])}
-    unexpected = {r["code"]: r["count"] for r in manifest.get("unexpected_reason_codes", [])}
+    expected_codes = manifest["config"].get("expected_quarantine", {})
+    unexpected = {code: n for code, n in reasons.items() if code not in expected_codes}
     imported = [
         a for a in assertions if a.qualifiers.epistemic_status is EpistemicStatus.IMPORTED_CURATED
     ]

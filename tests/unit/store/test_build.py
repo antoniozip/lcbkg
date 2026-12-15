@@ -415,3 +415,81 @@ def test_rows_split_within_record_files_build_the_same_content(
     single = _build(source, tmp_path / "single")
     multi = build(BuildConfig(inputs=(str(first), str(second))), tmp_path / "multi")
     assert multi.content_hash == single.content_hash
+
+
+# --- release policy with a reviewed expected quarantine (S2-05, ADR 0014) ----------------
+
+EXPECTED = {"json_invalid": "test justification: malformed line kept out on purpose"}
+
+
+def _dirty(source: Path) -> None:
+    path = source / "entities.jsonl"
+    path.write_text(path.read_text("utf-8") + "{bad json\n", "utf-8")
+
+
+def _claim(manifest: BuildManifest, **changes: object) -> dict[str, object]:
+    data = manifest.model_dump()
+    config = {**data["config"], **changes.pop("config", {})}  # type: ignore[dict-item]
+    return {**data, "config": config, **changes}
+
+
+def test_unexpected_codes_are_recorded(source: Path, tmp_path: Path) -> None:
+    _dirty(source)
+    plain = _build(source, tmp_path / "a")
+    assert [(r.code, r.count) for r in plain.unexpected_reason_codes] == [("json_invalid", 1)]
+    expected = build(BuildConfig(input=str(source), expected_quarantine=EXPECTED), tmp_path / "b")
+    assert expected.unexpected_reason_codes == ()
+    assert expected.config.expected_quarantine == EXPECTED
+
+
+def test_expected_only_quarantine_can_be_release_ready(source: Path, tmp_path: Path) -> None:
+    _dirty(source)
+    manifest = build(BuildConfig(input=str(source), expected_quarantine=EXPECTED), tmp_path / "a")
+    claim = _claim(manifest, config={"release": True}, shacl_conforms=True, release_ready=True)
+    assert BuildManifest.model_validate(claim).release_ready is True
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"config": {"release": True}, "shacl_conforms": None},  # SHACL not run
+        {"config": {"release": True}, "shacl_conforms": False},  # SHACL failed
+        {"config": {"release": False}, "shacl_conforms": True},  # not release mode
+    ],
+)
+def test_expected_quarantine_still_needs_release_and_shacl(
+    source: Path, tmp_path: Path, changes: dict[str, object]
+) -> None:
+    _dirty(source)
+    manifest = build(BuildConfig(input=str(source), expected_quarantine=EXPECTED), tmp_path / "a")
+    with pytest.raises(ValidationError, match="release_ready_unearned"):
+        BuildManifest.model_validate(_claim(manifest, release_ready=True, **changes))
+
+
+def test_unexpected_code_blocks_release(source: Path, tmp_path: Path) -> None:
+    _dirty(source)
+    manifest = _build(source, tmp_path / "a")  # json_invalid not expected (old behaviour)
+    claim = _claim(manifest, config={"release": True}, shacl_conforms=True, release_ready=True)
+    with pytest.raises(ValidationError, match="release_ready_unearned"):
+        BuildManifest.model_validate(claim)
+
+
+def test_unexpected_codes_cannot_be_forged(source: Path, tmp_path: Path) -> None:
+    _dirty(source)
+    manifest = _build(source, tmp_path / "a")
+    with pytest.raises(ValidationError, match="unexpected_reason_codes"):
+        BuildManifest.model_validate(_claim(manifest, unexpected_reason_codes=()))
+
+
+def test_expected_quarantine_needs_justification() -> None:
+    with pytest.raises(ValidationError):
+        BuildConfig(input="x", expected_quarantine={"secondary_id_shared": ""})
+
+
+def test_manifests_without_expected_quarantine_keep_their_bytes(
+    source: Path, tmp_path: Path
+) -> None:
+    manifest = _build(source, tmp_path / "a")
+    text = (tmp_path / "a" / MANIFEST_FILE).read_text("utf-8")
+    assert "expected_quarantine" not in text and "unexpected_reason_codes" not in text
+    assert "expected_quarantine" not in canonical_dict(manifest.config)

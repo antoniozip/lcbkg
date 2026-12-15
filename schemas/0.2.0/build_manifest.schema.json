@@ -10,6 +10,15 @@
           "title": "Emit Rdf",
           "type": "boolean"
         },
+        "expected_quarantine": {
+          "additionalProperties": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "description": "Reviewed quarantine reason codes a release may carry, each with its justification (ADR 0014). Any other code blocks release_ready. Omitted when empty.",
+          "title": "Expected Quarantine",
+          "type": "object"
+        },
         "input": {
           "anyOf": [
             {
@@ -320,7 +329,7 @@
       "type": "array"
     },
     "release_ready": {
-      "description": "True only for release-mode builds with no quarantine and passing SHACL.",
+      "description": "True only for release-mode builds passing SHACL whose quarantine carries only reviewed expected reason codes (ADR 0014).",
       "title": "Release Ready",
       "type": "boolean"
     },
@@ -350,6 +359,15 @@
         "$ref": "#/$defs/SourceSnapshotRef"
       },
       "title": "Source Snapshots",
+      "type": "array"
+    },
+    "unexpected_reason_codes": {
+      "default": [],
+      "description": "reason_codes not listed in config.expected_quarantine (ADR 0014). Omitted when empty.",
+      "items": {
+        "$ref": "#/$defs/ReasonCount"
+      },
+      "title": "Unexpected Reason Codes",
       "type": "array"
     },
     "warnings": {

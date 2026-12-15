@@ -311,7 +311,9 @@ def _write_store(
     )
     reasons = Counter(code for q in report.quarantined for code in q.reason_codes)
     counts = _counts(report)
-    release_ready = config.release and not report.quarantined and shacl_conforms is True
+    reason_counts = tuple(ReasonCount(code=c, count=n) for c, n in sorted(reasons.items()))
+    unexpected = tuple(r for r in reason_counts if r.code not in config.expected_quarantine)
+    release_ready = config.release and not unexpected and shacl_conforms is True
     manifest = BuildManifest(
         schema_version=SCHEMA_VERSION,
         content_hash=content_hash_of(record_sums),
@@ -323,7 +325,8 @@ def _write_store(
         prefix_registry=_registry_ref(registry),
         code=code_version(),
         counts=counts,
-        reason_codes=tuple(ReasonCount(code=c, count=n) for c, n in sorted(reasons.items())),
+        reason_codes=reason_counts,
+        unexpected_reason_codes=unexpected,
         warnings=tuple(sorted({*report.warnings, *ignored})),
         shacl_conforms=shacl_conforms,
         release_ready=release_ready,

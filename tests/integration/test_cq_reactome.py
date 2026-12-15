@@ -7,6 +7,7 @@ establish that a protein is active in the pathway in a given cell.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,9 @@ from lcbkg.query.pathways import pathways_for
 pytestmark = [pytest.mark.integration, pytest.mark.slow, pytest.mark.scientific]
 
 REPO = Path(__file__).resolve().parents[2]
-STORE = REPO / "data" / "releases" / "energy-stress-s2-04c"
+#: ``LCBKG_CQ_STORE`` runs the questions on another store built from the same inputs
+#: (e.g. release lcbkg-2026.12.0); relative paths resolve against the repository.
+STORE = REPO / os.environ.get("LCBKG_CQ_STORE", "data/releases/energy-stress-s2-04c")
 PREDICATES = REPO / "ontologies" / "predicates" / "lcbkg_predicates.jsonl"
 HUMAN, MOUSE = "NCBITaxon:9606", "NCBITaxon:10090"
 AMPK = "reactome:R-HSA-380961"  # AMPK heterotrimer [cytosol]

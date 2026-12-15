@@ -11,6 +11,7 @@ reactions shown to run in a human cell.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +25,9 @@ from lcbkg.query.reactions import CAVEATS, ReactionQueryError, reactions_for
 pytestmark = [pytest.mark.integration, pytest.mark.slow, pytest.mark.scientific]
 
 REPO = Path(__file__).resolve().parents[2]
-STORE = REPO / "data" / "releases" / "energy-stress-s2-04c"
+#: ``LCBKG_CQ_STORE`` runs the questions on another store built from the same inputs
+#: (e.g. release lcbkg-2026.12.0); relative paths resolve against the repository.
+STORE = REPO / os.environ.get("LCBKG_CQ_STORE", "data/releases/energy-stress-s2-04c")
 PREDICATES = REPO / "ontologies" / "predicates" / "lcbkg_predicates.jsonl"
 HUMAN = "NCBITaxon:9606"
 

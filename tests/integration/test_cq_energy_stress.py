@@ -17,6 +17,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +36,9 @@ from lcbkg.sources.snapshot import SnapshotError, load_source_config, read_verif
 pytestmark = [pytest.mark.integration, pytest.mark.slow, pytest.mark.scientific]
 
 REPO = Path(__file__).resolve().parents[2]
-STORE = REPO / "data" / "releases" / "energy-stress-s2-04c"
+#: ``LCBKG_CQ_STORE`` runs the questions on another store built from the same inputs
+#: (e.g. release lcbkg-2026.12.0); relative paths resolve against the repository.
+STORE = REPO / os.environ.get("LCBKG_CQ_STORE", "data/releases/energy-stress-s2-04c")
 PREDICATES = REPO / "ontologies" / "predicates" / "lcbkg_predicates.jsonl"
 HUMAN = "NCBITaxon:9606"
 #: Content hash of the store (S2-04c: S2-03c plus Reactome 98 and the Reactome-seeded
@@ -91,8 +94,12 @@ def test_store_is_the_pinned_build() -> None:
     manifest = json.loads((STORE / "build_manifest.json").read_text("utf-8"))
     assert manifest["content_hash"] == CONTENT_HASH
     assert manifest["reason_codes"] == [{"code": "secondary_id_shared", "count": 2679}]
-    # Not release-ready by construction: SHACL not run, and quarantine is non-empty.
-    assert manifest["release_ready"] is False and manifest["shacl_conforms"] is None
+    if manifest["config"].get("shacl"):  # release lcbkg-2026.12.0 (ADR 0014): same records
+        assert manifest["shacl_conforms"] is True and manifest["release_ready"] is True
+        assert manifest["config"]["expected_quarantine"].keys() == {"secondary_id_shared"}
+        assert "unexpected_reason_codes" not in manifest
+    else:  # analysis store: SHACL not run, so never release-ready
+        assert manifest["release_ready"] is False and manifest["shacl_conforms"] is None
 
 
 def test_signor_was_normalized_against_the_identity_in_the_store() -> None:

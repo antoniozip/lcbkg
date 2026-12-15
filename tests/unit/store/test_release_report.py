@@ -1,0 +1,97 @@
+"""Computed release gate report (S2-05, ADR 0014) on a store built from the synthetic fixture."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from lcbkg.contracts.build import BuildConfig
+from lcbkg.store.build import build
+from lcbkg.store.release_report import compute_report, main, render_markdown
+
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "synthetic_v0_1"
+
+
+@pytest.fixture(scope="module")
+def store(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    root = tmp_path_factory.mktemp("rr")
+    source = root / "input"
+    shutil.copytree(FIXTURES, source)
+    (source / "invalid_cases.jsonl").unlink()
+    build(BuildConfig(input=str(source), shacl=False, emit_rdf=False), root / "store")
+    return root / "store"
+
+
+@pytest.fixture(scope="module")
+def report(store: Path) -> dict[str, Any]:
+    return compute_report(store, repro_hash=None, cq=None)
+
+
+def _gate(report: dict[str, Any], gate_id: str) -> dict[str, Any]:
+    (gate,) = [g for g in report["gates"] if g["id"] == gate_id]
+    return gate
+
+
+def test_counts_add_up(report: dict[str, Any]) -> None:
+    for row in report["counts"]:
+        assert row["input"] == row["accepted"] + row["quarantined"]
+        assert row["rejection_rate"] == (row["quarantined"] / row["input"] if row["input"] else 0)
+
+
+def test_taxon_counts_keep_unknown_separate(report: dict[str, Any], store: Path) -> None:
+    entities = [json.loads(x) for x in (store / "entities.jsonl").read_text("utf-8").splitlines()]
+    by_taxon = report["by_taxon"]["entity"]
+    assert sum(by_taxon.values()) == len(entities)
+    assert by_taxon.get("unknown", 0) == sum(1 for e in entities if not e.get("taxon_id"))
+    assert "None" not in by_taxon and None not in by_taxon
+
+
+def test_licences_come_from_the_manifests(report: dict[str, Any], store: Path) -> None:
+    manifests = [json.loads(x) for x in (store / "manifests.jsonl").read_text("utf-8").splitlines()]
+    assert [(r["resource"], r["licence"]) for r in report["licences"]] == sorted(
+        (m["resource"], (m.get("license") or {}).get("license_id")) for m in manifests
+    )
+
+
+def test_provenance_and_context_are_ratios(report: dict[str, Any]) -> None:
+    prov = report["provenance"]["assertion"]
+    assert 0 <= prov["numerator"] <= prov["denominator"]
+    for field, value in report["context_completeness"]["assertion"].items():
+        assert 0 <= value["numerator"] <= value["denominator"], field
+    assert sum(report["evidence_per_assertion"].values()) == sum(
+        report["by_taxon"]["assertion"].values()
+    )
+
+
+def test_gate_statuses_are_honest(report: dict[str, Any]) -> None:
+    for gate in report["gates"]:
+        assert gate["status"] in {"pass", "fail", "not measured"}
+        if gate["status"] == "pass":
+            assert gate["measured"] is not None, gate["id"]
+    assert _gate(report, "benchmark_latency")["status"] == "not measured"
+    assert _gate(report, "causal_precision")["status"] == "not measured"
+    assert _gate(report, "stable_ids")["status"] == "not measured"  # no repro hash given
+    assert _gate(report, "competency_questions")["status"] == "not measured"
+    assert _gate(report, "shacl")["status"] == "not measured"  # synthetic store: SHACL off
+
+
+def test_reproducibility_and_cq_gates(store: Path, report: dict[str, Any]) -> None:
+    same = compute_report(store, repro_hash=report["content_hash"], cq=(19, 19))
+    assert _gate(same, "stable_ids")["status"] == "pass"
+    assert _gate(same, "competency_questions")["status"] == "pass"
+    other = compute_report(store, repro_hash="0" * 64, cq=(18, 19))
+    assert _gate(other, "stable_ids")["status"] == "fail"
+    assert _gate(other, "competency_questions")["status"] == "fail"
+
+
+def test_markdown_and_cli(store: Path, tmp_path: Path) -> None:
+    out_md, out_json = tmp_path / "r.md", tmp_path / "r.json"
+    assert main(["--store", str(store), "--markdown", str(out_md), "--json", str(out_json)]) == 0
+    text = out_md.read_text("utf-8")
+    assert "not measured" in text and "| Gate |" in text
+    assert json.loads(out_json.read_text("utf-8"))["content_hash"]
+    assert render_markdown(json.loads(out_json.read_text("utf-8"))) == text

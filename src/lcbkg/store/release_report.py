@@ -284,6 +284,23 @@ def _table(header: tuple[str, ...], rows: list[tuple[Any, ...]]) -> list[str]:
     return [*out, ""]
 
 
+#: Taxa with fewer records are collapsed into one row in Markdown (the JSON keeps all).
+MIN_TAXON_ROW = 100
+
+
+def _taxon_rows(counts: dict[str, int]) -> list[tuple[str, str]]:
+    rows = [
+        (t, f"{n:,}")
+        for t, n in sorted(counts.items(), key=lambda x: (-x[1], x[0]))
+        if n >= MIN_TAXON_ROW or t == "unknown"
+    ]
+    small = {t: n for t, n in counts.items() if n < MIN_TAXON_ROW and t != "unknown"}
+    if small:
+        label = f"other taxa ({len(small)} taxa, each < {MIN_TAXON_ROW} records)"
+        rows.append((label, f"{sum(small.values()):,}"))
+    return rows
+
+
 def _pct(ratio: dict[str, Any]) -> str:
     if ratio["ratio"] is None:
         return f"{ratio['numerator']:,} / {ratio['denominator']:,}"
@@ -338,7 +355,7 @@ def render_markdown(r: dict[str, Any]) -> str:
     )
     for kind in ("entity", "assertion", "reaction_event"):
         lines += [f"### {kind} by taxon", ""]
-        lines += _table(("Taxon", "Count"), [(t, f"{n:,}") for t, n in r["by_taxon"][kind].items()])
+        lines += _table(("Taxon", "Count"), _taxon_rows(r["by_taxon"][kind]))
     for kind in ("entity", "evidence"):
         lines += [f"### {kind} by source", ""]
         lines += _table(

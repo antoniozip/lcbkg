@@ -95,3 +95,14 @@ def test_markdown_and_cli(store: Path, tmp_path: Path) -> None:
     assert "not measured" in text and "| Gate |" in text
     assert json.loads(out_json.read_text("utf-8"))["content_hash"]
     assert render_markdown(json.loads(out_json.read_text("utf-8"))) == text
+
+
+def test_small_taxa_are_collapsed_in_markdown_only(report: dict[str, Any]) -> None:
+    many = {f"NCBITaxon:{i}": 1 for i in range(500)} | {"NCBITaxon:9606": 1000, "unknown": 7}
+    data = json.loads(json.dumps(report))
+    data["by_taxon"]["entity"] = many
+    text = render_markdown(data)
+    section = text.split("### entity by taxon")[1].split("###")[0]
+    assert "| NCBITaxon:9606 | 1,000 |" in section and "| unknown | 7 |" in section
+    assert "| other taxa (500 taxa, each < 100 records) | 500 |" in section
+    assert "NCBITaxon:42 " not in section

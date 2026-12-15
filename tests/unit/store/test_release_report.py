@@ -22,6 +22,14 @@ def store(tmp_path_factory: pytest.TempPathFactory) -> Path:
     source = root / "input"
     shutil.copytree(FIXTURES, source)
     (source / "invalid_cases.jsonl").unlink()
+    adapter = [
+        {"record_id": "x:1", "reason_codes": ["code_a"], "record_type": "reaction_event"},
+        {"record_id": "x:2", "reason_codes": ["code_a", "code_b"], "record_type": "assertion"},
+        {"record_id": "x:3", "reason_codes": ["code_b"], "record_type": "assertion"},
+    ]
+    (source / "adapter_quarantine.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in adapter), "utf-8"
+    )
     build(BuildConfig(input=str(source), shacl=False, emit_rdf=False), root / "store")
     return root / "store"
 
@@ -106,3 +114,37 @@ def test_small_taxa_are_collapsed_in_markdown_only(report: dict[str, Any]) -> No
     assert "| NCBITaxon:9606 | 1,000 |" in section and "| unknown | 7 |" in section
     assert "| other taxa (500 taxa, each < 100 records) | 500 |" in section
     assert "NCBITaxon:42 " not in section
+
+
+def test_adapter_level_quarantine_is_reported_per_input(
+    report: dict[str, Any], store: Path
+) -> None:
+    ((directory, entry),) = report["adapter_quarantine"].items()
+    assert directory.endswith("input")
+    assert entry == {"records": 3, "by_code": {"code_a": 2, "code_b": 2}}
+    assert report["adapter_quarantine_total"] == 3
+
+
+def test_missing_input_is_reported_not_hidden(tmp_path: Path) -> None:
+    source = tmp_path / "input"
+    shutil.copytree(FIXTURES, source)
+    (source / "invalid_cases.jsonl").unlink()
+    build(BuildConfig(input=str(source), shacl=False, emit_rdf=False), tmp_path / "store")
+    shutil.rmtree(source)  # the normalized input is no longer on disk
+    result = compute_report(tmp_path / "store", repro_hash=None, cq=None)
+    assert result["adapter_quarantine"] == {str(source): {"status": "input not found"}}
+    assert result["adapter_quarantine_total"] == 0
+
+
+def test_build_warnings_are_summarized(report: dict[str, Any]) -> None:
+    w = report["warnings"]
+    assert w["total"] == sum(w["by_kind"].values())
+    # README.md, predicates.jsonl and adapter_quarantine.jsonl are not record files
+    assert w["by_kind"]["ignored input file"] == 3
+    assert all(isinstance(n, int) for n in w["by_kind"].values())
+
+
+def test_markdown_shows_adapter_quarantine_and_warnings(report: dict[str, Any]) -> None:
+    text = render_markdown(report)
+    assert "Adapter-level quarantine" in text and "code_a" in text
+    assert "Build warnings" in text and "ignored input file" in text

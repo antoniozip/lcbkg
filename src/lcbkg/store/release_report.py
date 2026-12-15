@@ -82,10 +82,54 @@ def _cross_species_exact(mappings: list[MappingRecord], entities: dict[str, Enti
     return count
 
 
+def _adapter_quarantine(config: dict[str, Any], base_dir: Path) -> dict[str, Any]:
+    """Records the adapters rejected at normalization, per input dataset (not in the build).
+
+    Counts only: each adapter keeps its own denominators in ``coverage.json``.
+    """
+    inputs = config.get("inputs") or ([config["input"]] if config.get("input") else [])
+    out: dict[str, Any] = {}
+    for name in inputs:
+        directory = base_dir / name
+        if not directory.is_dir():
+            out[name] = {"status": "input not found"}
+            continue
+        path = directory / "adapter_quarantine.jsonl"
+        codes: Counter[str] = Counter()
+        records = 0
+        if path.is_file():
+            for line in path.read_text("utf-8").splitlines():
+                records += 1
+                codes.update(json.loads(line).get("reason_codes", []))
+        if records:
+            out[name] = {"records": records, "by_code": dict(sorted(codes.items()))}
+    return out
+
+
+def _warning_summary(warnings: list[str]) -> dict[str, Any]:
+    kinds: Counter[str] = Counter()
+    for w in warnings:
+        if w.startswith("context reference without entity record"):
+            kinds["context reference without entity record"] += 1
+        elif "ignored input file" in w:
+            kinds["ignored input file"] += 1
+        else:
+            kinds["other"] += 1
+    return {"total": len(warnings), "by_kind": dict(sorted(kinds.items()))}
+
+
 def compute_report(
-    store: Path, *, repro_hash: str | None, cq: tuple[int, int] | None
+    store: Path,
+    *,
+    repro_hash: str | None,
+    cq: tuple[int, int] | None,
+    base_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """The gate report of ``store`` as a JSON-serializable dict."""
+    """The gate report of ``store`` as a JSON-serializable dict.
+
+    ``base_dir`` resolves the relative input directories of the build config to read the
+    adapters' own quarantine (default: the current directory).
+    """
     manifest = json.loads((store / MANIFEST_FILE).read_text("utf-8"))
     ds: Dataset = load_store(store)
     entities = {e.entity_id: e for e in ds.of("entity") if isinstance(e, Entity)}
@@ -155,6 +199,11 @@ def compute_report(
         "evidence_with_publication": _ratio(
             sum(1 for e in evidence.values() if e.publication_ids), len(evidence)
         ),
+        "adapter_quarantine": (
+            aq := _adapter_quarantine(manifest["config"], base_dir or Path.cwd())
+        ),
+        "adapter_quarantine_total": sum(v.get("records", 0) for v in aq.values()),
+        "warnings": _warning_summary(manifest.get("warnings", [])),
         "mappings_by_relation": dict(sorted(Counter(m.relation.value for m in mappings).items())),
         "epistemic_status": dict(
             sorted(Counter(a.qualifiers.epistemic_status.value for a in assertions).items())
@@ -361,6 +410,30 @@ def render_markdown(r: dict[str, Any]) -> str:
         lines += _table(
             ("Source", "Count"), [(s, f"{n:,}") for s, n in r["by_source"][kind].items()]
         )
+    lines += [
+        "### Adapter-level quarantine",
+        "",
+        "Records the adapters rejected at normalization, before the build. Counts only: "
+        "denominators are in each adapter's `coverage.json`. A record with several codes "
+        "is counted once per code.",
+        "",
+    ]
+    lines += _table(
+        ("Input dataset", "Records", "By reason code"),
+        [
+            (name, f"{v['records']:,}", ", ".join(f"{c} {n:,}" for c, n in v["by_code"].items()))
+            for name, v in r["adapter_quarantine"].items()
+            if "records" in v
+        ]
+        + [
+            (name, "input not found", "")
+            for name, v in r["adapter_quarantine"].items()
+            if "status" in v
+        ]
+        + [("**total**", f"{r['adapter_quarantine_total']:,}", "")],
+    )
+    lines += ["### Build warnings", ""]
+    lines += _table(("Kind", "Count"), [(k, f"{n:,}") for k, n in r["warnings"]["by_kind"].items()])
     lines += ["### Provenance, context and evidence (baselines)", ""]
     rows = [(f"provenance: {k}", _pct(v)) for k, v in r["provenance"].items()]
     rows += [
@@ -387,11 +460,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--repro-hash")
     parser.add_argument("--cq", help="PASSED/TOTAL competency-question tests on this store")
+    parser.add_argument(
+        "--base-dir", type=Path, help="Resolve the build's relative input directories here."
+    )
     parser.add_argument("--json", type=Path)
     parser.add_argument("--markdown", type=Path)
     args = parser.parse_args(argv)
     cq = tuple(int(x) for x in args.cq.split("/")) if args.cq else None
-    report = compute_report(args.store, repro_hash=args.repro_hash, cq=cq)  # type: ignore[arg-type]
+    report = compute_report(
+        args.store,
+        repro_hash=args.repro_hash,
+        cq=cq,  # type: ignore[arg-type]
+        base_dir=args.base_dir,
+    )
     text = json.dumps(report, indent=2, sort_keys=True, default=str) + "\n"
     if args.json:
         args.json.write_text(text, "utf-8")

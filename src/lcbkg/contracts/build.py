@@ -30,6 +30,11 @@ class BuildConfig(CanonicalModel):
     )
     emit_rdf: bool = Field(default=True, description="Write canonical N-Triples (graph.nt).")
     shacl: bool = Field(default=True, description="Validate the RDF projection with SHACL.")
+    expected_quarantine: dict[str, NonEmptyStr] = Field(
+        default_factory=dict,
+        description="Reviewed quarantine reason codes a release may carry, each with its "
+        "justification (ADR 0014). Any other code blocks release_ready. Omitted when empty.",
+    )
 
     @model_validator(mode="after")
     def _one_input_form(self) -> BuildConfig:
@@ -47,6 +52,8 @@ class BuildConfig(CanonicalModel):
             data.pop("input", None)
         if not data.get("inputs"):
             data.pop("inputs", None)
+        if not data.get("expected_quarantine"):  # keeps pre-ADR-0014 manifests byte-identical
+            data.pop("expected_quarantine", None)
         return data
 
     def input_dirs(self) -> tuple[str, ...]:
@@ -124,20 +131,46 @@ class BuildManifest(CanonicalModel):
     code: CodeVersion
     counts: tuple[RecordCount, ...] = Field(min_length=1)
     reason_codes: tuple[ReasonCount, ...] = ()
+    unexpected_reason_codes: tuple[ReasonCount, ...] | None = Field(
+        default=None,
+        description="reason_codes not listed in config.expected_quarantine (ADR 0014). "
+        "Written only when the config lists expected codes; absent (None) in other and "
+        "pre-ADR-0014 manifests, where every reason code counts as unexpected.",
+    )
     warnings: tuple[str, ...] = ()
     shacl_conforms: bool | None = None
     release_ready: bool = Field(
-        description="True only for release-mode builds with no quarantine and passing SHACL."
+        description="True only for release-mode builds passing SHACL whose quarantine "
+        "carries only reviewed expected reason codes (ADR 0014)."
     )
+
+    def unexpected_codes(self) -> tuple[ReasonCount, ...]:
+        """Reason codes outside ``config.expected_quarantine`` (derived, never trusted)."""
+        expected = self.config.expected_quarantine
+        return tuple(r for r in self.reason_codes if r.code not in expected)
 
     @model_validator(mode="after")
     def _release_ready_is_earned(self) -> BuildManifest:
+        unexpected = self.unexpected_codes()
+        recorded = self.unexpected_reason_codes
+        if recorded is not None and recorded != unexpected:
+            raise invariant_error(
+                "unexpected_reason_codes_mismatch",
+                "unexpected_reason_codes must list the reason_codes outside expected_quarantine",
+            )
         if not self.release_ready:
             return self
-        quarantined = sum(c.quarantined for c in self.counts)
-        if not self.config.release or quarantined or self.shacl_conforms is not True:
+        if not self.config.release or unexpected or self.shacl_conforms is not True:
             raise invariant_error(
                 "release_ready_unearned",
-                "release_ready requires release mode, zero quarantine and SHACL conformance",
+                "release_ready requires release mode, SHACL conformance and a quarantine "
+                "made only of expected reason codes",
             )
         return self
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_unexpected(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data: dict[str, Any] = handler(self)
+        if data.get("unexpected_reason_codes") is None:  # pre-ADR-0014 manifests unchanged
+            data.pop("unexpected_reason_codes", None)
+        return data

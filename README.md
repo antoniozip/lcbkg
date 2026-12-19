@@ -135,11 +135,22 @@ uv run lcbkg query pathways --input data/releases/energy-stress-s2-04c \
 
 `lcbkg validate` loads `entities.jsonl`, `evidence.jsonl`, `assertions.jsonl`, `reactions.jsonl`, `mappings.jsonl`, `assumptions.jsonl` and `manifests.jsonl` from a directory, quarantines invalid records with stable reason codes (`--quarantine out.jsonl`), prints counts as JSON and exits 1 if anything was quarantined. `--release` additionally rejects `example:` identifiers and synthetic evidence; `--shacl` also validates the RDF projection.
 
-`lcbkg build` validates the configured input and writes a canonical store: sorted canonical JSONL per record type, `quarantine.jsonl`, canonical N-Triples `graph.nt`, and `build_manifest.json` (input/output hashes, source snapshots, prefix registry, code version, counts, `content_hash`, `release_ready`). Identical inputs, config and code give a byte-identical manifest; `content_hash` also ignores input record order and code revision. Timestamps live only in `build_run.json`. A build is `release_ready` only in release mode with zero quarantine and passing SHACL; `--require-release-ready` turns that into the exit code. Relative config paths resolve against the working directory.
+`lcbkg build` validates the configured input and writes a canonical store: sorted canonical JSONL per record type, `quarantine.jsonl`, canonical N-Triples `graph.nt`, and `build_manifest.json` (input/output hashes, source snapshots, prefix registry, code version, counts, `content_hash`, `release_ready`). Identical inputs, config and code give a byte-identical manifest; `content_hash` also ignores input record order and code revision. Timestamps live only in `build_run.json`. A build is `release_ready` only in release mode with passing SHACL and no quarantined record outside the reason codes listed, with a justification, in `expected_quarantine` (ADR 0014); `--require-release-ready` turns that into the exit code. Relative config paths resolve against the working directory.
 
 Data contracts live in `src/lcbkg/contracts/` (Pydantic v2, source of truth). JSON Schemas in `schemas/0.1.0/` and the [data dictionary](docs/semantics/data-dictionary.md) are generated from them; never edit generated files by hand.
 
 Test markers: `integration` (opt-in, may require network or snapshots), `scientific`, `slow`. CI runs `-m "not integration and not slow"`.
+
+## Releases
+
+`lcbkg-2026.12.0` is the first knowledge release (gate G2): 881,957 accepted and 2,679 quarantined
+records (all `secondary_id_shared`), content hash `0f6385dffe98f676df7efccc5c6f4881d039e72c5e28d7c79952315976ad11bb`.
+Counts, gates, unmeasured criteria and licences are in
+`docs/reports/release-lcbkg-2026.12.0.md`. It is built locally and not published.
+
+```bash
+uv run lcbkg build --config configs/release.toml --output data/releases/lcbkg-2026.12.0   # about 5 h with SHACL
+```
 
 ## Layout
 

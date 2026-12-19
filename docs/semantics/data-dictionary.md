@@ -207,9 +207,10 @@ Deterministic description of a canonical store build.
 | `code` | `CodeVersion` | yes |  |
 | `counts` | `list[RecordCount]` | yes |  |
 | `reason_codes` | `list[ReasonCount]` | no |  |
+| `unexpected_reason_codes` | `list[ReasonCount] \| null` | no | reason_codes not listed in config.expected_quarantine (ADR 0014). Written only when the config lists expected codes; absent (None) in other and pre-ADR-0014 manifests, where every reason code counts as unexpected. |
 | `warnings` | `list[string]` | no |  |
 | `shacl_conforms` | `boolean \| null` | no |  |
-| `release_ready` | `boolean` | yes | True only for release-mode builds with no quarantine and passing SHACL. |
+| `release_ready` | `boolean` | yes | True only for release-mode builds passing SHACL whose quarantine carries only reviewed expected reason codes (ADR 0014). |
 
 JSON Schema: [`schemas/0.2.0/build_manifest.schema.json`](../../schemas/0.2.0/build_manifest.schema.json)
 
@@ -283,6 +284,7 @@ Resolved build configuration. Paths are recorded exactly as configured.
 | `release` | `boolean` | no | Release mode: reject example: ids and synthetic evidence. |
 | `emit_rdf` | `boolean` | no | Write canonical N-Triples (graph.nt). |
 | `shacl` | `boolean` | no | Validate the RDF projection with SHACL. |
+| `expected_quarantine` | `object` | no | Reviewed quarantine reason codes a release may carry, each with its justification (ADR 0014). Any other code blocks release_ready. Omitted when empty. |
 
 ### CodeVersion
 

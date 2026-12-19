@@ -1,0 +1,42 @@
+# Release lcbkg-2026.12.0 (S2-05, ADR 0014): the first knowledge release, gate G2.
+# Inputs are exactly those of the S2-04c energy-stress store (configs/energy_stress.toml):
+# UniProtKB/Swiss-Prot 2026_04 human + rodents, SIGNOR Oct2026, GO 2026-08-05, ChEBI 258
+# (Reactome-seeded subset), Rhea 143, the curator-reviewed phenotype -> GO bridge, and
+# Reactome 98 curated events of all 15 species plus shared entities. Every species-specific
+# record carries its taxon. Release mode with SHACL (about 5 h on the workstation).
+# Build: uv run lcbkg build --config configs/release.toml --output data/releases/lcbkg-2026.12.0
+[build]
+inputs = [
+  "data/normalized/uniprot/human-2026_04",
+  "data/normalized/uniprot/rodents-2026_04",
+  "data/normalized/signor/Oct2026-chebi258",
+  "data/normalized/go/2026-08-05",
+  "data/normalized/chebi/258-reactome",
+  "data/normalized/rhea/143",
+  "data/derived/signor-phenotype-go/a703ad47d18d-chebi258",
+  "data/normalized/reactome/98/bos_taurus",
+  "data/normalized/reactome/98/caenorhabditis_elegans",
+  "data/normalized/reactome/98/canis_familiaris",
+  "data/normalized/reactome/98/danio_rerio",
+  "data/normalized/reactome/98/dictyostelium_discoideum",
+  "data/normalized/reactome/98/drosophila_melanogaster",
+  "data/normalized/reactome/98/gallus_gallus",
+  "data/normalized/reactome/98/homo_sapiens",
+  "data/normalized/reactome/98/mus_musculus",
+  "data/normalized/reactome/98/plasmodium_falciparum",
+  "data/normalized/reactome/98/rattus_norvegicus",
+  "data/normalized/reactome/98/saccharomyces_cerevisiae",
+  "data/normalized/reactome/98/schizosaccharomyces_pombe",
+  "data/normalized/reactome/98/sus_scrofa",
+  "data/normalized/reactome/98/xenopus_tropicalis",
+  "data/normalized/reactome/98/shared",
+]
+release = true
+emit_rdf = false  # the canonical JSONL store is the release artifact (N-Triples ~15 M triples)
+shacl = true
+
+[build.expected_quarantine]
+secondary_id_shared = """UniProtKB demerged accessions: each secondary accession is claimed \
+by two or more current Swiss-Prot entries (human and rodent divisions validated together), so \
+it cannot be an exact identity mapping. The mapping records are quarantined and counted; the \
+entries themselves are released (ADR 0014, docs/sources/uniprot.md)."""

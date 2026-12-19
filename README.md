@@ -141,6 +141,17 @@ Data contracts live in `src/lcbkg/contracts/` (Pydantic v2, source of truth). JS
 
 Test markers: `integration` (opt-in, may require network or snapshots), `scientific`, `slow`. CI runs `-m "not integration and not slow"`.
 
+## Graph export
+
+`lcbkg project` writes a projection as GraphML (NetworkX, Cytoscape). The causal graph has one
+edge per included assertion, with its evidence ids and context. The reaction graph is bipartite
+and keeps role, coefficient, compartment and membrane side; a written side is not a direction.
+
+```bash
+uv run lcbkg project --kind causal --input data/releases/lcbkg-2026.12.0 --taxon NCBITaxon:9606 --output causal.graphml
+uv run lcbkg project --kind reaction --input data/releases/lcbkg-2026.12.0 --taxon NCBITaxon:9606 --output reaction.graphml
+```
+
 ## Releases
 
 `lcbkg-2026.12.0` is the first knowledge release (gate G2): 881,957 accepted and 2,679 quarantined

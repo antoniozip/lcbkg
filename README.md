@@ -150,7 +150,16 @@ and keeps role, coefficient, compartment and membrane side; a written side is no
 ```bash
 uv run lcbkg project --kind causal --input data/releases/lcbkg-2026.12.0 --taxon NCBITaxon:9606 --output causal.graphml
 uv run lcbkg project --kind reaction --input data/releases/lcbkg-2026.12.0 --taxon NCBITaxon:9606 --output reaction.graphml
+uv run lcbkg project --kind regulatory --input data/releases/lcbkg-2026.12.0 --taxon NCBITaxon:9606 --output regulatory.graphml
 ```
+
+The regulatory graph has one node per entity and property. A claim points at the property it affects
+(`…|activity`, `…|abundance`) and leaves from the property its source acts through, which is
+`…|unspecified` when no record states it (no claim in `lcbkg-2026.12.0` does). The graph therefore
+chains two claims only where the second states that property. `--assume-activity` also links an
+entity's `activity` node to its `unspecified` node, never for protein families; these links are
+assumptions, not evidence, and are marked `kind=assumption`. With `--permissive`, `…|unknown`
+receives claims that do not say which property they affect.
 
 ## Releases
 

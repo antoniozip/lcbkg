@@ -1,4 +1,4 @@
-"""``lcbkg project``: write a causal or reaction projection as GraphML (S3-01)."""
+"""``lcbkg project``: write a projection as GraphML (S3-01, S3-02)."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from lcbkg.contracts.predicate import PredicateRegistry
 from lcbkg.project.causal import ProjectionPolicy, project_causal
 from lcbkg.project.export import causal_graph, reaction_graph
 from lcbkg.project.graphml import render_graphml
+from lcbkg.project.regulatory import regulatory_graph
 from lcbkg.query.commands import DEFAULT_RELATION_REGISTRY, QueryError, _file_hashes, load_input
 from lcbkg.query.context import ContextMode, ContextQuery
 
@@ -20,25 +21,34 @@ from lcbkg.query.context import ContextMode, ContextQuery
 def add_project_parser(sub: Any) -> None:
     """Register ``project``."""
     project = sub.add_parser("project", help="Export a graph projection as GraphML.")
-    project.add_argument("--kind", choices=("causal", "reaction"), required=True)
+    project.add_argument("--kind", choices=("causal", "reaction", "regulatory"), required=True)
     project.add_argument("--input", type=Path, required=True, help="Dataset or store.")
     project.add_argument("--output", type=Path, required=True, help="GraphML file to write.")
     project.add_argument("--predicates", type=Path, default=DEFAULT_RELATION_REGISTRY)
     project.add_argument("--taxon")
-    project.add_argument("--permissive", action="store_true", help="Causal: unknown context.")
+    project.add_argument(
+        "--permissive", action="store_true", help="Causal, regulatory: unknown context."
+    )
     project.add_argument(
         "--include-unproven",
         action="store_true",
         help="Also export inferred and hypothesis claims and events.",
+    )
+    project.add_argument(
+        "--assume-activity",
+        action="store_true",
+        help="Regulatory: link an entity's activity to its outgoing claims (an assumption).",
     )
 
 
 def run_project(args: argparse.Namespace) -> int:
     """Write the projection; print a JSON summary; return an exit code."""
     try:
+        if args.assume_activity and args.kind != "regulatory":
+            raise QueryError("--assume-activity applies to --kind regulatory only")
         dataset, origin = load_input(args.input)
         predicates = PredicateRegistry.load(args.predicates)
-        if args.kind == "causal":
+        if args.kind != "reaction":
             policy = ProjectionPolicy(
                 context=ContextQuery(
                     taxon_id=args.taxon,
@@ -47,11 +57,17 @@ def run_project(args: argparse.Namespace) -> int:
                 include_inferred=args.include_unproven,
                 include_hypotheses=args.include_unproven,
             )
-            graph = causal_graph(dataset, project_causal(dataset, predicates, policy))
-            used = json.dumps(dataclasses.asdict(policy), sort_keys=True, default=list)
+            projection = project_causal(dataset, predicates, policy)
+            options = dataclasses.asdict(policy)
+            if args.kind == "causal":
+                graph = causal_graph(dataset, projection)
+            else:
+                graph = regulatory_graph(dataset, projection, assume_activity=args.assume_activity)
+                options["assume_activity"] = args.assume_activity
+            used = json.dumps(options, sort_keys=True, default=list)
         else:
             if args.permissive:
-                raise QueryError("--permissive applies to --kind causal only")
+                raise QueryError("--permissive applies to --kind causal and regulatory only")
             graph = reaction_graph(
                 dataset,
                 capable_of=predicates.by_label("capable of").predicate_id,

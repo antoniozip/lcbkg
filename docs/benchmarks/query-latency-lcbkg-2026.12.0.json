@@ -1,0 +1,50 @@
+{
+  "content_hash": "0f6385dffe98f676df7efccc5c6f4881d039e72c5e28d7c79952315976ad11bb",
+  "cpus": 32,
+  "host": "t7910",
+  "input": {
+    "source": "store",
+    "verified": true
+  },
+  "load_average_at_start": [
+    30.3,
+    29.2,
+    28.9
+  ],
+  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "python": "3.12.11",
+  "queries": {
+    "causal_projection_human_permissive": {
+      "max_s": 9.13,
+      "median_s": 4.8,
+      "min_s": 4.593,
+      "runs": 5
+    },
+    "entity_index_build": {
+      "max_s": 6.909,
+      "median_s": 1.102,
+      "min_s": 1.091,
+      "runs": 5
+    },
+    "paths_AMPK_to_autophagy": {
+      "max_s": 5.246,
+      "median_s": 0.44,
+      "min_s": 0.428,
+      "runs": 5
+    },
+    "pathways_PRKAA1_human": {
+      "max_s": 0.866,
+      "median_s": 0.827,
+      "min_s": 0.799,
+      "runs": 5
+    },
+    "reactions_AMP_conjugates_human": {
+      "max_s": 1.049,
+      "median_s": 1.015,
+      "min_s": 1.014,
+      "runs": 5
+    }
+  },
+  "store": "data/releases/lcbkg-2026.12.0",
+  "store_load_and_verify_s": 76.85
+}

@@ -62,10 +62,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     from lcbkg.derive.commands import add_derive_parser
+    from lcbkg.project.commands import add_project_parser
     from lcbkg.query.commands import add_query_parser
     from lcbkg.sources.commands import add_predicates_parser, add_source_parser
 
     add_query_parser(sub)
+    add_project_parser(sub)
     add_derive_parser(sub)
     add_source_parser(sub)
     add_predicates_parser(sub)
@@ -184,6 +186,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from lcbkg.query.commands import run_query
 
         return run_query(args)
+    if args.command == "project":
+        from lcbkg.project.commands import run_project
+
+        return run_project(args)
     if args.command == "store" and args.store_command == "verify":
         return _store_verify(args.path)
     parser.print_help()

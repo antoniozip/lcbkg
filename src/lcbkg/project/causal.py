@@ -371,14 +371,17 @@ def _contests(
     expand: tuple[str, ...],
     hierarchy: ContextHierarchy | None,
 ) -> tuple[Contest, ...]:
+    # indexed by endpoints: a release has ~1e4 edges and ~1e5 exclusions
+    by_pair: dict[tuple[str, str], list[_Assessment]] = defaultdict(list)
+    for x in excluded:
+        if x.context_ok:
+            by_pair[(x.assertion.subject_id, x.assertion.object_id)].append(x)
     out = []
     for e in edges:
         opposite: list[str] = []
         negating: list[str] = []
-        for x in excluded:
+        for x in by_pair.get((e.source, e.target), ()):
             a = x.assertion
-            if not x.context_ok or (a.subject_id, a.object_id) != (e.source, e.target):
-                continue
             if not _variables_compatible(e.object_variable, x.object_variable):
                 continue
             if not _directness_compatible(e.directness, x.directness):

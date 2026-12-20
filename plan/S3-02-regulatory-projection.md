@@ -64,3 +64,22 @@ with default options); record node, link and time figures. README gets a short s
 
 ## Left to the builder
 Module layout (likely `project/regulatory.py`, reusing `export.py` helpers) and attribute order.
+
+## Release run (2026-12-20)
+`lcbkg-2026.12.0`, `--taxon NCBITaxon:9606`, default options otherwise.
+
+| Export | Nodes | Edges | File | Wall time |
+|---|---|---|---|---|
+| causal | 6,749 | 16,409 | 8.7 MB | 92 s |
+| regulatory | 10,329 | 16,409 | 11.0 MB | 93 s |
+| regulatory `--assume-activity` | 10,329 | 18,298 (16,409 claims + 1,889 links) | 11.4 MB | 94 s |
+
+The three ran in parallel on a 32-core host with load about 34; peak memory was 3.0 GB each.
+
+Nodes by property: unspecified 4,556, activity 3,177, abundance 2,158, concentration 438; the human
+export has no process rate node.
+
+Checked with NetworkX: both regulatory files hold the same assertion ids as the causal export;
+without the flag no node has both incoming and outgoing edges; every link goes
+`activity -> unspecified`, none carries assertion or evidence ids, and none is on a protein family
+(41 families would otherwise have qualified).

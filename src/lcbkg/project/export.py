@@ -8,69 +8,81 @@ coefficient, compartment and membrane side; a written side is not a direction.
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Set as AbstractSet
+from typing import Any
 
 from lcbkg.contracts import Assertion, Entity, ReactionEvent
 from lcbkg.contracts.vocab import EpistemicStatus
-from lcbkg.project.causal import CausalProjection
+from lcbkg.project.causal import CausalEdge, CausalProjection
 from lcbkg.project.graphml import Graph
 from lcbkg.query.reactions import caveats_for, source_of
 from lcbkg.validate.dataset import Dataset
 
 
-def _entities(dataset: Dataset) -> dict[str, Entity]:
+def entities_by_id(dataset: Dataset) -> dict[str, Entity]:
+    """Every entity of the dataset by its id."""
     return {e.entity_id: e for e in dataset.of("entity") if isinstance(e, Entity)}
 
 
-def _entity_node(graph: Graph, entities: dict[str, Entity], node_id: str) -> None:
+def event_ids(dataset: Dataset) -> set[str]:
+    """Ids of every reaction event of the dataset."""
+    return {r.event_id for r in dataset.of("reaction_event") if isinstance(r, ReactionEvent)}
+
+
+def node_data(entities: dict[str, Entity], node_id: str) -> dict[str, Any]:
+    """Attributes of an entity node."""
     entity = entities.get(node_id)
-    graph.node(
-        node_id,
-        kind="entity",
-        label=entity.label if entity else None,
-        entity_type=entity.entity_type.value if entity else None,
-        taxon_id=entity.taxon_id if entity else None,
-    )
+    return {
+        "kind": "entity",
+        "label": entity.label if entity else None,
+        "entity_type": entity.entity_type.value if entity else None,
+        "taxon_id": entity.taxon_id if entity else None,
+    }
+
+
+def edge_data(edge: CausalEdge, disputed: AbstractSet[str]) -> dict[str, Any]:
+    """Attributes of the edge of one included assertion."""
+    return {
+        "assertion_id": edge.assertion_id,
+        "predicate_id": edge.predicate_id,
+        "sign": edge.sign,
+        "directness": edge.directness,
+        "subject_variable": edge.subject_variable,
+        "object_variable": edge.object_variable,
+        "epistemic_status": edge.epistemic_status,
+        "evidence_ids": edge.evidence_ids,
+        "inference_rule_id": edge.inference_rule_id,
+        "inference_premise_ids": edge.inference_premise_ids,
+        "flags": edge.flags,
+        "disputed": edge.assertion_id in disputed,
+        **{f"context_{k}": v for k, v in edge.context.items()},
+    }
+
+
+def summary_data(projection: CausalProjection, name: str) -> dict[str, Any]:
+    """Graph attributes accounting for every assertion of a projection."""
+    reasons = Counter(r for x in projection.exclusions for r in x.reasons)
+    return {
+        "projection": name,
+        "included_assertions": len(projection.edges),
+        "excluded_assertions": len(projection.exclusions),
+        "exclusion_reasons": [f"{k}={n}" for k, n in sorted(reasons.items())],
+        "notes": " | ".join(projection.notes),
+    }
 
 
 def causal_graph(dataset: Dataset, projection: CausalProjection) -> Graph:
     """The included edges of a causal projection, with provenance and dispute marks."""
-    entities = _entities(dataset)
-    events = {r.event_id for r in dataset.of("reaction_event") if isinstance(r, ReactionEvent)}
+    entities, events = entities_by_id(dataset), event_ids(dataset)
     disputed = projection.disputed_ids()
-    reasons = Counter(r for x in projection.exclusions for r in x.reasons)
-    graph = Graph(
-        data={
-            "projection": "causal",
-            "included_assertions": len(projection.edges),
-            "excluded_assertions": len(projection.exclusions),
-            "exclusion_reasons": [f"{k}={n}" for k, n in sorted(reasons.items())],
-            "notes": " | ".join(projection.notes),
-        }
-    )
+    graph = Graph(data=summary_data(projection, "causal"))
     for node_id in sorted({n for e in projection.edges for n in (e.source, e.target)}):
         if node_id in events:
             graph.node(node_id, kind="event")
         else:
-            _entity_node(graph, entities, node_id)
+            graph.node(node_id, **node_data(entities, node_id))
     for e in projection.edges:
-        graph.edge(
-            e.assertion_id,
-            e.source,
-            e.target,
-            assertion_id=e.assertion_id,
-            predicate_id=e.predicate_id,
-            sign=e.sign,
-            directness=e.directness,
-            subject_variable=e.subject_variable,
-            object_variable=e.object_variable,
-            epistemic_status=e.epistemic_status,
-            evidence_ids=e.evidence_ids,
-            inference_rule_id=e.inference_rule_id,
-            inference_premise_ids=e.inference_premise_ids,
-            flags=e.flags,
-            disputed=e.assertion_id in disputed,
-            **{f"context_{k}": v for k, v in e.context.items()},
-        )
+        graph.edge(e.assertion_id, e.source, e.target, **edge_data(e, disputed))
     return graph
 
 
@@ -91,7 +103,7 @@ def reaction_graph(
     Raises:
         ValueError: if ``taxon_id`` is not the taxon of any entity in the input.
     """
-    entities = _entities(dataset)
+    entities = entities_by_id(dataset)
     if taxon_id is not None and taxon_id not in {e.taxon_id for e in entities.values()}:
         raise ValueError(f"taxon {taxon_id!r} is not the taxon of any entity in the input")
     selected = [
@@ -156,7 +168,7 @@ def reaction_graph(
                 context_taxon_id=a.context.taxon_id,
             )
     for node_id in sorted(used - set(events)):
-        _entity_node(graph, entities, node_id)
+        graph.node(node_id, **node_data(entities, node_id))
     graph.data.update(
         projection="reaction",
         taxon_id=taxon_id,
